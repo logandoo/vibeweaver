@@ -1,0 +1,1 @@
+{"ok": false, "passes": 27, "fails": [{"code": "15b", "severity": "block", "detail": "sealed evidence is STALE (C3 freshness) - wave code changed after evidence_seal.py ran; re-run the covering tests and re-seal (missing != success)"}]}

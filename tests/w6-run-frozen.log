@@ -1,0 +1,12 @@
+jobs: 4  (4 tasks x 1 arms)
+[w6q_mini2f_forced] polyglot_grade_school done in 46s exit=0 timeout=False
+[w6q_mini2f_forced] polyglot_list_ops done in 38s exit=0 timeout=False
+[w6q_mini2f_forced] polyglot_phone_number done in 39s exit=0 timeout=False
+[w6q_mini2f_forced] polyglot_transpose done in 42s exit=0 timeout=False
+ALL DONE
+jobs: 4  (4 tasks x 1 arms)
+[w6q_slimf_forced] polyglot_grade_school done in 111s exit=0 timeout=False
+[w6q_slimf_forced] polyglot_list_ops done in 115s exit=0 timeout=False
+[w6q_slimf_forced] polyglot_phone_number done in 118s exit=0 timeout=False
+[w6q_slimf_forced] polyglot_transpose done in 93s exit=0 timeout=False
+ALL DONE

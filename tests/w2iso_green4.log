@@ -1,0 +1,22 @@
+test_agent_binds_to_worktree_despite_stale_pwd (tests.test_eval_isolation.EvalIsolationTest) ... ok
+test_build_env_drops_host_channels (tests.test_eval_isolation.EvalIsolationTest) ... ok
+test_contamination_fails_closed (tests.test_eval_isolation.EvalIsolationTest) ... ok
+test_evidence_dir_exclusion_is_path_prefix (tests.test_eval_isolation.EvalIsolationTest) ... ok
+test_hidden_test_capture_failure_is_indeterminate (tests.test_eval_isolation.EvalIsolationTest) ... ok
+test_hidden_test_inside_worktree_is_flagged (tests.test_eval_isolation.EvalIsolationTest) ... ok
+test_home_isolation_and_directory_arg (tests.test_eval_isolation.EvalIsolationTest) ... ok
+test_host_repo_contamination_fails_closed_end_to_end (tests.test_eval_isolation.EvalIsolationTest) ... ok
+test_host_repo_delta_detects_out_of_sandbox_write (tests.test_eval_isolation.EvalIsolationTest) ... ok
+test_mock_agent_isolated_hidden_test_outside (tests.test_eval_isolation.EvalIsolationTest) ... ok
+test_numstat_and_untracked_stat_delta_is_seen (tests.test_eval_isolation.EvalIsolationTest) ... ok
+test_seed_state_db_scrubs_content_tables (tests.test_eval_isolation.EvalIsolationTest) ... ok
+test_setup_failure_is_indeterminate (tests.test_eval_isolation.EvalIsolationTest) ... ok
+test_subject_cannot_forge_setup_failure (tests.test_eval_isolation.EvalIsolationTest) ... ok
+test_symlink_escape_is_flagged (tests.test_eval_isolation.EvalIsolationTest) ... ok
+test_verdict_three_valued (tests.test_eval_isolation.EvalIsolationTest) ... ok
+
+----------------------------------------------------------------------
+Ran 16 tests in 2.952s
+
+OK
+EVAL smoke: indeterminate -> /Users/logan/Documents/DEV/SKILLS/vibeweaver/tests/eval/runs/iso-test-289122b3

@@ -1,0 +1,2 @@
+class: CODE — log: - class: CODE — scripts/mm_probe.py 与 scripts/ui_fidelity.py 新逻辑 + 协议/模板/测试/
+assert_artifacts.py: all 53 checks pass (exit 0)

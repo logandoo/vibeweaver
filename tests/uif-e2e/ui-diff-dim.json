@@ -1,0 +1,29 @@
+{
+ "version": 1,
+ "kind": "pixel-diff",
+ "ref": "tests/probe_vision.png",
+ "cand": "tests/uif-e2e/cropped.png",
+ "width": 340,
+ "height": 150,
+ "diff_pixels": null,
+ "total_pixels": 51000,
+ "diff_percent": null,
+ "max_diff_percent": 1.0,
+ "threshold": 0.1,
+ "aa": true,
+ "pass": false,
+ "dimensions": {
+  "ref": [
+   340,
+   150
+  ],
+  "cand": [
+   340,
+   100
+  ],
+  "mismatch": true
+ },
+ "aa_pixels": null,
+ "clusters": [],
+ "diff_image": null
+}

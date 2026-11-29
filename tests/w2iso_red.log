@@ -1,0 +1,75 @@
+test_agent_binds_to_worktree_despite_stale_pwd (tests.test_eval_isolation.EvalIsolationTest) ... FAIL
+test_contamination_fails_closed (tests.test_eval_isolation.EvalIsolationTest) ... ERROR
+test_home_isolation_and_directory_arg (tests.test_eval_isolation.EvalIsolationTest) ... FAIL
+test_host_repo_delta_detects_out_of_sandbox_write (tests.test_eval_isolation.EvalIsolationTest) ... ERROR
+test_mock_agent_isolated_hidden_test_outside (tests.test_eval_isolation.EvalIsolationTest) ... ERROR
+test_verdict_three_valued (tests.test_eval_isolation.EvalIsolationTest) ... ok
+
+======================================================================
+ERROR: test_contamination_fails_closed (tests.test_eval_isolation.EvalIsolationTest)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/logan/Documents/DEV/SKILLS/vibeweaver/tests/test_eval_isolation.py", line 111, in test_contamination_fails_closed
+    iso = self.load("isolation.json")
+  File "/Users/logan/Documents/DEV/SKILLS/vibeweaver/tests/test_eval_isolation.py", line 77, in load
+    return json.loads((self.out / name).read_text(encoding="utf-8"))
+  File "/Library/Developer/CommandLineTools/Library/Frameworks/Python3.framework/Versions/3.9/lib/python3.9/pathlib.py", line 1256, in read_text
+    with self.open(mode='r', encoding=encoding, errors=errors) as f:
+  File "/Library/Developer/CommandLineTools/Library/Frameworks/Python3.framework/Versions/3.9/lib/python3.9/pathlib.py", line 1242, in open
+    return io.open(self, mode, buffering, encoding, errors, newline,
+  File "/Library/Developer/CommandLineTools/Library/Frameworks/Python3.framework/Versions/3.9/lib/python3.9/pathlib.py", line 1110, in _opener
+    return self._accessor.open(self, flags, mode)
+FileNotFoundError: [Errno 2] No such file or directory: '/Users/logan/Documents/DEV/SKILLS/vibeweaver/tests/eval/runs/iso-test-61683c19/isolation.json'
+
+======================================================================
+ERROR: test_host_repo_delta_detects_out_of_sandbox_write (tests.test_eval_isolation.EvalIsolationTest)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/logan/Documents/DEV/SKILLS/vibeweaver/tests/test_eval_isolation.py", line 128, in test_host_repo_delta_detects_out_of_sandbox_write
+    before = eval_run.git_status_lines(ROOT)
+AttributeError: module 'eval_run' has no attribute 'git_status_lines'
+
+======================================================================
+ERROR: test_mock_agent_isolated_hidden_test_outside (tests.test_eval_isolation.EvalIsolationTest)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/logan/Documents/DEV/SKILLS/vibeweaver/tests/test_eval_isolation.py", line 121, in test_mock_agent_isolated_hidden_test_outside
+    iso = self.load("isolation.json")
+  File "/Users/logan/Documents/DEV/SKILLS/vibeweaver/tests/test_eval_isolation.py", line 77, in load
+    return json.loads((self.out / name).read_text(encoding="utf-8"))
+  File "/Library/Developer/CommandLineTools/Library/Frameworks/Python3.framework/Versions/3.9/lib/python3.9/pathlib.py", line 1256, in read_text
+    with self.open(mode='r', encoding=encoding, errors=errors) as f:
+  File "/Library/Developer/CommandLineTools/Library/Frameworks/Python3.framework/Versions/3.9/lib/python3.9/pathlib.py", line 1242, in open
+    return io.open(self, mode, buffering, encoding, errors, newline,
+  File "/Library/Developer/CommandLineTools/Library/Frameworks/Python3.framework/Versions/3.9/lib/python3.9/pathlib.py", line 1110, in _opener
+    return self._accessor.open(self, flags, mode)
+FileNotFoundError: [Errno 2] No such file or directory: '/Users/logan/Documents/DEV/SKILLS/vibeweaver/tests/eval/runs/iso-test-399bb007/isolation.json'
+
+======================================================================
+FAIL: test_agent_binds_to_worktree_despite_stale_pwd (tests.test_eval_isolation.EvalIsolationTest)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/logan/Documents/DEV/SKILLS/vibeweaver/tests/test_eval_isolation.py", line 82, in test_agent_binds_to_worktree_despite_stale_pwd
+    self.assertEqual(self.load("verdict.json")["verdict"], "pass", r.stdout + r.stderr)
+AssertionError: 'fail' != 'pass'
+- fail
++ pass
+ : EVAL smoke: fail -> /Users/logan/Documents/DEV/SKILLS/vibeweaver/tests/eval/runs/iso-test-e5cecda0
+
+
+======================================================================
+FAIL: test_home_isolation_and_directory_arg (tests.test_eval_isolation.EvalIsolationTest)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/logan/Documents/DEV/SKILLS/vibeweaver/tests/test_eval_isolation.py", line 96, in test_home_isolation_and_directory_arg
+    self.assertEqual(self.load("verdict.json")["verdict"], "pass", r.stdout + r.stderr)
+AssertionError: 'fail' != 'pass'
+- fail
++ pass
+ : EVAL smoke: fail -> /Users/logan/Documents/DEV/SKILLS/vibeweaver/tests/eval/runs/iso-test-e7a405d4
+
+
+----------------------------------------------------------------------
+Ran 6 tests in 0.932s
+
+FAILED (failures=2, errors=3)

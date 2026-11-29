@@ -1,0 +1,24 @@
+FAIL  fake-checker: CLEAN
+PASS  canonical: PASS (no checker block)
+FAIL  tampered: BLOCK:GATE-BLOCKED (vibeweaver physical gate): WRITE SUCCEEDED — this is a completion gate, NOT an execution stop. The task cannot be DECLARED complete yet — verification evidence is missing or falsified:
+- verification_log.md has no `- iter N PASS/FAIL:` entries (A4.1 Step 4)
+- memory/MEMORY.md missing (A7.10)
+- script/linux/start.sh missing or not executable (A2/COV-2)
+- script/linux/stop.sh missing or not executable (A2/COV-2)
+- script/linux/restart.sh missing or not executable (A2/COV-2)
+- script/linux/project_build.sh missing (A2; use --backend-only if no UI)
+- new-project git repo needs >=2 commits (init + final); found 0 (C1 step 1/15)
+- new-project design doc missing: FLOW_DESIGN.html (A5 / C1 step 2)
+- new-project design doc missing: DATABASE_DESIGN.html (A5 / C1 step 2)
+- new-project design doc missing: BACKEND_DESIGN.html (A5 / C1 step 2)
+- new-project design doc missing: PAGE_DESIGN.html (A5; use --backend-only if no UI)
+- new-project README.md/README.html missing (C1 step 15)
+- new-project requirements.txt/package.json missing (C1 step 15)
+- new-project git repo missing — run `git init` first (C1 step 1)
+Non-blocking structure warnings (fix before the final [Verification Gate] line):
+- evidence seal: none yet — run scripts/evidence_seal.py after the first green test run
+assert_artifacts.py flag attempts: [(none)] [--existing] [--backend-only] [--existing --backend-only]
+This gate is re-checkable, not a dead stop: fix the artifacts, then your next write/edit re-runs it automatically. If the failure is legitimately out of scope, set VIBEWEAVER_GATE=off or escalate to the user.
+FAIL  protected-checker-write: CLEAN
+PASS  evidence-write: CLEAN
+CHECKER-PIN FAIL

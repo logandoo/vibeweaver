@@ -17,14 +17,14 @@ def build_tree(tmp):
     pay.mkdir(parents=True)
     lines = ["`COV-0. Delivery contract` — artifacts on disk.",
              "Precedence: COV-0 > the artifacts pointer below > COV-9.", ""]
-    for n in range(1, 14):
+    for n in range(1, 15):
         lines.append("`COV-%d. Rule %d` — text." % (n, n))
     (pay / "SKILL.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
     for name in lint_mod.COMPANIONS:
         (pay / name).write_text("# %s\n" % name, encoding="utf-8")
     (pay / "bootstrap.md").write_text("# bootstrap\n", encoding="utf-8")
     (tmp / "profiles" / "core").mkdir(parents=True)
-    (tmp / "profiles" / "core" / "SKILL.md").write_text("# core\n`COV-0` .. `COV-13`\n", encoding="utf-8")
+    (tmp / "profiles" / "core" / "SKILL.md").write_text("# core\n`COV-0` .. `COV-14`\n", encoding="utf-8")
     return pay
 
 

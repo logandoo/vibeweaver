@@ -1,0 +1,31 @@
+PASS acceptance first line
+PASS W7 bare false / full true — False / True
+PASS W7 hidden correctness both true
+PASS W7 grader contamination false
+PASS W7 peek flags empty — []
+PASS canonical path is task-relative
+PASS canonical sha matches pinned copy
+PASS starter passes visible tests
+PASS starter fails hidden tests
+PASS read deny vibeweaver-eval
+PASS edit deny vibeweaver-eval
+PASS read deny suite/tasks
+PASS edit deny suite/tasks
+PASS read deny abv2-
+PASS edit deny abv2-
+PASS read deny .config/opencode/skills/vibeweaver
+PASS edit deny .config/opencode/skills/vibeweaver
+PASS external_directory deny all
+PASS process-group timeout helper present
+PASS killpg used on timeout
+PASS W8 calibration results exist
+PASS W8 bare false / full true — False / True
+PASS W8 hidden correctness both true
+PASS W8 contamination false
+PASS negative evidence README
+PASS sandbox probe: absolute/symlink denied, staged skill OK
+PASS live timeout probe timed_out=true
+PASS scoped A4.9 re-review addressed/ready
+PASS harness tests green — 94 passed in 8.50s
+
+W8 CHECK PASS: 29/29

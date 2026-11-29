@@ -2,6 +2,13 @@
 
 设计演变史，新的在前。条目从 README 原样迁移；项目当前状态见 [README_zh.md](README_zh.md)。
 
+## 2026-11-29 W37 — 设计先行 UI 规格 · 界面文案纪律 · 残留闭环
+
+- **先设计后编码**：`PAGE_DESIGN.html` 升级为 UI 设计规格（设计理念 / 配色方案含 WCAG 对比度实测 / 设计方案 token / 高保真界面）＋ 机器可读 `vw-design-tokens`；实现以 `--vw-*` 消费。新增 lazy companion `UI_DESIGN.md`（R12）。
+- **界面文案**：界面只承载产品语义，`UC-META`/`UC-HOWTO`/`UC-AUTHOR`/`UC-PLACEHOLDER` 为硬项；Vue/Svelte 的 `{{}}` 与 JSX 的 `${}` 是方言语法，不算残渣。
+- **残留闭环（COV-14）**：`tests/residue.json` 给每个遗留项标 owner（human 需白名单理由 + 盘上权威凭据）；新插件在回合结束经 SDK prompt 把同一会话唤回，直到无 agent 可做项；audit core 的 B13 拒绝「账本仍开却写 `Residue: closed`」。
+- **套件**：`audit_selftest` 602 项 fixture 检查 · `mutation_sweep` 50 个变异 · `plugin_compat` 89/89 · `mini_gate` 62/62 · `test_residue_engine` 74/0 · `test_ui_design_core` 67/0。
+
 ## 2026-11-23：F19 封条修复 + 巨文件治理（source ratchet / artifact / repo budget）
 
 - **F19**：`tests/gate_result.json` 与 `.vibeweaver/**` 移出 evidence seal/freshness，只记录 informational digest；legacy machine entries 兼容；CODE/CONFIG PASS 必须有真实、存在、非空证据；S71–S80 + F19a/F19b 回归。

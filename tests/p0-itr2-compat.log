@@ -1,0 +1,38 @@
+PASS  A1-gate: exactly one default export — exports=[default]
+PASS  A2-gate: default = {id:string, server:fn, setup:fn} — id=vibeweaver-gate
+PASS  A1-audit: exactly one default export — exports=[default]
+PASS  A2-audit: default = {id:string, server:fn, setup:fn} — id=vibeweaver-audit
+PASS  B1-gate: v1 loader (readV1Plugin detect + resolvePluginId) accepts module — via=detect hooks=1
+PASS  B1-audit: v1 loader accepts module — via=detect hooks=1
+PASS  B2-gate: v2 PluginModule schema decodes default export — kind=promise
+PASS  B2-audit: v2 PluginModule schema decodes default export — kind=promise
+PASS  B3-gate: single registration under v1 (no double fire) — hooks=1
+PASS  B3-audit: single registration under v1 (no double fire) — hooks=1
+FAIL  C1-gate-v1: RED project write is GATE-BLOCKED (throws) — no throw
+PASS  C2-gate-v1: tests/ evidence path is exempt — clean
+FAIL  C3-gate-v1: GREEN project passes + stall observation appended after 3 same-file ops — ok
+PASS  C4-gate-v1: VIBEWEAVER_GATE=off disables the gate — clean
+FAIL  C5-gate-v1: trigger-matched path surfaces vibeweaver-cue note — ok
+PASS  C5b-gate-v1: non-matching path gets no cue note — ok
+PASS  C5c-gate-v1: editing memory/ itself never self-cues — ok
+FAIL  C5d-gate-v1: inline-list triggers form also fires — ok
+FAIL  C5e-gate-v1: RED gate block message still carries the cue note — not blocked
+FAIL  C5f-gate-v1: tests/-path write still surfaces the cue — ok
+PASS  C5g-gate-v1: >2 `**` groups rejected (no cue, no wedge) — elapsed=1ms
+FAIL  C5h-gate-v1: scalar + zero-indent + trailing-comment trigger forms all fire —  |  | 
+FAIL  C5i-gate-v1: CRLF+BOM topic file still cues — ok
+FAIL  C5j-gate-v1: unquoted inline-list triggers also fire — ok
+node:fs:620
+    return binding.readFileUtf8(path, stringToFlags(options.flag));
+                   ^
+
+Error: ENOENT: no such file or directory, open '/tmp/vw-compat-test/gate-cue-yaml-v1/.vibeweaver/cue-stats.json'
+    at readFileSync (node:fs:620:20)
+    at file:///Users/logan/Documents/DEV/SKILLS/vibeweaver/tests/plugin_compat_test.mjs:430:28 {
+  errno: -2,
+  code: 'ENOENT',
+  syscall: 'open',
+  path: '/tmp/vw-compat-test/gate-cue-yaml-v1/.vibeweaver/cue-stats.json'
+}
+
+Node.js v26.10.0

@@ -1,0 +1,6 @@
+PASS no tests refuses
+PASS nested test_*.py discovered
+PASS modified test refuses
+PASS added test refuses
+PASS corrupt hash record refuses (fail-closed)
+5/5 passed

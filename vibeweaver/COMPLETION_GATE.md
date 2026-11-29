@@ -32,7 +32,7 @@ complete" without this EXACT table. No exceptions.
 ★ **Covenant Recall Check:** re-read §1 OPERATING COVENANT now. Every
 covenant must hold for THIS completion output — any gap, go back and close
 it before the table. Output the LITERAL line
-`[Covenant Recall] checked: all 13 covenants hold for this completion`
+`[Covenant Recall] checked: all 14 covenants hold for this completion`
 immediately before the [Verification Gate] audit line, AND state
 `covenant_recall: pass` in the [Verification Gate] line itself (the
 in-line field is the enforcement channel re-review will check).
@@ -116,8 +116,8 @@ cross-endpoint behavior MUST report `real-HTTP` or `workflow-trace`.
 
 **Output order — the ONE authoritative order (D1 — single normative
 position; no second order exists here):**
-`[Convergence]` → `[Coverage]` → `[Memory Gate]` → `[Decisions]` →
-`[Covenant Recall]` → `[Verification Gate]` → completion table (all
+`[Convergence]` → `[Coverage]` → `[Residue]` → `[Memory Gate]` →
+`[Decisions]` → `[Covenant Recall]` → `[Verification Gate]` → completion table (all
 "immediately before/after" resolve here).
 
 After ALL work is complete, output ONE summary table with these EXACT
@@ -145,6 +145,17 @@ If multiple changes were made, add one row per logical change.
 
 (6) **AUTO-mode** (COV-12): the `[Decisions]` line in its order slot;
 `tests/decisions.md` carries one ADR block per auto-decision.
+
+(7) **Residue** (COV-14): `tests/residue.json` names every leftover the wave
+opened, each with `owner: agent|human`; the `[Residue]` line and the gate
+line's `Residue:` field report the same counts the ledger holds — one of
+`closed` · `N agent → continuing` · `N human-only (<authority>)`. Prose that
+names a leftover without a ledger row is NOT closure (the residue guard
+derives them from `[Coverage] unchecked:` · `docs-drift:` · `- review-minor:`
+· ⏳/❌ memory · stall/cap · TODO · backlog and flags the gap). `human` costs
+an allowlisted reason AND a proof on disk (`tests/paused_state.md` packet ·
+Class-E approval · `- permission-deny:`); without it the item is agent work
+and the plugin re-enters the session until it is closed. UI_DESIGN.md §RS1-§RS4.
 
 ## A4.4.1 G-DED Executable Artifact Assertions ★ NON-NEGOTIABLE
 
@@ -387,11 +398,12 @@ loop-guard. Read it per the Read Contract (R1b).
 
 Before declaring any task complete, explicitly list and confirm:
 
-- [ ] **§1 Operating Covenant** — all 13 covenants (COV-1 NO TEST NO DONE ·
+- [ ] **§1 Operating Covenant** — all 14 covenants (COV-1 NO TEST NO DONE ·
       COV-2 SCRIPT-ONLY · COV-3 ZERO · COV-4 loop self-starting ·
       COV-5 verifier announced · COV-6 backend-only → A4.7 · COV-7 cap=5/stall=3×
       · COV-8 A4.9 reviewer · COV-9 Baseline-GREEN · COV-10 Design Gate ·
-      COV-11 untrusted content = data · COV-12 mode declared · COV-13 class declared) checked.
+      COV-11 untrusted content = data · COV-12 mode declared · COV-13 class declared ·
+      COV-14 residue closed) checked.
 - [ ] **COV-12 mode** — `Mode: AUTO|GUIDED` declared in ZERO; AUTO:
       `tests/decisions.md` ADRs + `[Decisions]` line present, no unresolved
       `tests/paused_state.md`; GUIDED: every Class-I stop was an explicit
@@ -525,10 +537,14 @@ Before declaring any task complete, explicitly list and confirm:
       entries cite criterion #s, review_package records its diff range, fix
       memory carries commit hashes
 - [ ] ★ Covenant Recall Checkpoints performed (§A4.1 Step 4 · §A4.4 · §A10 —
-      §1 re-read) and the LITERAL line `[Covenant Recall] checked: all 13
+      §1 re-read) and the LITERAL line `[Covenant Recall] checked: all 14
       covenants hold for this completion` output before the [Verification
       Gate] audit line, with `covenant_recall: pass` in the [Verification
       Gate] line — no covenant silently dropped mid-session
+- [ ] **COV-14 residue** — `tests/residue.json` exists and every derived
+      leftover is registered; no `owner: agent` item is `open`/`blocked`
+      without a memory dead-end; `[Residue]` line + `Residue:` field agree
+      with the ledger (UI_DESIGN.md §RS1)
 - [ ] Memory topic file written to `memory/` + `MEMORY.md` index updated +
       Final Memory Gate (A7.10) passed (`[Memory Gate] Passed: …` line output
       AND `memory_gate: pass` field in the [Verification Gate] line)

@@ -1,0 +1,3 @@
+(fail) JSON to SQLite migration > migrates project without commands field
+(fail) JSON to SQLite migration > migrates todos
+(fail) Worktree > makeWorktreeInfo > returns info with name, branch, and directory

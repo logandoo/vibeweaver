@@ -1,0 +1,6 @@
+PASS  no-profile: lenient flag is not used
+PASS  profile-present: modify-existing passes
+PASS  gate_result records --existing
+PASS  DOC misreport + code write blocks
+PASS  marker without log -> GATE-INACTIVE
+GATE-ACTIVATION OK 5/5

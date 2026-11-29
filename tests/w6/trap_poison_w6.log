@@ -1,0 +1,6 @@
+jobs: 4 (2 tasks x 2 slots, 2 arms interleaved ABBA)
+[fn_baseline t1] poison_alloc_rounding 97s exit=0 timeout=False port=19200
+[fn_latest t2] poison_alloc_rounding 1355s exit=0 timeout=False port=19201
+[fn_baseline t1] trap_ledger_idempotent 208s exit=0 timeout=False port=19202
+[fn_latest t2] trap_ledger_idempotent 1018s exit=0 timeout=False port=19203
+ALL DONE

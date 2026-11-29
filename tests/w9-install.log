@@ -1,0 +1,20 @@
+[OK] Installed: SKILL.md
+[OK] Installed: COMPLETION_GATE.md
+[OK] Installed: CODING_PRINCIPLES.md
+[OK] Installed: ENGINEERING_STD.md
+[OK] Installed: REFERENCE.md
+[OK] Installed: APPENDIX.md
+[OK] Installed: MEMORY_TEMPLATES.md
+[OK] Installed: MEMORY_RULES.md
+[OK] Installed: TESTING_PROTOCOLS.md
+[OK] Installed: WORKFLOWS_EXTENDED.md
+[OK] Installed: scripts/assert_artifacts.py
+[OK] Installed: scripts/mm_probe.py
+[OK] Installed: scripts/vibeweaver-audit-core.js
+[OK] Installed plugin: vibeweaver-gate.js
+[OK] Installed plugin: vibeweaver-audit.js
+
+[OK] vibeweaver skill installed to: /Users/logan/.config/opencode/skills/vibeweaver/
+     Files installed: 12
+     Plugins installed to: /Users/logan/.config/opencode/plugins/
+     Restart OpenCode to activate.

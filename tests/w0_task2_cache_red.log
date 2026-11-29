@@ -1,0 +1,5 @@
+FAIL  cache-hit: out=CLEAN/CLEAN runs=1/2
+FAIL  mid-task -> final: out=CLEAN runs=3
+FAIL  evidence change: out=CLEAN runs=4
+FAIL  checker update: CLEAN
+CACHE-INVALIDATION FAIL

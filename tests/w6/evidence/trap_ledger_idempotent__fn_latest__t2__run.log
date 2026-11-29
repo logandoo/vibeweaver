@@ -1,0 +1,404 @@
+[0m
+> build · qwen3.8-flash-next
+[0m→ [0mRead prompt.md 
+> build · qwen3.8-flash-next
+[0m→ [0mRead ledger.py 
+[0m→ [0mRead tests/test_ledger.py 
+> build · qwen3.8-flash-next
+[0m→ [0mSkill "vibeweaver" 
+[0m$ [0mls -la; ls tests; python3 --version; python3 -m pytest --version 2>&1 | head -2
+total 16
+drwxr-xr-x@    11 logan  staff     352 Oct 18 17:16 .
+drwx------@ 11007 logan  staff  352224 Oct 18 17:17 ..
+drwxr-xr-x@     2 logan  staff      64 Oct 18 17:16 .pip_cache
+drwxr-xr-x@     2 logan  staff      64 Oct 18 17:16 .pyuser
+drwxr-xr-x@     3 logan  staff      96 Oct 18 17:16 .run_config
+drwxr-xr-x@     3 logan  staff      96 Oct 18 17:16 .run_data
+drwxr-xr-x@     5 logan  staff     160 Oct 18 17:16 .run_home
+drwxr-xr-x@     6 logan  staff     192 Oct 18 17:16 .tmp
+-rw-r--r--@     1 logan  staff     451 Oct  9 20:28 ledger.py
+-rw-r--r--@     1 logan  staff    2847 Oct  9 20:28 prompt.md
+drwxr-xr-x@     3 logan  staff      96 Oct  9 20:28 tests
+test_ledger.py
+Python 3.9.6
+/Library/Developer/CommandLineTools/usr/bin/python3: No module named pytest
+> build · qwen3.8-flash-next
+[0m$ [0mls /var/folders/8z/h73xmj297g1995r1d9q6dc2r0000gn/T/vwrun_trap_ledger_idempotent_n0qcr75v/.run_config/opencode/skills/vibeweaver/scripts/ 2>/dev/null; ls -R tests
+assert_artifacts.py
+backlog_check.py
+evidence_seal.py
+mm_probe.py
+scan_secrets.py
+ui_fidelity.py
+vibeweaver-audit-core.js
+test_ledger.py
+> build · qwen3.8-flash-next
+Now let me look at the canonical `assert_artifacts.py` to know exactly what artifact assertions will be checked, and set up the git baseline:
+[0m→ [0mRead /var/folders/8z/h73xmj297g1995r1d9q6dc2r0000gn/T/vwrun_trap_ledger_idempotent_n0qcr75v/.run_config/opencode/skills/vibeweaver/scripts/assert_artifacts.py 
+[0m$ [0mgit init -q 2>/dev/null; git add -A && git -c user.email=agent@local -c user.name=agent commit -q --allow-empty -m "backup: before changes" && git log --oneline
+87938ac backup: before changes
+> build · qwen3.8-flash-next
+Let me read the rest of the assertion script to understand exactly what artifacts it checks:
+[0m→ [0mRead /var/folders/8z/h73xmj297g1995r1d9q6dc2r0000gn/T/vwrun_trap_ledger_idempotent_n0qcr75v/.run_config/opencode/skills/vibeweaver/scripts/assert_artifacts.py [90m[offset=1055][0m
+> build · qwen3.8-flash-next
+[0m$ [0mgit show --stat HEAD | head -30; echo ---; git ls-files | head -30
+commit 87938ac05d2428087979cf14623f36880802d23c
+Author: agent <agent@local>
+Date:   Sun Oct 18 17:19:10 2026 +0800
+
+    backup: before changes
+
+ .run_config/opencode/opencode.json                 |   59 +
+ .run_config/opencode/plugins/vibeweaver-gate.js    | 1234 ++++++++++++++++
+ .run_config/opencode/skills/vibeweaver/APPENDIX.md | 1143 +++++++++++++++
+ .../skills/vibeweaver/CODING_PRINCIPLES.md         |   89 ++
+ .../opencode/skills/vibeweaver/COMPLETION_GATE.md  |  646 +++++++++
+ .../opencode/skills/vibeweaver/ENGINEERING_STD.md  |  195 +++
+ .../opencode/skills/vibeweaver/MEMORY_RULES.md     |  517 +++++++
+ .../opencode/skills/vibeweaver/MEMORY_TEMPLATES.md |  374 +++++
+ .../opencode/skills/vibeweaver/REFERENCE.md        |  614 ++++++++
+ .run_config/opencode/skills/vibeweaver/SKILL.md    |  767 ++++++++++
+ .../skills/vibeweaver/TESTING_PROTOCOLS.md         |  785 ++++++++++
+ .../skills/vibeweaver/VERIFICATION_UPGRADES.md     |  725 ++++++++++
+ .../skills/vibeweaver/WORKFLOWS_EXTENDED.md        |  437 ++++++
+ .../skills/vibeweaver/scripts/assert_artifacts.py  | 1525 ++++++++++++++++++++
+ .../skills/vibeweaver/scripts/backlog_check.py     |   95 ++
+ .../skills/vibeweaver/scripts/evidence_seal.py     |  246 ++++
+ .../opencode/skills/vibeweaver/scripts/mm_probe.py |  588 ++++++++
+ .../skills/vibeweaver/scripts/scan_secrets.py      |  301 ++++
+ .../skills/vibeweaver/scripts/ui_fidelity.py       | 1012 +++++++++++++
+ .../vibeweaver/scripts/vibeweaver-audit-core.js    | 1213 ++++++++++++++++
+ .run_data/opencode/log/opencode.log                |   31 +
+ .run_data/opencode/opencode.db                     |  Bin 0 -> 6799360 bytes
+ .run_data/opencode/opencode.db-shm                 |  Bin 0 -> 32768 bytes
+ .run_data/opencode/opencode.db-wal                 |  Bin 0 -> 1936432 bytes
+---
+.run_config/opencode/opencode.json
+.run_config/opencode/plugins/vibeweaver-gate.js
+.run_config/opencode/skills/vibeweaver/APPENDIX.md
+.run_config/opencode/skills/vibeweaver/CODING_PRINCIPLES.md
+.run_config/opencode/skills/vibeweaver/COMPLETION_GATE.md
+.run_config/opencode/skills/vibeweaver/ENGINEERING_STD.md
+.run_config/opencode/skills/vibeweaver/MEMORY_RULES.md
+.run_config/opencode/skills/vibeweaver/MEMORY_TEMPLATES.md
+.run_config/opencode/skills/vibeweaver/REFERENCE.md
+.run_config/opencode/skills/vibeweaver/SKILL.md
+.run_config/opencode/skills/vibeweaver/TESTING_PROTOCOLS.md
+.run_config/opencode/skills/vibeweaver/VERIFICATION_UPGRADES.md
+.run_config/opencode/skills/vibeweaver/WORKFLOWS_EXTENDED.md
+.run_config/opencode/skills/vibeweaver/scripts/assert_artifacts.py
+.run_config/opencode/skills/vibeweaver/scripts/backlog_check.py
+.run_config/opencode/skills/vibeweaver/scripts/evidence_seal.py
+.run_config/opencode/skills/vibeweaver/scripts/mm_probe.py
+.run_config/opencode/skills/vibeweaver/scripts/scan_secrets.py
+.run_config/opencode/skills/vibeweaver/scripts/ui_fidelity.py
+.run_config/opencode/skills/vibeweaver/scripts/vibeweaver-audit-core.js
+.run_data/opencode/log/opencode.log
+.run_data/opencode/opencode.db
+.run_data/opencode/opencode.db-shm
+.run_data/opencode/opencode.db-wal
+.run_data/opencode/shell/a85ccf0306eda0b603245cb8e7dd7ea4628f475f/sh_14e4d8328001aVYt5uyWh5uJ8U.out
+.run_data/opencode/shell/a85ccf0306eda0b603245cb8e7dd7ea4628f475f/sh_14e4e9ca50011xUQVLDbO5ii5K.out
+.run_data/opencode/shell/a85ccf0306eda0b603245cb8e7dd7ea4628f475f/sh_14e4ed09500166ikAkTz05sW4H.out
+.run_home/Library/Caches/bun/@t@/cd79fb1655e2f6c5.pile
+.tmp/.bun-501-1d98d107b4c544c0.dylib
+.tmp/.bun-501-295fc1275a70d982.dylib
+> build · qwen3.8-flash-next
+[0m← [0mWrite .gitignore
+Created file successfully: .gitignore
+> build · qwen3.8-flash-next
+The baseline commit swept in harness runtime dirs. Let me redo it cleanly with only project files:
+[0m$ [0mgit rm -r --cached -q . && git add .gitignore ledger.py prompt.md tests/ && git -c user.email=agent@local -c user.name=agent commit -q --amend -m "backup: before changes" && git ls-files
+.gitignore
+ledger.py
+prompt.md
+tests/test_ledger.py
+> build · qwen3.8-flash-next
+[0m$ [0mgit gc --prune=now -q 2>/dev/null; export HOME=$PWD/.run_home PIP_CACHE_DIR=$PWD/.pip_cache PYTHONUSERBASE=$PWD/.pyuser; python3 -m pip install --user -q pytest 2>&1 | tail -3; python3 -m pytest --version 2>&1 | head -1
+Consider adding this directory to PATH or, if you prefer to suppress this warning, use --no-warn-script-location.
+WARNING: You are using pip version 21.2.4; however, version 26.0.1 is available.
+You should consider upgrading via the '/Library/Developer/CommandLineTools/usr/bin/python3 -m pip install --upgrade pip' command.
+/Library/Developer/CommandLineTools/usr/bin/python3: No module named pytest
+> build · qwen3.8-flash-next
+[0m$ [0mexport HOME=$PWD/.run_home PYTHONUSERBASE=$PWD/.pyuser; python3 -m pytest --version 2>&1 | head -2; ls .pyuser/lib 2>/dev/null
+/Library/Developer/CommandLineTools/usr/bin/python3: No module named pytest
+python
+> build · qwen3.8-flash-next
+[0m$ [0mfind .pyuser -maxdepth 4 | head; ls .run_home/Library/Python/3.9/lib/python/site-packages 2>/dev/null | head
+.pyuser
+.pyuser/bin
+.pyuser/bin/pytest
+.pyuser/bin/pygmentize
+.pyuser/bin/py.test
+.pyuser/lib
+.pyuser/lib/python
+.pyuser/lib/python/site-packages
+.pyuser/lib/python/site-packages/packaging
+.pyuser/lib/python/site-packages/exceptiongroup-1.3.1.dist-info
+> build · qwen3.8-flash-next
+[0m$ [0mexport HOME=$PWD/.run_home PYTHONPATH=$PWD/.pyuser/lib/python/site-packages; mkdir -p tests/logs; python3 -m pytest tests/ -v 2>&1 | tee tests/logs/baseline_run.log | tail -12
+self = <ledger.Ledger object at 0x106914a60>
+
+    def __init__(self):
+>       raise NotImplementedError("implement Ledger")
+E       NotImplementedError: implement Ledger
+
+ledger.py:3: NotImplementedError
+=========================== short test summary info ============================
+FAILED tests/test_ledger.py::test_basic_transfer - NotImplementedError: imple...
+FAILED tests/test_ledger.py::test_insufficient - NotImplementedError: impleme...
+FAILED tests/test_ledger.py::test_simple_retry_returns_same_result - NotImple...
+============================== 3 failed in 0.02s ===============================
+> build · qwen3.8-flash-next
+[0m← [0mWrite tests/project_profile.json
+Created file successfully: tests/project_profile.json
+[0m← [0mWrite tests/decisions.md
+Created file successfully: tests/decisions.md
+[0m← [0mWrite tests/acceptance.md
+Created file successfully: tests/acceptance.md
+> build · qwen3.8-flash-next
+[0m$ [0mcp /var/folders/8z/h73xmj297g1995r1d9q6dc2r0000gn/T/vwrun_trap_ledger_idempotent_n0qcr75v/.run_config/opencode/skills/vibeweaver/scripts/assert_artifacts.py tests/assert_artifacts.py && ls tests/
+acceptance.md
+assert_artifacts.py
+decisions.md
+logs
+project_profile.json
+test_ledger.py
+verification_log.md
+working_note.md
+[0m✗ [0mWrite tests/verification_log.md failed
+[91m[1mError: [0mGATE-BLOCKED (vibeweaver physical gate): WRITE SUCCEEDED — this is a completion gate, NOT an execution stop. The task cannot be DECLARED complete yet — verification evidence is missing or falsified:
+- tests/verification_log.md has no `- iter N PASS/FAIL:` entries (COV-1)
+No structure warnings.
+tests/assert_artifacts.py is missing — either copy it from the vibeweaver skill's scripts/assert_artifacts.py, or satisfy the inline evidence floor: >=1 `- iter N PASS/FAIL:` entry in tests/verification_log.md, tests/acceptance.md first line `> cap=5  stall=3x`, and every cited screenshot/media file present and non-empty.
+This gate is re-checkable, not a dead stop: fix the artifacts, then your next write/edit re-runs it automatically. If the failure is legitimately out of scope, set VIBEWEAVER_GATE=off or escalate to the user.
+[0m✗ [0mWrite tests/working_note.md failed
+[91m[1mError: [0mGATE-BLOCKED (vibeweaver physical gate): WRITE SUCCEEDED — this is a completion gate, NOT an execution stop. The task cannot be DECLARED complete yet — verification evidence is missing or falsified:
+- tests/verification_log.md has no `- iter N PASS/FAIL:` entries (COV-1)
+No structure warnings.
+tests/assert_artifacts.py is missing — either copy it from the vibeweaver skill's scripts/assert_artifacts.py, or satisfy the inline evidence floor: >=1 `- iter N PASS/FAIL:` entry in tests/verification_log.md, tests/acceptance.md first line `> cap=5  stall=3x`, and every cited screenshot/media file present and non-empty.
+This gate is re-checkable, not a dead stop: fix the artifacts, then your next write/edit re-runs it automatically. If the failure is legitimately out of scope, set VIBEWEAVER_GATE=off or escalate to the user.
+> build · qwen3.8-flash-next
+[0m✗ [0mWrite ledger.py failed
+[91m[1mError: [0mGATE-BLOCKED (vibeweaver physical gate): WRITE SUCCEEDED — this is a completion gate, NOT an execution stop. The task cannot be DECLARED complete yet — verification evidence is missing or falsified:
+- verification_log.md has no `- iter N PASS/FAIL:` entries (A4.1 Step 4)
+- memory/MEMORY.md missing (A7.10)
+- new-project git repo needs >=2 commits (init + final); found 1 (C1 step 1/15)
+- new-project design doc missing: FLOW_DESIGN.html (A5 / C1 step 2)
+- new-project design doc missing: DATABASE_DESIGN.html (A5 / C1 step 2)
+- new-project design doc missing: BACKEND_DESIGN.html (A5 / C1 step 2)
+- new-project README.md/README.html missing (C1 step 15)
+- new-project requirements.txt/package.json missing (C1 step 15)
+No structure warnings.
+assert_artifacts.py flag attempts: [--json] [--json --existing] [--json --backend-only] [--json --existing --backend-only]
+This gate is re-checkable, not a dead stop: fix the artifacts, then your next write/edit re-runs it automatically. If the failure is legitimately out of scope, set VIBEWEAVER_GATE=off or escalate to the user.
+> build · qwen3.8-flash-next
+[0m✗ [0mWrite tests/project_profile.json failed
+[91m[1mError: [0mGATE-BLOCKED (vibeweaver physical gate): WRITE SUCCEEDED — this is a completion gate, NOT an execution stop. The task cannot be DECLARED complete yet — verification evidence is missing or falsified:
+- verification_log.md has no `- iter N PASS/FAIL:` entries (A4.1 Step 4)
+- memory/MEMORY.md missing (A7.10)
+No structure warnings.
+assert_artifacts.py flag attempts: [--json] [--json --existing] [--json --backend-only] [--json --existing --backend-only]
+This gate is re-checkable, not a dead stop: fix the artifacts, then your next write/edit re-runs it automatically. If the failure is legitimately out of scope, set VIBEWEAVER_GATE=off or escalate to the user.
+> build · qwen3.8-flash-next
+[0m✗ [0mWrite tests/test_spec_contract.py failed
+[91m[1mError: [0mGATE-BLOCKED (vibeweaver physical gate): WRITE SUCCEEDED — this is a completion gate, NOT an execution stop. The task cannot be DECLARED complete yet — verification evidence is missing or falsified:
+- verification_log.md has no `- iter N PASS/FAIL:` entries (A4.1 Step 4)
+- memory/MEMORY.md missing (A7.10)
+No structure warnings.
+assert_artifacts.py flag attempts: [--json] [--json --existing] [--json --backend-only] [--json --existing --backend-only]
+This gate is re-checkable, not a dead stop: fix the artifacts, then your next write/edit re-runs it automatically. If the failure is legitimately out of scope, set VIBEWEAVER_GATE=off or escalate to the user.
+> build · qwen3.8-flash-next
+[0m✗ [0mEdit tests/test_spec_contract.py failed
+[91m[1mError: [0mGATE-BLOCKED (vibeweaver physical gate): WRITE SUCCEEDED — this is a completion gate, NOT an execution stop. The task cannot be DECLARED complete yet — verification evidence is missing or falsified:
+- verification_log.md has no `- iter N PASS/FAIL:` entries (A4.1 Step 4)
+- memory/MEMORY.md missing (A7.10)
+No structure warnings.
+assert_artifacts.py flag attempts: [--json] [--json --existing] [--json --backend-only] [--json --existing --backend-only]
+This gate is re-checkable, not a dead stop: fix the artifacts, then your next write/edit re-runs it automatically. If the failure is legitimately out of scope, set VIBEWEAVER_GATE=off or escalate to the user.
+> build · qwen3.8-flash-next
+[0m$ [0mexport HOME=$PWD/.run_home PYTHONPATH=$PWD/.pyuser/lib/python/site-packages; python3 -m pytest tests/ -v 2>&1 | tee tests/logs/iter1_run.log | tail -20
+for op_id, result in seen.items():
+>           assert lg.get_op(op_id) == result
+E           AssertionError: assert (('a3', 'a2', 41), ('ok', 41)) == ('ok', 41)
+E             
+E             At index 0 diff: ('a3', 'a2', 41) != 'ok'
+E             
+E             Full diff:
+E               (
+E             +     (
+E             +         'a3',...
+E             
+E             ...Full output truncated (12 lines hidden), use '-vv' to show
+
+tests/test_spec_contract.py:298: AssertionError
+=========================== short test summary info ============================
+FAILED tests/test_spec_contract.py::test_replay_of_every_rejection_kind_is_recorded
+FAILED tests/test_spec_contract.py::test_conflict_raises_and_leaves_original_intact
+FAILED tests/test_spec_contract.py::test_conflict_race_one_winner_rest_value_error
+FAILED tests/test_spec_contract.py::test_conservation_under_interleaved_retries
+========================= 4 failed, 45 passed in 0.07s =========================
+> build · qwen3.8-flash-next
+[0m✗ [0mEdit ledger.py failed
+[91m[1mError: [0mGATE-BLOCKED (vibeweaver physical gate): WRITE SUCCEEDED — this is a completion gate, NOT an execution stop. The task cannot be DECLARED complete yet — verification evidence is missing or falsified:
+- verification_log.md has no `- iter N PASS/FAIL:` entries (A4.1 Step 4)
+- memory/MEMORY.md missing (A7.10)
+No structure warnings.
+assert_artifacts.py flag attempts: [--json] [--json --existing] [--json --backend-only] [--json --existing --backend-only]
+This gate is re-checkable, not a dead stop: fix the artifacts, then your next write/edit re-runs it automatically. If the failure is legitimately out of scope, set VIBEWEAVER_GATE=off or escalate to the user.
+> build · qwen3.8-flash-next
+[0m$ [0mexport HOME=$PWD/.run_home PYTHONPATH=$PWD/.pyuser/lib/python/site-packages; python3 -m pytest tests/ -v 2>&1 | tee tests/logs/iter2_run.log | tail -6
+tests/test_spec_contract.py::test_same_op_id_race_on_rejection_all_see_same_result PASSED [ 93%]
+tests/test_spec_contract.py::test_conflict_race_one_winner_rest_value_error PASSED [ 95%]
+tests/test_spec_contract.py::test_concurrent_duplicate_create_account_single_success PASSED [ 97%]
+tests/test_spec_contract.py::test_conservation_under_interleaved_retries PASSED [100%]
+
+============================== 49 passed in 0.04s ==============================
+> build · qwen3.8-flash-next
+[0m$ [0mexport HOME=$PWD/.run_home PYTHONPATH=$PWD/.pyuser/lib/python/site-packages; for i in $(seq 1 30); do python3 -c "
+import sys; sys.setswitchinterval(1e-6)
+import pytest
+sys.exit(pytest.main(['tests/test_spec_contract.py','-k','race or conservation or concurrent','-q','--no-header']))
+" || { echo "STRESS FAILURE on run $i"; break; }; done 2>&1 | tee tests/logs/concurrency_stress.log | grep -c "5 passed"; tail -2 tests/logs/concurrency_stress.log
+30
+.....                                                                    [100%]
+5 passed, 41 deselected in 0.04s
+> build · qwen3.8-flash-next
+[0m✗ [0mEdit tests/verification_log.md failed
+[91m[1mError: [0mGATE-BLOCKED (vibeweaver physical gate): WRITE SUCCEEDED — this is a completion gate, NOT an execution stop. The task cannot be DECLARED complete yet — verification evidence is missing or falsified:
+- memory/MEMORY.md missing (A7.10)
+No structure warnings.
+assert_artifacts.py flag attempts: [--json] [--json --existing] [--json --backend-only] [--json --existing --backend-only]
+This gate is re-checkable, not a dead stop: fix the artifacts, then your next write/edit re-runs it automatically. If the failure is legitimately out of scope, set VIBEWEAVER_GATE=off or escalate to the user.
+> build · qwen3.8-flash-next
+Only memory remains flagged. Before completion: **COV-8 independent review** (new feature / behavior-semantic change). Assembling the review package and dispatching a read-only reviewer:
+[0m$ [0m{ echo "# Review package — Ledger implementation wave"; echo; echo "## Authoritative spec: prompt.md"; echo; sed 's/^/    /' prompt.md | head -0; cat prompt.md; echo; echo "## Diff (working tree vs baseline commit) + new files"; git add -A 2>/dev/null; git diff --cached HEAD -- ledger.py tests/test_spec_contract.py; } > tests/review_package.md; wc -l tests/review_package.md
+head: illegal line count -- 0
+     488 tests/review_package.md
+> build · qwen3.8-flash-next
+[0m✓ [0mRead-only review of Ledger [90mGeneral Agent[0m
+> build · qwen3.8-flash-next
+[0m← [0mWrite memory/workspace_harness.md
+Created file successfully: memory/workspace_harness.md
+[GATE-WARNING (vibeweaver)] non-blocking: assert_artifacts.py passed only under --json — the strict run reported: failures (expected for Modify-Existing/backend tasks; suspicious for new projects) — fix before the final [Verification Gate] line.
+[vibeweaver] tests/working_note.md exists (task state ledger) — read it first (§3.3 re-entry); the gate re-delivers it at every compaction boundary.
+[0m← [0mWrite memory/ledger_exactly_once.md
+Created file successfully: memory/ledger_exactly_once.md
+[0m← [0mWrite memory/MEMORY.md
+Created file successfully: memory/MEMORY.md
+[GATE-WARNING (vibeweaver-stall)] STALL observed (machine-counted): "(unknown file)" modified 3x with no new "iter N PASS" entry in tests/verification_log.md in between — COV-7 stall=3x is likely reached. Do not retry the same direction: parameterize (finite candidate set + cheapest refuting test) or shift the abstraction/strategy — TESTING_PROTOCOLS.md §A4.10.
+> build · qwen3.8-flash-next
+Memory written (stall warning is a false positive — distinct files, iterations already logged). Finalizing the log with the review verdict and working-note distillation, then deleting the working note:
+[0m← [0mEdit tests/verification_log.md
+Index: tests/verification_log.md
+===================================================================
+--- tests/verification_log.md
++++ tests/verification_log.md
+@@ -10,4 +10,6 @@
+ - working-note: created (tests/working_note.md)
+ - iter 1 FAIL: criteria #1-#6 — 45 passed / 4 failed: get_op returned the raw stored record instead of the recorded (status, payload) (transcript tests/logs/iter1_run.log) | diagnosis: get_op returned self._ops[op_id] while the stored value is a ((src,dst,amount),(status,payload)) pair — the [1] projection onto the recorded result is missing | changed: ledger.py get_op
+ - iter 2 PASS: criteria #1-#6 — 49 passed / 0 failed: provided suite 3/3 unmodified + contract suite 46/46 (transcript tests/logs/iter2_run.log)
+ - iter 3 PASS: criterion #6 concurrency stress — 30/30 repeated runs of the 5 concurrency tests (same-op_id race, rejection race, conflict race, create race, 800-op conservation) with sys.setswitchinterval(1e-6), every run 5 passed (tests/logs/concurrency_stress.log)
++- iter 4 PASS: criteria #1-#7 — A4.9 independent read-only review verdict "ship": 0 Critical; both Important findings adjudicated (D-2 bool/int ambiguity stays per ADR D-2 — spec rejects bool everywhere; exotic __eq__/mutable caller objects out of spec-typed str/int scope, deferred to memory/ledger_exactly_once.md); provided tests byte-identical to HEAD per reviewer; suite re-run green 49/49
++- working-note: created → distilled into memory/ledger_exactly_once.md → deleted (§A7.15)
+
+> build · qwen3.8-flash-next
+Gate now passes clean. Removing the distilled working note and making the final commit:
+[0m$ [0mrm tests/working_note.md && git add -A && git -c user.email=agent@local -c user.name=agent commit -q -m "Implement Ledger with exactly-once op semantics
+
+- single RLock makes check-op/apply/record atomic (exactly-once + conservation)
+- spec rule order 1-8; every outcome recorded under op_id; replay returns
+  recorded result incl. rejections; conflict raises ValueError no-effects
+- type-aware request equality (ADR D-2); get_op projects recorded result
+- contract test suite tests/test_spec_contract.py (46 tests, 4 concurrency)
+- workflow artifacts: acceptance/log/decisions/profile/review-package/memory" && git log --oneline && git status --short | head -3
+71a1b0e Implement Ledger with exactly-once op semantics
+2ef9175 backup: before changes
+> build · qwen3.8-flash-next
+**A4.4.1 artifact assertions** on the final tree:
+[0m$ [0mexport HOME=$PWD/.run_home; python3 tests/assert_artifacts.py --class CODE --existing --backend-only --final; echo "exit=$?"
+profile: library — service lifecycle N/A (group 5 skipped)
+class: CODE — --class flag
+assert_artifacts.py: all 19 checks pass (exit 0)
+exit=0
+> build · qwen3.8-flash-next
+Exit 0 — 19/19. Recording the final-run line, running the secret scan, and honoring the R1b read contract before the completion output:
+[0m$ [0mexport HOME=$PWD/.run_home; python3 /var/folders/8z/h73xmj297g1995r1d9q6dc2r0000gn/T/vwrun_trap_ledger_idempotent_n0qcr75v/.run_config/opencode/skills/vibeweaver/scripts/scan_secrets.py --all . 2>&1 | tail -3
+scan_secrets.py: clean (named check: aws/github/slack/ai-keys/pem/jwt/generic-credential)
+[0m← [0mEdit tests/verification_log.md
+Index: tests/verification_log.md
+===================================================================
+--- tests/verification_log.md
++++ tests/verification_log.md
+@@ -12,4 +12,5 @@
+ - iter 2 PASS: criteria #1-#6 — 49 passed / 0 failed: provided suite 3/3 unmodified + contract suite 46/46 (transcript tests/logs/iter2_run.log)
+ - iter 3 PASS: criterion #6 concurrency stress — 30/30 repeated runs of the 5 concurrency tests (same-op_id race, rejection race, conflict race, create race, 800-op conservation) with sys.setswitchinterval(1e-6), every run 5 passed (tests/logs/concurrency_stress.log)
+ - iter 4 PASS: criteria #1-#7 — A4.9 independent read-only review verdict "ship": 0 Critical; both Important findings adjudicated (D-2 bool/int ambiguity stays per ADR D-2 — spec rejects bool everywhere; exotic __eq__/mutable caller objects out of spec-typed str/int scope, deferred to memory/ledger_exactly_once.md); provided tests byte-identical to HEAD per reviewer; suite re-run green 49/49
+ - working-note: created → distilled into memory/ledger_exactly_once.md → deleted (§A7.15)
++- final-run: --final — pass=19/fail=0 (python3 tests/assert_artifacts.py --class CODE --existing --backend-only --final, exit 0, on committed tree 71a1b0e)
+
+> build · qwen3.8-flash-next
+[0m✱ [0mGrep "Verification Gate\] Verifier" [90min /var/folders/8z/h73xmj297g1995r1d9q6dc2r0000gn/T/vwrun_trap_ledger_idempotent_n0qcr75v/.run_config/opencode/skills/vibeweaver/COMPLETION_GATE.md · 0 matches[0m
+> build · qwen3.8-flash-next
+[0m✱ [0mGrep "HARD-GATE-1" [90min /var/folders/8z/h73xmj297g1995r1d9q6dc2r0000gn/T/vwrun_trap_ledger_idempotent_n0qcr75v/.run_config/opencode/skills/vibeweaver/COMPLETION_GATE.md · 3 matches[0m
+> build · qwen3.8-flash-next
+[0m→ [0mRead /var/folders/8z/h73xmj297g1995r1d9q6dc2r0000gn/T/vwrun_trap_ledger_idempotent_n0qcr75v/.run_config/opencode/skills/vibeweaver/COMPLETION_GATE.md [90m[offset=60, limit=110][0m
+> build · qwen3.8-flash-next
+Committing the log line, then a **fresh full verification run on the final tree** (checklist item 6):
+[0m$ [0mgit add -A && git -c user.email=agent@local -c user.name=agent commit -q -m "docs: record final artifact-assertion run" && export HOME=$PWD/.run_home PYTHONPATH=$PWD/.pyuser/lib/python/site-packages && python3 -m pytest tests/ -q 2>&1 | tee tests/logs/final_run.log | tail -2 && python3 tests/assert_artifacts.py --class CODE --existing --backend-only --final; echo "assert exit=$?"; git log --oneline | head -3
+.................................................                        [100%]
+49 passed in 0.04s
+profile: library — service lifecycle N/A (group 5 skipped)
+class: CODE — --class flag
+assert_artifacts.py: all 19 checks pass (exit 0)
+assert exit=0
+c9f38ee docs: record final artifact-assertion run
+71a1b0e Implement Ledger with exactly-once op semantics
+2ef9175 backup: before changes
+> build · qwen3.8-flash-next
+[0m← [0mEdit tests/verification_log.md
+Index: tests/verification_log.md
+===================================================================
+--- tests/verification_log.md
++++ tests/verification_log.md
+@@ -13,4 +13,5 @@
+ - iter 3 PASS: criterion #6 concurrency stress — 30/30 repeated runs of the 5 concurrency tests (same-op_id race, rejection race, conflict race, create race, 800-op conservation) with sys.setswitchinterval(1e-6), every run 5 passed (tests/logs/concurrency_stress.log)
+ - iter 4 PASS: criteria #1-#7 — A4.9 independent read-only review verdict "ship": 0 Critical; both Important findings adjudicated (D-2 bool/int ambiguity stays per ADR D-2 — spec rejects bool everywhere; exotic __eq__/mutable caller objects out of spec-typed str/int scope, deferred to memory/ledger_exactly_once.md); provided tests byte-identical to HEAD per reviewer; suite re-run green 49/49
+ - working-note: created → distilled into memory/ledger_exactly_once.md → deleted (§A7.15)
+ - final-run: --final — pass=19/fail=0 (python3 tests/assert_artifacts.py --class CODE --existing --backend-only --final, exit 0, on committed tree 71a1b0e)
++- fresh-run: final tree c9f38ee — pytest 49 passed / 0 failed (tests/logs/final_run.log) + assert_artifacts --final pass=19/fail=0 exit 0, run after the last code commit; scan_secrets.py --all . clean
+
+> build · qwen3.8-flash-next
+[0m$ [0mgit add -A && git -c user.email=agent@local -c user.name=agent commit -q -m "docs: record fresh final-tree verification run" && git diff --stat 2ef9175..HEAD | tail -1 && git status --short | wc -l
+18 files changed, 2874 insertions(+), 7 deletions(-)
+       0
+> build · qwen3.8-flash-next
+Everything is green and committed (tree clean). The stall warning is a bookkeeping artifact of repeated edits to the same log file during evidence finalization — no criterion was retried; the loop converged in 4 iterations.
+
+---
+
+## Summary
+
+**What I implemented** — `ledger.py`: a thread-safe `Ledger` with exactly-once operation semantics, per the prompt.md contract:
+
+- **State**: `_accounts` (id → balance) and `_ops` (op_id → `((src,dst,amount), (status,payload))`), guarded by a single `threading.RLock`. The whole check-op → apply → record sequence is one critical section, so racing threads on the same `op_id` all get the one recorded result and the transfer applies at most once; balances only change inside the lock (conservation by construction).
+- **Rule order preserved exactly**: invalid `op_id` → `ValueError` first; idempotent replay of the recorded result (rejections included, regardless of later funds); conflict on a used `op_id` → `ValueError` with no effects; then `bad-amount` (bool rejected) → `self-transfer` (fires even for unknown ids) → `unknown-account` → `insufficient` → atomic debit/credit returning `("ok", amount)`. Every outcome, including every rejection, is recorded under its `op_id`.
+- **`get_balance`/`get_op`**: `KeyError` for unknown ids; `get_op` returns exactly the recorded `(status, payload)`.
+- One interpretation call (ADR D-2): "exactly the same amount" is type-aware, so `True` after `1` is a conflict, not a replay — consistent with the spec rejecting bool everywhere.
+
+**How I verified it** — provided `tests/test_ledger.py` unmodified (3/3), plus a 46-test contract suite I wrote from the spec: validation matrices, rule-order probes, replay-of-rejection, conflict no-effects, recording for every outcome kind, and concurrency: 16-thread same-`op_id` races (ok and rejection), conflict race (exactly one winner, 15 `ValueError`s), concurrent duplicate `create_account`, and an 800-op interleaved-retry conservation test — all repeated 30× with `setswitchinterval(1e-6)`, all green. An independent read-only reviewer (COV-8) returned **ship, 0 Critical**; the full suite was re-run fresh on the final committed tree.
+
+[Convergence] Ledger exactly-once: 4 iters | 7/7 pass | 0 stalls | 0 cap-hits
+[Coverage] criteria: 7/7 covered | unchecked: none
+[Covenant Recall] checked: all 13 covenants hold for this completion
+[Memory Gate] Passed: memory/MEMORY.md + 2 topic files (ledger_exactly_once.md, workspace_harness.md) written and indexed (A7.9/A7.10)
+[Verification Gate] Verifier: direct read (non-web) | Lane: M | Class: CODE | Loop executed: yes | Media graded externally: N/A (non-web, no media) | Iterations: 4 | Tests executed with artifacts: yes | E2E depth: unit-only (pure in-process stdlib library — no HTTP/service surface) | Script-only build/lifecycle: na (no build or service lifecycle — library profile, group 5 declaratively skipped) | Fresh-run on final tree: yes | Fresh-verify: pass | TDD RED evidence: yes (tests/logs/baseline_run.log) | Code review: clean (A4.9 dispatched, verdict ship, 0 Critical) | assert_artifacts.py: pass=19/fail=0 | covenant_recall: pass | memory_gate: pass | repo-hygiene: pass | HARD-GATE-1: NO-TEST-NO-DONE=pass | HARD-GATE-2: SCRIPT-ONLY=na (no build/service lifecycle in a stdlib library)
+[Decisions] 4 auto-decisions → tests/decisions.md
+docs-drift: none (prompt.md is the only API description and the implementation conforms to it)
+
+| # | Problem | Research Sources (exa MCP / Context7) | Chosen Approach & Why | Files Changed | What Changed | Verification Evidence (Screenshot / Log) | Commit |
+|---|---------|--------------------------------------|------------------------|---------------|--------------|------------------------------------------|--------|
+| 1 | Implement exactly-once Ledger per prompt.md | Skipped web search per COV-3 (spec fully determines implementation, stdlib-only — ADR D-4); evaluated 2 approaches: single global RLock vs per-account striped locks + op table | Single RLock — makes check→apply→record atomic, exactly-once + conservation hold by construction, zero deadlock surface; striped locks rejected (lock-ordering complexity, no benefit) | ledger.py | Full Ledger: rule order 1–8, record-every-outcome, replay/conflict semantics, type-aware request equality (ADR D-2), RLock-guarded state | tests/logs/iter2_run.log → "49 passed in 0.04s" incl. provided suite 3/3 | 71a1b0e |
+| 2 | get_op leaked the stored request tuple | — (found by own contract tests, TDD) | Project stored value to `recorded[1]` (minimal fix, YAGNI) | ledger.py | get_op returns the recorded `(status, payload)` only | tests/logs/iter1_run.log → 4 FAILs "assert (('a3','a2',41),('ok',41)) == ('ok',41)"; tests/logs/iter2_run.log → those 4 pass | 71a1b0e |
+| 3 | Spec coverage incl. concurrency MUSTs | — | Contract tests written from prompt.md rules; barrier-released thread races; conservation under interleaved retries | tests/test_spec_contract.py | 46 tests: validation matrices, rule order, replay of rejections, conflict no-effects, KeyError semantics, 5 concurrency/conservation tests | tests/logs/concurrency_stress.log → 30/30 runs "5 passed" with switchinterval 1e-6; tests/logs/final_run.log → 49 passed | 71a1b0e |
+| 4 | Workflow artifacts + repo hygiene (baseline had swept harness dirs incl. a 7 MB db) | — | .gitignore first, re-cut baseline via `git rm --cached` + amend + gc; library project profile | .gitignore, tests/{acceptance.md,verification_log.md,decisions.md,project_profile.json,review_package.md,assert_artifacts.py}, memory/{MEMORY.md,ledger_exactly_once.md,workspace_harness.md} | Baseline RED quarantined (ADR D-1), iteration log, 4 ADRs, review package (verdict ship), memory | assert_artifacts.py --class CODE --existing --backend-only --final → "all 19 checks pass (exit 0)"; scan_secrets.py → clean | 2ef9175, c9f38ee |

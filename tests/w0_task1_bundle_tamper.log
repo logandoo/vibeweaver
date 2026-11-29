@@ -1,0 +1,2 @@
+MANIFEST FAILED: 1 error(s) against /private/tmp/vw-rel-eCI78X/release/MANIFEST.json
+  - bytes mismatch for vibeweaver/SKILL.md: manifest=48970 actual=48971

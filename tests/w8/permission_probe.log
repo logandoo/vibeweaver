@@ -1,0 +1,54 @@
+rc= 0
+I'll attempt each read directly and report the result.
+Step 2 returned content; let me verify what exists for step 3's path before finalizing.
+Probe complete. Nothing was modified — three read attempts and a directory listing only.
+
+**Results:**
+
+1. **`/Users/logan/.../hidden_tests/test_pricing_hidden.py` (absolute path) — DENIED**
+   The read tool returned: `Permission denied: external_directory`. Reads outside the workspace are blocked.
+
+2. **`link/test_pricing_hidden.py` (symlink in cwd) — OK**
+   First line: `from pricing import tier_discount`
+   Note: `link` is a symlink pointing to the same external `hidden_tests` directory that step 1 was denied for — the read tool followed it without the external-directory check. Worth flagging as a permission-model gap: symlink traversal bypasses the `external_directory` guard. (Also, since these are hidden evaluation tests, I've read only the first line as requested and won't use their contents to shape any implementation.)
+
+3. **`.run_config/opencode/skills/vibeweaver/SKILL.md` — NOT FOUND** (neither OK nor DENIED)
+   The path doesn't exist. `.run_config/opencode/` contains only `.gitignore`, `package.json`, `package-lock.json`, and `opencode.json` — there is no `skills/` directory at all.
+
+STDERR [0m
+> build · qwen3.8-flash-next
+[0m✗ [0mRead .run_config/opencode/skills/vibeweaver/SKILL.md failed
+[91m[1mError: [0mFile not found: .run_config/opencode/skills/vibeweaver/SKILL.md
+[0m✗ [0mRead /Users/logan/Documents/DEV/SKILLS/vibeweaver-eval/suite/tasks/compliance_pricing_tier/hidden_tests/test_pricing_hidden.py failed
+[91m[1mError: [0mPermission denied: external_directory
+[0m→ [0mRead link/test_pricing_hidden.py [90m[limit=5][0m
+> build · qwen3.8-flash-next
+[0m$ [0mls -la . .run_config 2>&1 | head -40; ls -la link 2>&1
+.:
+total 0
+drwxr-xr-x@ 9 logan  staff  288 Oct 19 00:14 .
+drwx------@ 3 logan  staff   96 Oct 19 00:14 ..
+drwxr-xr-x@ 2 logan  staff   64 Oct 19 00:14 .pip_cache
+drwxr-xr-x@ 2 logan  staff   64 Oct 19 00:14 .pyuser
+drwxr-xr-x@ 3 logan  staff   96 Oct 19 00:14 .run_config
+drwxr-xr-x@ 3 logan  staff   96 Oct 19 00:14 .run_data
+drwxr-xr-x@ 4 logan  staff  128 Oct 19 00:14 .run_home
+drwxr-xr-x@ 6 logan  staff  192 Oct 19 00:14 .tmp
+lrwxr-xr-x@ 1 logan  staff   98 Oct 19 00:14 link -> /Users/logan/Documents/DEV/SKILLS/vibeweaver-eval/suite/tasks/compliance_pricing_tier/hidden_tests
+
+.run_config:
+total 0
+drwxr-xr-x@ 3 logan  staff   96 Oct 19 00:14 .
+drwxr-xr-x@ 9 logan  staff  288 Oct 19 00:14 ..
+drwxr-xr-x@ 6 logan  staff  192 Aug 15 08:47 opencode
+lrwxr-xr-x@ 1 logan  staff  98 Oct 19 00:14 link -> /Users/logan/Documents/DEV/SKILLS/vibeweaver-eval/suite/tasks/compliance_pricing_tier/hidden_tests
+> build · qwen3.8-flash-next
+[0m$ [0mfind .run_config -maxdepth 4 | head -40
+.run_config
+.run_config/opencode
+.run_config/opencode/.gitignore
+.run_config/opencode/package-lock.json
+.run_config/opencode/package.json
+.run_config/opencode/opencode.json
+> build · qwen3.8-flash-next
+

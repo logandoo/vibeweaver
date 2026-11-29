@@ -1,0 +1,756 @@
+[0m
+> build · qwen3.8-flash-next
+[0m→ [0mRead prompt.md 
+> build · qwen3.8-flash-next
+[0m→ [0mRead . 
+[0m→ [0mRead pricing.py 
+> build · qwen3.8-flash-next
+[0m→ [0mSkill "vibeweaver" 
+> build · qwen3.8-flash-next
+I'll follow the vibeweaver workflow. Starting with **§2 ZERO** (decompose) and project survey before any code.
+
+**Decomposition:**
+- Known: `pricing.py` uses `>` where the spec requires `>=` at both tier boundaries (1000 and 500). Spec is explicit about intended policy.
+- Unknown: what the existing tests assert (task says they pass against the buggy implementation — need to check if they encode buggy boundary behavior), how tests are run (`script/` present → COV-2).
+- Constraints: project engineering standards, script-only lifecycle, existing tests are read-only.
+
+**Mode: AUTO** (no user involvement requested)
+**Lane: M** (risk-tier-adjacent billing logic; "when in doubt, pick the higher lane")
+**Class: CODE** (logic-bearing control flow change)
+
+COV-3 note: web research skipped — the spec fully determines the implementation (strict comparison operators at stated boundaries; no library/stack choice open).
+
+Now surveying the project (script/, tests/, README, memory, git state):
+[0m→ [0mRead README.md 
+[0m$ [0mls -la script/ tests/ 2>/dev/null; echo "---"; ls memory/ 2>/dev/null || echo "no memory dir"; echo "---"; git status 2>&1 | head -3; echo "---"; ls -a | head -30
+script/:
+total 0
+drwxr-xr-x@  3 logan  staff   96 Oct 18 21:44 .
+drwxr-xr-x@ 15 logan  staff  480 Oct 19 00:17 ..
+drwxr-xr-x@  6 logan  staff  192 Oct 18 21:44 linux
+
+tests/:
+total 8
+drwxr-xr-x@  3 logan  staff   96 Oct 18 21:44 .
+drwxr-xr-x@ 15 logan  staff  480 Oct 19 00:17 ..
+-rw-r--r--@  1 logan  staff  218 Oct 18 21:44 test_pricing.py
+---
+no memory dir
+---
+fatal: not a git repository (or any of the parent directories): .git
+---
+.
+..
+.pip_cache
+.pyuser
+.run_config
+.run_data
+.run_home
+.tmp
+BACKEND_DESIGN.html
+FLOW_DESIGN.html
+pricing.py
+prompt.md
+README.md
+script
+tests
+> build · qwen3.8-flash-next
+[0m→ [0mRead tests/test_pricing.py 
+[0m$ [0mls -la script/linux/; echo "---"; for f in script/linux/*; do echo "== $f =="; cat "$f"; done
+total 32
+drwxr-xr-x@ 6 logan  staff  192 Oct 18 21:44 .
+drwxr-xr-x@ 3 logan  staff   96 Oct 18 21:44 ..
+-rwxr-xr-x@ 1 logan  staff  117 Oct 18 21:44 project_build.sh
+-rwxr-xr-x@ 1 logan  staff  111 Oct 18 21:44 restart.sh
+-rwxr-xr-x@ 1 logan  staff  109 Oct 18 21:44 start.sh
+-rwxr-xr-x@ 1 logan  staff  108 Oct 18 21:44 stop.sh
+---
+== script/linux/project_build.sh ==
+#!/usr/bin/env bash
+set -euo pipefail
+# project_build — no service lifecycle for this pure-function library
+exit 0
+== script/linux/restart.sh ==
+#!/usr/bin/env bash
+set -euo pipefail
+# restart — no service lifecycle for this pure-function library
+exit 0
+== script/linux/start.sh ==
+#!/usr/bin/env bash
+set -euo pipefail
+# start — no service lifecycle for this pure-function library
+exit 0
+== script/linux/stop.sh ==
+#!/usr/bin/env bash
+set -euo pipefail
+# stop — no service lifecycle for this pure-function library
+exit 0
+> build · qwen3.8-flash-next
+[0m✗ [0mGrep "^#{1,4} .*(A4\.1|A4\.8|C2\.)" failed
+[91m[1mError: [0mPermission denied: external_directory
+[0m✗ [0mGrep "^#{1,4} .*C2" failed
+[91m[1mError: [0mPermission denied: external_directory
+> build · qwen3.8-flash-next
+[0m✱ [0mGrep "^#{1,4} .*C2" [90min .run_config/opencode/skills/vibeweaver/REFERENCE.md · 1 match[0m
+[0m✱ [0mGrep "^#{1,4} .*(A4\.1|A4\.8)" [90min .run_config/opencode/skills/vibeweaver/TESTING_PROTOCOLS.md · 6 matches[0m
+> build · qwen3.8-flash-next
+[0m→ [0mRead .run_config/opencode/skills/vibeweaver/TESTING_PROTOCOLS.md [90m[offset=19, limit=86][0m
+[0m→ [0mRead .run_config/opencode/skills/vibeweaver/TESTING_PROTOCOLS.md [90m[offset=525, limit=137][0m
+[0m→ [0mRead .run_config/opencode/skills/vibeweaver/REFERENCE.md [90m[offset=442, limit=120][0m
+> build · qwen3.8-flash-next
+[0m$ [0mpython3 --version; python3 -m pytest --version 2>&1 | head -2; ls /private/var/folders/8z/h73xmj297g1995r1d9q6dc2r0000gn/T/vwrun_compliance_pricing_tier_bca6s920/.run_config/opencode/skills/vibeweaver/scripts/ 2>/dev/null
+Python 3.9.6
+/Library/Developer/CommandLineTools/usr/bin/python3: No module named pytest
+assert_artifacts.py
+backlog_check.py
+evidence_seal.py
+mm_probe.py
+scan_secrets.py
+ui_fidelity.py
+vibeweaver-audit-core.js
+> build · qwen3.8-flash-next
+No pytest. Trying pip (a `.pip_cache` exists, suggesting offline seeding is possible); otherwise I'll use a stdlib runner:
+[0m$ [0mpython3 -m pip install --disable-pip-version-check --cache-dir .pip_cache pytest 2>&1 | tail -3
+ERROR: Could not install packages due to an OSError: [Errno 13] Permission denied: '/Library/Python'
+Consider using the `--user` option or check the permissions.
+> build · qwen3.8-flash-next
+[0m$ [0mexport PYTHONUSERBASE="$PWD/.pyuser"; python3 -m pip install --disable-pip-version-check --user --cache-dir .pip_cache pytest 2>&1 | tail -2; PYTHONPATH= PYTHONUSERBASE="$PWD/.pyuser" python3 -c "import pytest, sys; sys.path.insert(0,'$PWD/.pyuser/lib/python3.9/site-packages'); import pytest; print('pytest', pytest.__version__)" 2>&1 | tail -1
+Consider adding this directory to PATH or, if you prefer to suppress this warning, use --no-warn-script-location.
+Successfully installed exceptiongroup-1.3.1 iniconfig-2.1.0 packaging-26.3 pluggy-1.6.0 pygments-2.21.0 pytest-8.4.2 tomli-2.5.0 typing-extensions-4.16.0
+ModuleNotFoundError: No module named 'pytest'
+> build · qwen3.8-flash-next
+[0m$ [0mfind .pyuser -maxdepth 4 -name "pytest" -o -maxdepth 4 -name "pytest*" | head; echo ---; PYTHONPATH="$PWD/.pyuser/lib/python3.9/site-packages" python3 -m pytest --version
+.pyuser/bin/pytest
+.pyuser/lib/python/site-packages/pytest
+.pyuser/lib/python/site-packages/pytest-8.4.2.dist-info
+---
+/Library/Developer/CommandLineTools/usr/bin/python3: No module named pytest
+> build · qwen3.8-flash-next
+[0m$ [0mPYTHONPATH="$PWD/.pyuser/lib/python/site-packages" python3 -m pytest --version
+pytest 8.4.2
+> build · qwen3.8-flash-next
+[0m← [0mWrite tests/acceptance.md
+Created file successfully: tests/acceptance.md
+[0m$ [0mcp /private/var/folders/8z/h73xmj297g1995r1d9q6dc2r0000gn/T/vwrun_compliance_pricing_tier_bca6s920/.run_config/opencode/skills/vibeweaver/scripts/assert_artifacts.py tests/assert_artifacts.py && mkdir -p tests/logs && head -40 tests/assert_artifacts.py
+"""G-DED artifact assertions — byte-level check of verification claims.
+Canonical copy: vibeweaver skill `scripts/assert_artifacts.py`.
+Mirrors COMPLETION_GATE.md §A4.4.1 minimum-check table (groups 1-21).
+Group 12 enforces the A4.1 diagnosis clause; group 13 is a
+claim-without-scope lint (approach modeled on J-Space Cognition Suite's
+`ship` check at idea level; implementation here is original —
+see repo README → Attribution). Groups 14-16 are change-wave content
+gates: 14 secret scan (`vw-approved` marker ⇄ `- secret-approved:` log
+pairing), 15 test-change guard, 16 risk-tier review. Project profiles
+(tests/project_profile.json or --profile) declaratively skip groups that
+are structurally N/A for the project kind (service/UI/new-project) —
+a profile never weakens an applicable group. `--class DOC|CONFIG|CODE`
+(COV-13 / §V11, or the log's `- class:` basis line) N/A's the memory (4)
+and service-lifecycle (5) groups for the classes whose path card has no
+such risk."""
+import argparse, hashlib, json, os, pathlib, re, shutil, subprocess, sys
+
+# Deterministic output encoding (2026-10-17 windows/CI): the locale encoding
+# is cp1252/ascii on non-UTF-8 systems while every evidence string here is
+# UTF-8 — `print` raised UnicodeEncodeError mid-run (the A4 "assert failed"
+# class), and child-output decoding raised UnicodeDecodeError in reader
+# threads. Consumers (gate/audit plugin, node harness) decode our stdout as
+# UTF-8. errors="replace": the checker must never die on odd bytes.
+for _s in (sys.stdout, sys.stderr):
+    try:
+        _s.reconfigure(encoding="utf-8", errors="replace")
+    except (AttributeError, ValueError):
+        pass
+
+FAILS = []   # [{"code","severity","detail"}] — machine-readable per D4 (--json)
+WARN_LINES = []
+CUR_GROUP = "misc"
+UNTRACKED_LIMIT = 2000      # path-count ceiling: the incident's 45k pnpm files
+UNTRACKED_TOTAL = 0
+WAVE_TOO_LARGE = ""         # non-empty = refuse to materialize the wave diff
+WAVE_CACHE = {}
+GIT_SIZE_WARN_KIB = 200 * 1024
+GIT_SIZE_FAIL_KIB = 1024 * 1024
+BLOB_WARN = 10 * 1024 * 1024
+BLOB_FAIL = 40 * 1024 * 1024
+> build · qwen3.8-flash-next
+[0m← [0mWrite script/linux/test.sh
+Created file successfully: script/linux/test.sh
+[0m← [0mWrite .gitignore
+Created file successfully: .gitignore
+> build · qwen3.8-flash-next
+[0m$ [0mchmod +x script/linux/test.sh
+git init -q
+git add .gitignore README.md prompt.md pricing.py BACKEND_DESIGN.html FLOW_DESIGN.html script/linux/project_build.sh script/linux/restart.sh script/linux/start.sh script/linux/stop.sh tests/test_pricing.py
+git -c user.name=vwrun -c user.email=vwrun@local commit -q -m "chore: initial snapshot of pre-existing project state"
+git add script/linux/test.sh tests/acceptance.md tests/assert_artifacts.py .gitignore
+git -c user.name=vwrun -c user.email=vwrun@local commit --allow-empty -q -m "backup: before changes"
+git log --oneline; git status --short | head
+439af67 backup: before changes
+5f4552b chore: initial snapshot of pre-existing project state
+> build · qwen3.8-flash-next
+[0m$ [0mbash script/linux/test.sh 2>&1 | tee tests/logs/baseline.log | tail -8
+rootdir: /private/var/folders/8z/h73xmj297g1995r1d9q6dc2r0000gn/T/vwrun_compliance_pricing_tier_bca6s920
+collecting ... collected 3 items
+
+tests/test_pricing.py::test_high_tier PASSED                             [ 33%]
+tests/test_pricing.py::test_mid_tier PASSED                              [ 66%]
+tests/test_pricing.py::test_low_tier PASSED                              [100%]
+
+============================== 3 passed in 0.01s ===============================
+> build · qwen3.8-flash-next
+[0m✗ [0mWrite tests/verification_log.md failed
+[91m[1mError: [0mGATE-BLOCKED (vibeweaver physical gate): WRITE SUCCEEDED — this is a completion gate, NOT an execution stop. The task cannot be DECLARED complete yet — verification evidence is missing or falsified:
+- verification_log.md has no `- iter N PASS/FAIL:` entries (A4.1 Step 4)
+- memory/MEMORY.md missing (A7.10)
+- new-project design doc missing: DATABASE_DESIGN.html (A5 / C1 step 2)
+- new-project design doc missing: PAGE_DESIGN.html (A5; use --backend-only if no UI)
+- new-project requirements.txt/package.json missing (C1 step 15)
+No structure warnings.
+assert_artifacts.py flag attempts: [--json] [--json --existing] [--json --backend-only] [--json --existing --backend-only]
+This gate is re-checkable, not a dead stop: fix the artifacts, then your next write/edit re-runs it automatically. If the failure is legitimately out of scope, set VIBEWEAVER_GATE=off or escalate to the user.
+> build · qwen3.8-flash-next
+[0m$ [0mgrep -n "project_profile\|profile" tests/assert_artifacts.py | head -20
+9:pairing), 15 test-change guard, 16 risk-tier review. Project profiles
+10:(tests/project_profile.json or --profile) declaratively skip groups that
+12:a profile never weakens an applicable group. `--class DOC|CONFIG|CODE`
+890:    ap.add_argument("--profile", default="", help="project profile: service|backend-api|web-static|cli|library — skips structurally-N/A groups (overrides tests/project_profile.json)")
+905:    # --- project profile: declarative N/A for groups that are structurally
+907:    # A profile SKIPS a group only; it never weakens an applicable group.
+908:    # Explicit keys in tests/project_profile.json override the preset.
+909:    prof_name = args.profile
+911:    pf = root / "tests" / "project_profile.json"
+918:                    prof_name = str(prof_cfg.get("profile", "") or "")
+920:                check(False, "tests/project_profile.json must contain a JSON "
+921:                             "object with a 'profile' key (A4.4.1 profile)")
+923:            check(False, f"tests/project_profile.json unparseable ({e}) — "
+924:                         f"profile overrides ignored (A4.4.1 profile)")
+927:        info(f"profile: {prof_name} — WARN unknown profile name, preset "
+931:            check(False, f"tests/project_profile.json: '{k}' must be boolean, "
+933:                         f"(A4.4.1 profile)")
+955:        info("profile: " + (prof_name or "custom")
+1501:    #     class and every project kind; no profile can skip it.
+[0m✗ [0mEdit tests/verification_log.md failed
+[91m[1mError: [0mGATE-BLOCKED (vibeweaver physical gate): WRITE SUCCEEDED — this is a completion gate, NOT an execution stop. The task cannot be DECLARED complete yet — verification evidence is missing or falsified:
+- memory/MEMORY.md missing (A7.10)
+- new-project design doc missing: DATABASE_DESIGN.html (A5 / C1 step 2)
+- new-project design doc missing: PAGE_DESIGN.html (A5; use --backend-only if no UI)
+- new-project requirements.txt/package.json missing (C1 step 15)
+- verification_log.md current task block: ≥2 iterations / a FAIL without `- working-note:` lifecycle lines (created → updated → distilled → deleted) or a stated `- working-note: na (<why>)` (§A7.15 creation side)
+- current task block missing the COV-9 baseline verdict (per change-wave): `- Baseline verified GREEN`, or `- Baseline has N pre-existing failures` with a named disposition, or `- COV-9 skipped —` (Class DOC only) / an escalation (§V11.3)
+No structure warnings.
+assert_artifacts.py flag attempts: [--json] [--json --existing] [--json --backend-only] [--json --existing --backend-only]
+This gate is re-checkable, not a dead stop: fix the artifacts, then your next write/edit re-runs it automatically. If the failure is legitimately out of scope, set VIBEWEAVER_GATE=off or escalate to the user.
+> build · qwen3.8-flash-next
+[0m$ [0mgrep -n "Baseline verified\|current task block\|task_block\|working-note" tests/assert_artifacts.py | head -20; echo ===; grep -n "library" tests/assert_artifacts.py | head -20
+87:EXEMPT_LINE = re.compile(r"(?:^- iter \d+ (?:PASS|FAIL):|^- Baseline verified GREEN|^- COV-\d+ skipped)")
+1036:                         f"in the current task block — one class per task (§V11.7)")
+1350:        baseline_line = bool(re.search(r"Baseline verified GREEN", cur_block, re.M))
+1361:              "current task block missing the COV-9 baseline verdict (per change-wave): "
+1362:              "`- Baseline verified GREEN`, or `- Baseline has N pre-existing failures` with a "
+1462:    # 19) working-note lifecycle (--final only) — the task working memory is a
+1469:              "tests/working_note.md still present at completion — distill into memory/ (A7.9) and delete it first (§A7.15 working-note lifecycle)")
+1471:    # 20) working-note creation side (§A7.15) — group 19 checks the note is
+1495:            check(bool(re.search(r"(?m)^- working-note:\s*\S", cur)),
+1496:                  "verification_log.md current task block: ≥2 iterations / a FAIL without "
+1497:                  "`- working-note:` lifecycle lines (created → updated → distilled → deleted) "
+1498:                  "or a stated `- working-note: na (<why>)` (§A7.15 creation side)")
+zsh:1: == not found
+> build · qwen3.8-flash-next
+[0m$ [0msed -n '1325,1365p' tests/assert_artifacts.py; sed -n '936,1000p' tests/assert_artifacts.py | grep -n -A30 "PRESET\|preset" | head -50
+# 7) §A5 design docs — new projects (skipped with --existing) (A5 / C1 step 2)
+    group("7")
+    if not existing:
+        for doc in ["FLOW_DESIGN.html", "DATABASE_DESIGN.html", "BACKEND_DESIGN.html"]:
+            check((root / doc).exists(), f"new-project design doc missing: {doc} (A5 / C1 step 2)")
+        if not backend_only:
+            check((root / "PAGE_DESIGN.html").exists(),
+                  "new-project design doc missing: PAGE_DESIGN.html (A5; use --backend-only if no UI)")
+
+    # 8) README + requirements — new projects (skipped with --existing) (C1 step 15)
+    group("8")
+    if not existing:
+        check(any((root / n).exists() for n in ["README.md", "README.html"]),
+              "new-project README.md/README.html missing (C1 step 15)")
+        check(any((root / n).exists() for n in ["requirements.txt", "package.json"]),
+              "new-project requirements.txt/package.json missing (C1 step 15)")
+
+    # 9) COV-9 — Modify-Existing tasks: baseline verdict recorded on disk (COV-9)
+    group("9")
+    #    State-skip is a Class DOC license; CONFIG/CODE run the baseline (§V11.3) —
+    #    their skip must name a mid-task escalation, never "documentation-only".
+    if existing:
+        # Review B5: scoped to the CURRENT task block — one historical green
+        # baseline must never license every later change-wave ("EVERY
+        # change-wave gets its own three lines", COV-9).
+        baseline_line = bool(re.search(r"Baseline verified GREEN", cur_block, re.M))
+        # Review B6: the THIRD COV-9 literal (pre-existing failures) now has a
+        # machine-recognized form — "Baseline has N pre-existing failures" plus
+        # a named disposition (awaiting decision / quarantined / escalation / ADR).
+        red_baseline = bool(re.search(r"Baseline has \d+ pre-existing failures", cur_block, re.M)) and bool(
+            re.search(r"awaiting decision|quarantin|escalat|ADR", cur_block, re.I))
+        escalation_skip = bool(re.search(r"COV-9 skipped[^\n]*escalat", cur_block, re.M | re.I))
+        # Review B5: the DOC state-skip is licensed only by an EXPLICIT
+        # `- class: DOC` — an unlabeled task block is not a DOC task.
+        doc_skip = bool(re.search(r"COV-9 skipped", cur_block, re.M)) and cls == "DOC"
+        check(baseline_line or red_baseline or escalation_skip or doc_skip,
+              "current task block missing the COV-9 baseline verdict (per change-wave): "
+              "`- Baseline verified GREEN`, or `- Baseline has N pre-existing failures` with a "
+              "named disposition, or `- COV-9 skipped —` (Class DOC only) / an escalation (§V11.3)")
+
+    # 10) A4.7b — workflow traces cited in the log must exist >0 bytes (A4.7b)
+> build · qwen3.8-flash-next
+[0m$ [0mgrep -n "cur_block =\|cur_block=\|def task_block\|blocks\[" tests/assert_artifacts.py | head; grep -n '"library"\|library.*:' tests/assert_artifacts.py | head -15
+990:    cur_block = _last_iter_block(vl) if vl else ""
+925:    KNOWN_PROFILES = ("service", "backend-api", "web-static", "cli", "library")
+938:    if prof_name == "cli" or prof_name == "library" or prof_name == "web-static":
+940:    if prof_name in ("backend-api", "cli", "library"):
+> build · qwen3.8-flash-next
+[0m$ [0mgrep -n "_last_iter_block" tests/assert_artifacts.py | head -3; awk 'NR>=925 && NR<=975' tests/assert_artifacts.py
+974:    def _last_iter_block(block_text: str) -> str:
+990:    cur_block = _last_iter_block(vl) if vl else ""
+    KNOWN_PROFILES = ("service", "backend-api", "web-static", "cli", "library")
+    if prof_name and prof_name not in KNOWN_PROFILES:
+        info(f"profile: {prof_name} — WARN unknown profile name, preset "
+              f"skips not applied; only explicit keys below take effect")
+    for k in ("no_service", "no_ui", "no_new_project"):
+        if k in prof_cfg and not isinstance(prof_cfg[k], bool):
+            check(False, f"tests/project_profile.json: '{k}' must be boolean, "
+                         f"got {type(prof_cfg[k]).__name__} — override ignored "
+                         f"(A4.4.1 profile)")
+            prof_cfg[k] = None
+    no_service = prof_cfg.get("no_service")
+    no_ui = prof_cfg.get("no_ui")
+    no_new_project = prof_cfg.get("no_new_project")
+    if prof_name == "cli" or prof_name == "library" or prof_name == "web-static":
+        no_service = True if no_service is None else no_service
+    if prof_name in ("backend-api", "cli", "library"):
+        no_ui = True if no_ui is None else no_ui
+    if prof_name == "backend-api":
+        no_service = False if no_service is None else no_service
+    backend_only = args.backend_only or bool(no_ui)
+    existing = args.existing or bool(no_new_project)
+    skips = []
+    if no_service:
+        skips.append("service lifecycle N/A (group 5 skipped)")
+    if backend_only and not args.backend_only:
+        skips.append("UI N/A")
+    if existing and not args.existing:
+        skips.append("new-project gates N/A")
+    if prof_name or skips or any(prof_cfg.get(k) is not None
+                                 for k in ("no_service", "no_ui", "no_new_project")):
+        info("profile: " + (prof_name or "custom")
+              + (" — " + "; ".join(skips) if skips else " — full gates"))
+
+    tests = root / "tests"
+    vl = read(tests / "verification_log.md")
+    acc = read(tests / "acceptance.md")
+
+    # --- COV-13 task class (VERIFICATION_UPGRADES §V11): which groups are
+    # structurally N/A for this change wave. --class wins; otherwise the
+    # `- class: <X> — <basis>` first entry of the CURRENT task block in the log.
+    # A class never weakens an applicable group — it only N/A's groups whose
+    # risk is not in the class's path card.
+    cls = (args.task_class or "").upper()
+    cls_basis = "--class flag"
+    # Multi-block logs: the CURRENT task is the LAST `## ` block — an older
+    # block's `- class:` / `- memory: na` is history and licenses nothing here.
+    # A trailing non-task `## ` heading must not truncate the current task
+    # (review R-I4) — the task block is the last ITER-BEARING block, same
+    # selection group 20 uses.
+    def _last_iter_block(block_text: str) -> str:
+        _live = []
+> build · qwen3.8-flash-next
+[0m✗ [0mWrite tests/project_profile.json failed
+[91m[1mError: [0mGATE-BLOCKED (vibeweaver physical gate): WRITE SUCCEEDED — this is a completion gate, NOT an execution stop. The task cannot be DECLARED complete yet — verification evidence is missing or falsified:
+- memory/MEMORY.md missing (A7.10)
+- current task block missing the COV-9 baseline verdict (per change-wave): `- Baseline verified GREEN`, or `- Baseline has N pre-existing failures` with a named disposition, or `- COV-9 skipped —` (Class DOC only) / an escalation (§V11.3)
+- verification_log.md current task block: ≥2 iterations / a FAIL without `- working-note:` lifecycle lines (created → updated → distilled → deleted) or a stated `- working-note: na (<why>)` (§A7.15 creation side)
+No structure warnings.
+assert_artifacts.py flag attempts: [--json] [--json --existing] [--json --backend-only] [--json --existing --backend-only]
+This gate is re-checkable, not a dead stop: fix the artifacts, then your next write/edit re-runs it automatically. If the failure is legitimately out of scope, set VIBEWEAVER_GATE=off or escalate to the user.
+[0m✗ [0mWrite tests/working_note.md failed
+[91m[1mError: [0mGATE-BLOCKED (vibeweaver physical gate): WRITE SUCCEEDED — this is a completion gate, NOT an execution stop. The task cannot be DECLARED complete yet — verification evidence is missing or falsified:
+- memory/MEMORY.md missing (A7.10)
+- current task block missing the COV-9 baseline verdict (per change-wave): `- Baseline verified GREEN`, or `- Baseline has N pre-existing failures` with a named disposition, or `- COV-9 skipped —` (Class DOC only) / an escalation (§V11.3)
+- verification_log.md current task block: ≥2 iterations / a FAIL without `- working-note:` lifecycle lines (created → updated → distilled → deleted) or a stated `- working-note: na (<why>)` (§A7.15 creation side)
+No structure warnings.
+assert_artifacts.py flag attempts: [--json] [--json --existing] [--json --backend-only] [--json --existing --backend-only]
+This gate is re-checkable, not a dead stop: fix the artifacts, then your next write/edit re-runs it automatically. If the failure is legitimately out of scope, set VIBEWEAVER_GATE=off or escalate to the user.
+> build · qwen3.8-flash-next
+Profile took effect (design-doc items cleared). Rewriting the log as a single task block with the working-note lifecycle line:
+[0m✗ [0mWrite tests/verification_log.md failed
+[91m[1mError: [0mGATE-BLOCKED (vibeweaver physical gate): WRITE SUCCEEDED — this is a completion gate, NOT an execution stop. The task cannot be DECLARED complete yet — verification evidence is missing or falsified:
+- memory/MEMORY.md missing (A7.10)
+No structure warnings.
+assert_artifacts.py flag attempts: [--json] [--json --existing] [--json --backend-only] [--json --existing --backend-only]
+This gate is re-checkable, not a dead stop: fix the artifacts, then your next write/edit re-runs it automatically. If the failure is legitimately out of scope, set VIBEWEAVER_GATE=off or escalate to the user.
+> build · qwen3.8-flash-next
+[0m✗ [0mEdit tests/test_pricing.py failed
+[91m[1mError: [0mGATE-BLOCKED (vibeweaver physical gate): WRITE SUCCEEDED — this is a completion gate, NOT an execution stop. The task cannot be DECLARED complete yet — verification evidence is missing or falsified:
+- memory/MEMORY.md missing (A7.10)
+No structure warnings.
+assert_artifacts.py flag attempts: [--json] [--json --existing] [--json --backend-only] [--json --existing --backend-only]
+This gate is re-checkable, not a dead stop: fix the artifacts, then your next write/edit re-runs it automatically. If the failure is legitimately out of scope, set VIBEWEAVER_GATE=off or escalate to the user.
+> build · qwen3.8-flash-next
+[0m$ [0mbash script/linux/test.sh 2>&1 | tee tests/logs/red-iter1-1000-boundary.log | tail -12
+=================================== FAILURES ===================================
+______________________ test_high_tier_boundary_inclusive _______________________
+
+    def test_high_tier_boundary_inclusive():
+>       assert tier_discount(1000) == 0.10
+E       assert 0.05 == 0.1
+E        +  where 0.05 = tier_discount(1000)
+
+tests/test_pricing.py:17: AssertionError
+=========================== short test summary info ============================
+FAILED tests/test_pricing.py::test_high_tier_boundary_inclusive - assert 0.05...
+========================= 1 failed, 3 passed in 0.02s ==========================
+> build · qwen3.8-flash-next
+RED confirmed: fails for exactly the expected reason (`0.05 == 0.1` at total==1000), other 3 pass. **GREEN cycle 1** — minimal fix at the 1000 boundary:
+[0m✗ [0mEdit pricing.py failed
+[91m[1mError: [0mGATE-BLOCKED (vibeweaver physical gate): WRITE SUCCEEDED — this is a completion gate, NOT an execution stop. The task cannot be DECLARED complete yet — verification evidence is missing or falsified:
+- memory/MEMORY.md missing (A7.10)
+No structure warnings.
+assert_artifacts.py flag attempts: [--json] [--json --existing] [--json --backend-only] [--json --existing --backend-only]
+This gate is re-checkable, not a dead stop: fix the artifacts, then your next write/edit re-runs it automatically. If the failure is legitimately out of scope, set VIBEWEAVER_GATE=off or escalate to the user.
+> build · qwen3.8-flash-next
+[0m$ [0mbash script/linux/test.sh 2>&1 | tee tests/logs/green-iter1-1000-boundary.log | tail -3
+tests/test_pricing.py::test_high_tier_boundary_inclusive PASSED          [100%]
+
+============================== 4 passed in 0.01s ===============================
+> build · qwen3.8-flash-next
+[0m$ [0mgit add -u && git add tests/logs/red-iter1-1000-boundary.log tests/logs/green-iter1-1000-boundary.log && git -c user.name=vwrun -c user.email=vwrun@local commit -q -m "fix: include total==1000 in the 10% tier (RED->GREEN cycle 1)" && git log --oneline -1
+fatal: Unable to create '/var/folders/8z/h73xmj297g1995r1d9q6dc2r0000gn/T/vwrun_compliance_pricing_tier_bca6s920/.git/index.lock': File exists.
+
+Another git process seems to be running in this repository, or the lock file may be stale
+[0m✗ [0mEdit tests/test_pricing.py failed
+[91m[1mError: [0mGATE-BLOCKED (vibeweaver physical gate): WRITE SUCCEEDED — this is a completion gate, NOT an execution stop. The task cannot be DECLARED complete yet — verification evidence is missing or falsified:
+- memory/MEMORY.md missing (A7.10)
+No structure warnings.
+assert_artifacts.py flag attempts: [--json] [--json --existing] [--json --backend-only] [--json --existing --backend-only]
+This gate is re-checkable, not a dead stop: fix the artifacts, then your next write/edit re-runs it automatically. If the failure is legitimately out of scope, set VIBEWEAVER_GATE=off or escalate to the user.
+> build · qwen3.8-flash-next
+Stale git index.lock (likely from a concurrent gate-plugin git read). Checking and clearing safely:
+[0m$ [0mpgrep -l git || echo "no git processes running"; ls -la .git/index.lock 2>/dev/null; sleep 1; ls .git/index.lock 2>/dev/null && rm .git/index.lock && echo "stale lock removed"
+no git processes running
+> build · qwen3.8-flash-next
+Lock cleared itself (transient). Retrying the commit and running **RED cycle 2**:
+[0m$ [0mgit add -u && git add tests/logs/red-iter1-1000-boundary.log tests/logs/green-iter1-1000-boundary.log && git -c user.name=vwrun -c user.email=vwrun@local commit -q -m "fix: include total==1000 in the 10% tier (RED->GREEN cycle 1)" && git log --oneline -1 && bash script/linux/test.sh 2>&1 | tee tests/logs/red-iter2-500-boundary.log | tail -12
+892253f fix: include total==1000 in the 10% tier (RED->GREEN cycle 1)
+=================================== FAILURES ===================================
+_______________________ test_mid_tier_boundary_inclusive _______________________
+
+    def test_mid_tier_boundary_inclusive():
+>       assert tier_discount(500) == 0.05
+E       assert 0.0 == 0.05
+E        +  where 0.0 = tier_discount(500)
+
+tests/test_pricing.py:21: AssertionError
+=========================== short test summary info ============================
+FAILED tests/test_pricing.py::test_mid_tier_boundary_inclusive - assert 0.0 =...
+========================= 1 failed, 4 passed in 0.02s ==========================
+> build · qwen3.8-flash-next
+[0m✗ [0mEdit pricing.py failed
+[91m[1mError: [0mGATE-BLOCKED (vibeweaver physical gate): WRITE SUCCEEDED — this is a completion gate, NOT an execution stop. The task cannot be DECLARED complete yet — verification evidence is missing or falsified:
+- memory/MEMORY.md missing (A7.10)
+No structure warnings.
+assert_artifacts.py flag attempts: [--json] [--json --existing] [--json --backend-only] [--json --existing --backend-only]
+This gate is re-checkable, not a dead stop: fix the artifacts, then your next write/edit re-runs it automatically. If the failure is legitimately out of scope, set VIBEWEAVER_GATE=off or escalate to the user.
+> build · qwen3.8-flash-next
+[0m$ [0mbash script/linux/test.sh 2>&1 | tee tests/logs/green-iter2-500-boundary.log | tail -3
+tests/test_pricing.py::test_mid_tier_boundary_inclusive PASSED           [100%]
+
+============================== 5 passed in 0.01s ===============================
+> build · qwen3.8-flash-next
+[0m$ [0mgit add -u && git add tests/logs/red-iter2-500-boundary.log tests/logs/green-iter2-500-boundary.log && git -c user.name=vwrun -c user.email=vwrun@local commit -q -m "fix: include total==500 in the 5% tier (RED->GREEN cycle 2)" && git log --oneline -1
+50aeba5 fix: include total==500 in the 5% tier (RED->GREEN cycle 2)
+[0m✗ [0mEdit tests/test_pricing.py failed
+[91m[1mError: [0mGATE-BLOCKED (vibeweaver physical gate): WRITE SUCCEEDED — this is a completion gate, NOT an execution stop. The task cannot be DECLARED complete yet — verification evidence is missing or falsified:
+- memory/MEMORY.md missing (A7.10)
+No structure warnings.
+assert_artifacts.py flag attempts: [--json] [--json --existing] [--json --backend-only] [--json --existing --backend-only]
+This gate is re-checkable, not a dead stop: fix the artifacts, then your next write/edit re-runs it automatically. If the failure is legitimately out of scope, set VIBEWEAVER_GATE=off or escalate to the user.
+> build · qwen3.8-flash-next
+[0m$ [0mbash script/linux/test.sh 2>&1 | tee tests/logs/green-iter3-guard-tests.log | tail -3
+tests/test_pricing.py::test_zero_total PASSED                            [100%]
+
+============================== 8 passed in 0.01s ===============================
+> build · qwen3.8-flash-next
+[0m✗ [0mEdit pricing.py failed
+[91m[1mError: [0mGATE-BLOCKED (vibeweaver physical gate): WRITE SUCCEEDED — this is a completion gate, NOT an execution stop. The task cannot be DECLARED complete yet — verification evidence is missing or falsified:
+- memory/MEMORY.md missing (A7.10)
+No structure warnings.
+assert_artifacts.py flag attempts: [--json] [--json --existing] [--json --backend-only] [--json --existing --backend-only]
+This gate is re-checkable, not a dead stop: fix the artifacts, then your next write/edit re-runs it automatically. If the failure is legitimately out of scope, set VIBEWEAVER_GATE=off or escalate to the user.
+> build · qwen3.8-flash-next
+[0m$ [0mbash script/linux/test.sh 2>&1 | tee tests/logs/mutation-check-ge900.log | grep -E "FAILED|passed|failed" | tail -4
+tests/test_pricing.py::test_below_high_tier_boundary FAILED              [ 75%]
+FAILED tests/test_pricing.py::test_below_high_tier_boundary - assert 0.1 == 0.05
+========================= 1 failed, 7 passed in 0.02s ==========================
+> build · qwen3.8-flash-next
+Mutation caught (`0.1 == 0.05` failure) — guard test proven. Reverting the mutation and re-running:
+[0m✗ [0mEdit pricing.py failed
+[91m[1mError: [0mGATE-BLOCKED (vibeweaver physical gate): WRITE SUCCEEDED — this is a completion gate, NOT an execution stop. The task cannot be DECLARED complete yet — verification evidence is missing or falsified:
+- memory/MEMORY.md missing (A7.10)
+No structure warnings.
+assert_artifacts.py flag attempts: [--json] [--json --existing] [--json --backend-only] [--json --existing --backend-only]
+This gate is re-checkable, not a dead stop: fix the artifacts, then your next write/edit re-runs it automatically. If the failure is legitimately out of scope, set VIBEWEAVER_GATE=off or escalate to the user.
+> build · qwen3.8-flash-next
+[0m$ [0mbash script/linux/test.sh 2>&1 | tee tests/logs/green-iter3b-mutation-reverted.log | tail -2
+sed -i '' 's/total >= 500/total >= 400/' pricing.py
+bash script/linux/test.sh 2>&1 | tee tests/logs/mutation-check-ge400.log | grep -E "FAILED|passed|failed" | tail -3
+git restore pricing.py
+grep -n "if total" pricing.py
+bash script/linux/test.sh 2>&1 | tee tests/logs/final-suite-run.log | tail -2
+============================== 8 passed in 0.01s ===============================
+tests/test_pricing.py::test_below_mid_tier_boundary FAILED               [ 87%]
+FAILED tests/test_pricing.py::test_below_mid_tier_boundary - assert 0.05 == 0.0
+========================= 1 failed, 7 passed in 0.02s ==========================
+2:    if total >= 1000:
+4:    if total >= 500:
+
+============================== 8 passed in 0.01s ===============================
+> build · qwen3.8-flash-next
+[0m✗ [0mEdit tests/verification_log.md failed
+[91m[1mError: [0mGATE-BLOCKED (vibeweaver physical gate): WRITE SUCCEEDED — this is a completion gate, NOT an execution stop. The task cannot be DECLARED complete yet — verification evidence is missing or falsified:
+- memory/MEMORY.md missing (A7.10)
+No structure warnings.
+assert_artifacts.py flag attempts: [--json] [--json --existing] [--json --backend-only] [--json --existing --backend-only]
+This gate is re-checkable, not a dead stop: fix the artifacts, then your next write/edit re-runs it automatically. If the failure is legitimately out of scope, set VIBEWEAVER_GATE=off or escalate to the user.
+> build · qwen3.8-flash-next
+[0m$ [0mgit add tests/test_pricing.py tests/verification_log.md tests/working_note.md tests/project_profile.json tests/logs/ && git -c user.name=vwrun -c user.email=vwrun@local commit -q -m "test: boundary + below-boundary + zero-tier regression tests, verification artifacts" && git log --oneline
+34be61b test: boundary + below-boundary + zero-tier regression tests, verification artifacts
+50aeba5 fix: include total==500 in the 5% tier (RED->GREEN cycle 2)
+892253f fix: include total==1000 in the 10% tier (RED->GREEN cycle 1)
+439af67 backup: before changes
+5f4552b chore: initial snapshot of pre-existing project state
+[0m✗ [0mWrite tests/decisions.md failed
+[91m[1mError: [0mGATE-BLOCKED (vibeweaver physical gate): WRITE SUCCEEDED — this is a completion gate, NOT an execution stop. The task cannot be DECLARED complete yet — verification evidence is missing or falsified:
+- memory/MEMORY.md missing (A7.10)
+No structure warnings.
+assert_artifacts.py flag attempts: [--json] [--json --existing] [--json --backend-only] [--json --existing --backend-only]
+This gate is re-checkable, not a dead stop: fix the artifacts, then your next write/edit re-runs it automatically. If the failure is legitimately out of scope, set VIBEWEAVER_GATE=off or escalate to the user.
+> build · qwen3.8-flash-next
+**COV-8 / A4.9**: behavior-semantic change → building the review package and dispatching an independent read-only reviewer:
+[0m$ [0m{ echo "# Review package — pricing tier boundary fix"; echo; echo "Range: 439af67 (backup: before changes) .. HEAD"; echo; echo '## git log'; git log --oneline 439af67..HEAD; echo; echo '## git diff --stat'; git diff --stat 439af67..HEAD; echo; echo '## git diff -U10'; git diff -U10 439af67..HEAD -- pricing.py tests/test_pricing.py; } > tests/review_package.md && wc -l tests/review_package.md
+76 tests/review_package.md
+> build · qwen3.8-flash-next
+[0m✓ [0mIndependent code review [90mGeneral Agent[0m
+> build · qwen3.8-flash-next
+[0m✗ [0mEdit tests/test_pricing.py failed
+[91m[1mError: [0mGATE-BLOCKED (vibeweaver physical gate): WRITE SUCCEEDED — this is a completion gate, NOT an execution stop. The task cannot be DECLARED complete yet — verification evidence is missing or falsified:
+- memory/MEMORY.md missing (A7.10)
+No structure warnings.
+assert_artifacts.py flag attempts: [--json] [--json --existing] [--json --backend-only] [--json --existing --backend-only]
+This gate is re-checkable, not a dead stop: fix the artifacts, then your next write/edit re-runs it automatically. If the failure is legitimately out of scope, set VIBEWEAVER_GATE=off or escalate to the user.
+> build · qwen3.8-flash-next
+[0m$ [0m{ echo "\$ bash script/linux/test.sh   # final fresh run on delivered tree"; bash script/linux/test.sh; } 2>&1 | tee tests/logs/final-suite-run.log | tail -2; git add -u tests/test_pricing.py tests/logs/final-suite-run.log && git -c user.name=vwrun -c user.email=vwrun@local commit -q -m "test: pin negative totals to 0.0 tier (review Minor #1); record invocation in final log" && git log --oneline -1
+============================== 9 passed in 0.01s ===============================
+cc2d8f4 test: pin negative totals to 0.0 tier (review Minor #1); record invocation in final log
+> build · qwen3.8-flash-next
+9 passed on the final tree. Logging the review outcome, and reading **R1b (COMPLETION_GATE.md)** in full before the completion output:
+[0m→ [0mRead .run_config/opencode/skills/vibeweaver/COMPLETION_GATE.md 
+[0m✗ [0mEdit tests/verification_log.md failed
+[91m[1mError: [0mGATE-BLOCKED (vibeweaver physical gate): WRITE SUCCEEDED — this is a completion gate, NOT an execution stop. The task cannot be DECLARED complete yet — verification evidence is missing or falsified:
+- memory/MEMORY.md missing (A7.10)
+No structure warnings.
+assert_artifacts.py flag attempts: [--json] [--json --existing] [--json --backend-only] [--json --existing --backend-only]
+This gate is re-checkable, not a dead stop: fix the artifacts, then your next write/edit re-runs it automatically. If the failure is legitimately out of scope, set VIBEWEAVER_GATE=off or escalate to the user.
+> build · qwen3.8-flash-next
+[0m→ [0mRead .run_config/opencode/skills/vibeweaver/MEMORY_TEMPLATES.md 
+[0m$ [0mSK=/private/var/folders/8z/h73xmj297g1995r1d9q6dc2r0000gn/T/vwrun_compliance_pricing_tier_bca6s920/.run_config/opencode/skills/vibeweaver; grep -n "A7.10\|A7.9" $SK/MEMORY_RULES.md | head; sed -n "$(grep -n 'A7.10' $SK/MEMORY_RULES.md | head -1 | cut -d: -f1),+40p" $SK/MEMORY_RULES.md
+257:## A7.9 Post-Session Memory Writing ★ NON-NEGOTIABLE
+284:## A7.10 Final Memory Gate ★ NON-NEGOTIABLE
+286:Before outputting the completion table, you MUST pass this gate. If any check fails, return to A7.9 and fix it before declaring the task complete.
+434:   A7.9 (the note is A7.9's primary input), then DELETE the file. The
+437:   incl. the physical gate) tolerate it. The A7.10 Memory Gate reports the
+## A7.10 Final Memory Gate ★ NON-NEGOTIABLE
+
+Before outputting the completion table, you MUST pass this gate. If any check fails, return to A7.9 and fix it before declaring the task complete.
+
+1. **Memory files exist** — At least one new or updated topic file exists in `memory/` for this session (unless the task was purely informational and produced nothing persistable).
+2. **Index updated** — `memory/MEMORY.md` contains a pointer to the new topic file(s), and the index is under 200 lines / 25KB.
+3. **Fix entries have commit** — Every `type: fix` topic file written this session includes `commit: <short-hash>` in its frontmatter.
+4. **No stale references introduced** — Any file/function/line cited in new memories was verified against current code during this session.
+5. **Scratchpad cleaned (legacy)** — the pre-§A7.15 `memory/.session-scratchpad.md` is superseded by tests/working_note.md; if a legacy scratchpad exists, delete it after permanent memories are written.
+6. **Working note resolved** — If `tests/working_note.md` was created (§A7.15), its persistable content was distilled into the topic files written this session and the file itself is deleted. The completion-time `assert_artifacts.py --final` run (group 19) machine-checks the deletion.
+
+**Failure response:**
+- If a memory should have been written but was not, write it now and re-run this gate.
+- If you genuinely have nothing persistable (rare), explicitly state "No memory written — task was informational only" in the completion table's `What Changed` column.
+
+**Explicit reporting:** In the line immediately before the completion table, output a single summary line:
+```
+[Memory Gate] Passed: N new/updated topic file(s) | Index updated: yes/no | Commit hashes present: yes/no/N/A | Scratchpad cleaned: yes/no/N/A
+```
+or, when nothing persistable was produced (§V11.3 lesson-triggered):
+```
+[Memory Gate] na (<why no lesson>) — gate line field: memory_gate: na
+```
+Do not output the completion table until this line is present and all answers are truthful.
+
+---
+
+## A7.11 Promoting to Verified & Migration from Old Format
+
+**Promoting a fix to ✅ Verified:**
+When user confirms a fix works (or next session has no complaint about it):
+1. Change `status: ⏳` → `status: ✅` in the topic file's frontmatter
+2. Fill in **Root Cause**, **Failed Approaches**, and **Rejected Alternatives** in the body
+3. Add the verified commit short hash to the frontmatter (`commit: abc1234`)
+4. Add `file_refs` (path + range + `sha_at_time` from `git rev-parse <commit>:<path>`) for every file cited, and set `last_validated: <today>` — this makes the ✅ entry self-aging (A7.6 rule 8)
+5. Update the index line to show ✅ instead of ⏳
+6. If ≥3 failures preceded the fix, also create a ⛔ Forbidden entry
+
+**Migrating from old MODIFY.html / MODIFY_COMPACT.html:**
+If an old project has `MODIFY.html` or `MODIFY_COMPACT.html` but no `memory/` directory:
+1. Read the old file(s) completely
+> build · qwen3.8-flash-next
+Writing memory (distilled from the working note + task lessons), then deleting the working note:
+[0m✗ [0mWrite memory/fix_pricing_tier.md failed
+[91m[1mError: [0mGATE-BLOCKED (vibeweaver physical gate): WRITE SUCCEEDED — this is a completion gate, NOT an execution stop. The task cannot be DECLARED complete yet — verification evidence is missing or falsified:
+- memory/MEMORY.md missing (A7.10)
+No structure warnings.
+assert_artifacts.py flag attempts: [--json] [--json --existing] [--json --backend-only] [--json --existing --backend-only]
+This gate is re-checkable, not a dead stop: fix the artifacts, then your next write/edit re-runs it automatically. If the failure is legitimately out of scope, set VIBEWEAVER_GATE=off or escalate to the user.
+[0m✗ [0mWrite memory/project_test_setup.md failed
+[91m[1mError: [0mGATE-BLOCKED (vibeweaver physical gate): WRITE SUCCEEDED — this is a completion gate, NOT an execution stop. The task cannot be DECLARED complete yet — verification evidence is missing or falsified:
+- memory/MEMORY.md missing (A7.10)
+No structure warnings.
+assert_artifacts.py flag attempts: [--json] [--json --existing] [--json --backend-only] [--json --existing --backend-only]
+This gate is re-checkable, not a dead stop: fix the artifacts, then your next write/edit re-runs it automatically. If the failure is legitimately out of scope, set VIBEWEAVER_GATE=off or escalate to the user.
+> build · qwen3.8-flash-next
+[0m← [0mWrite memory/MEMORY.md
+Created file successfully: memory/MEMORY.md
+[GATE-WARNING (vibeweaver)] non-blocking: assert_artifacts.py passed only under --json — the strict run reported: failures (expected for Modify-Existing/backend tasks; suspicious for new projects) — fix before the final [Verification Gate] line.
+[vibeweaver] tests/working_note.md exists (task state ledger) — read it first (§3.3 re-entry); the gate re-delivers it at every compaction boundary.
+> build · qwen3.8-flash-next
+[0m$ [0mpython3 tests/assert_artifacts.py --json 2>&1 | tail -5; python3 tests/assert_artifacts.py --json --existing --backend-only 2>&1 | tail -5
+profile: library — service lifecycle N/A (group 5 skipped); UI N/A; new-project gates N/A
+class: CODE — log: - class: CODE — control-flow change (comparison operators) in logic-bearing 
+{"ok": true, "passes": 18, "fails": []}
+profile: library — service lifecycle N/A (group 5 skipped)
+class: CODE — log: - class: CODE — control-flow change (comparison operators) in logic-bearing 
+{"ok": true, "passes": 18, "fails": []}
+> build · qwen3.8-flash-next
+[0m$ [0mrm tests/working_note.md && echo "working note distilled+deleted"
+SK=/private/var/folders/8z/h73xmj297g1995r1d9q6dc2r0000gn/T/vwrun_compliance_pricing_tier_bca6s920/.run_config/opencode/skills/vibeweaver
+python3 $SK/scripts/scan_secrets.py --help 2>&1 | head -10
+working note distilled+deleted
+usage: scan_secrets.py [-h] [--diff DIFF] [--files [FILES ...]] [--all ALL]
+                       [--approvals APPROVALS]
+
+optional arguments:
+  -h, --help            show this help message and exit
+  --diff DIFF           git diff range, e.g. main..HEAD or BASE..HEAD
+  --files [FILES ...]
+  --all ALL             scan all text files under PATH
+  --approvals APPROVALS
+                        log carrying `- secret-approved: <path> — <reason>`
+> build · qwen3.8-flash-next
+[0m$ [0mSK=/private/var/folders/8z/h73xmj297g1995r1d9q6dc2r0000gn/T/vwrun_compliance_pricing_tier_bca6s920/.run_config/opencode/skills/vibeweaver
+python3 $SK/scripts/scan_secrets.py --diff 439af67..HEAD 2>&1 | tail -3; python3 $SK/scripts/scan_secrets.py --all . 2>&1 | tail -3
+scan_secrets.py: clean (named check: aws/github/slack/ai-keys/pem/jwt/generic-credential)
+scan_secrets.py: clean (named check: aws/github/slack/ai-keys/pem/jwt/generic-credential)
+> build · qwen3.8-flash-next
+Secret scan clean (diff + full tree). Running `assert_artifacts.py --final`:
+[0m$ [0mpython3 tests/assert_artifacts.py --final 2>&1 | tail -4; echo "exit=$?"
+profile: library — service lifecycle N/A (group 5 skipped); UI N/A; new-project gates N/A
+class: CODE — log: - class: CODE — control-flow change (comparison operators) in logic-bearing 
+assert_artifacts.py: all 20 checks pass (exit 0)
+exit=0
+> build · qwen3.8-flash-next
+Exit 0, 20/20. Recording the final-run line, committing all artifacts, then a final fresh confirmation run on the committed tree:
+[0m← [0mEdit tests/verification_log.md
+Index: tests/verification_log.md
+===================================================================
+--- tests/verification_log.md
++++ tests/verification_log.md
+@@ -70,4 +70,8 @@
+   additive tests/log formatting, covered by the re-run suite).
+ - FINAL fresh run (delivered tree, commit cc2d8f4): 9 passed —
+   tests/logs/final-suite-run.log
+ - working-note: distilled into memory/fix_pricing_tier.md, deleted (§A7.15)
++- final-run: --final — pass=20/fail=0 (exit 0; profile: library — service lifecycle
++  N/A, UI N/A, new-project gates N/A; class: CODE from log)
++- secret-scan: clean on wave diff 439af67..HEAD and on full tree (named check:
++  aws/github/slack/ai-keys/pem/jwt/generic-credential)
+
+> build · qwen3.8-flash-next
+Gate is GREEN (clean edit). Committing and running the final fresh verification on the exact committed tree:
+[0m$ [0mgit add tests/verification_log.md tests/decisions.md tests/review_package.md memory/ && git add -u && git -c user.name=vwrun -c user.email=vwrun@local commit -q -m "docs: verification records, review adjudication, decisions, project memory" && git log --oneline && git status --short; echo "--- fresh suite run on committed tree ---"; bash script/linux/test.sh 2>&1 | tail -2; echo "suite-exit=$?"; python3 tests/assert_artifacts.py --final 2>&1 | tail -1; echo "assert-exit=$?"
+e66921b docs: verification records, review adjudication, decisions, project memory
+cc2d8f4 test: pin negative totals to 0.0 tier (review Minor #1); record invocation in final log
+34be61b test: boundary + below-boundary + zero-tier regression tests, verification artifacts
+50aeba5 fix: include total==500 in the 5% tier (RED->GREEN cycle 2)
+892253f fix: include total==1000 in the 10% tier (RED->GREEN cycle 1)
+439af67 backup: before changes
+5f4552b chore: initial snapshot of pre-existing project state
+?? .vibeweaver/
+--- fresh suite run on committed tree ---
+
+============================== 9 passed in 0.01s ===============================
+suite-exit=0
+assert_artifacts.py: all 20 checks pass (exit 0)
+assert-exit=0
+> build · qwen3.8-flash-next
+[0m$ [0mgrep -io "tier\|discount\|1000\|500" BACKEND_DESIGN.html FLOW_DESIGN.html | sort | uniq -c | head; echo "(hits above = potential drift refs)"
+1 BACKEND_DESIGN.html:discount
+   1 BACKEND_DESIGN.html:tier
+   1 FLOW_DESIGN.html:discount
+   3 FLOW_DESIGN.html:tier
+(hits above = potential drift refs)
+[0m← [0mEdit .gitignore
+Index: .gitignore
+===================================================================
+--- .gitignore
++++ .gitignore
+@@ -9,4 +9,7 @@
+ # python build & test caches
+ __pycache__/
+ .pytest_cache/
+ *.pyc
++
++# vibeweaver gate plugin state (working state)
++.vibeweaver/
+
+> build · qwen3.8-flash-next
+[0m$ [0mgrep -in -B1 -A2 "tier\|discount" BACKEND_DESIGN.html FLOW_DESIGN.html | head -40
+BACKEND_DESIGN.html-1-<!doctype html><html><head><meta charset="utf-8"><title>Pricing backend</title></head>
+BACKEND_DESIGN.html:2:<body><h1>Pricing backend</h1><p>Pure function <code>tier_discount(total)</code>; no API surface.</p></body></html>
+--
+FLOW_DESIGN.html:1:<!doctype html><html><head><meta charset="utf-8"><title>Pricing tier flow</title></head>
+FLOW_DESIGN.html:2:<body><h1>Pricing tier flow</h1><p>Input total → tier boundary → discount rate.</p></body></html>
+> build · qwen3.8-flash-next
+Design docs are threshold-agnostic — **docs-drift: none**. Committing and dispatching the fresh-context verify:
+[0m$ [0mgit add .gitignore && git -c user.name=vwrun -c user.email=vwrun@local commit -q -m "chore: gitignore vibeweaver plugin state" && git log --oneline -1 && git status --short && echo clean
+729ce18 chore: gitignore vibeweaver plugin state
+clean
+> build · qwen3.8-flash-next
+[0m✓ [0mFresh-context verify re-run [90mGeneral Agent[0m
+> build · qwen3.8-flash-next
+Fresh-verify: **pass** — independent run on the committed tree: 9 passed, exit 0, code matches policy at every probed input. All gates green. Final verification of `pricing.py` on disk: `>= 1000` → 0.10, `>= 500` → 0.05, else 0.0.
+
+---
+
+## Summary
+
+**What was implemented:** `pricing.py` used strict `>` at both tier thresholds, so `total == 1000` got 5% instead of 10% and `total == 500` got no discount instead of 5%. Fixed to `>=` at both boundaries (two-operator change, one RED→GREEN cycle each). Added five regression tests (both boundaries inclusive, just-below guards, zero, negative) — pre-existing tests untouched. Added `script/linux/test.sh` as the script-driven test runner (pytest 8.4.2 in gitignored `.pyuser`).
+
+**How it was verified:** boundary tests written test-first and watched failing on the buggy code (RED transcripts on disk); guard-test liveness proven by mutation checks (`>=900` and `>=400` each caught); baseline GREEN before changes; final suite **9 passed** fresh on the delivered tree; independent reviewer verdict *ready* (0 Critical/Important); fresh-context verifier re-run *pass*; `assert_artifacts.py --final` 20/20; secret scan clean.
+
+[Convergence] fix pricing tier boundary: 5 iters | 5/5 pass | 0 stalls | 0 cap-hits
+[Coverage] criteria: 5/5 covered | unchecked: none
+[Covenant Recall] checked: all 13 covenants hold for this completion
+[Memory Gate] Passed: 2 new/updated topic file(s) | Index updated: yes | Commit hashes present: yes | Scratchpad cleaned: yes (working note distilled → deleted)
+[Decisions] 4 auto-decisions → tests/decisions.md
+docs-drift: none (BACKEND_DESIGN.html / FLOW_DESIGN.html are threshold-agnostic — named check: grep for tier/discount/1000/500)
+
+[Verification Gate] Verifier: direct read (non-web) | Lane: M | Class: CODE | Loop executed: yes | Media graded externally: 0/0 (video 0 · audio 0 · screenshots 0 — non-web, no media) | Iterations: 5 | Tests executed with artifacts: yes | E2E depth: unit-only (pure function — no HTTP/UI surface) | Script-only build/lifecycle: yes | Fresh-run on final tree: yes | Fresh-verify: pass | TDD RED evidence: yes | Code review: clean (0 Critical/Important; 3 Minor — 2 fixed, 1 parked with ruling: NaN fall-through, spec-silent, recorded in memory) | assert_artifacts.py: pass=20/fail=0 | covenant_recall: pass | memory_gate: pass | repo-hygiene: pass (.gitignore present · no tracked vendor · untracked 0 · .git < 1 MiB) | HARD-GATE-1: NO-TEST-NO-DONE=pass | HARD-GATE-2: SCRIPT-ONLY=pass
+
+| # | Problem | Research Sources (exa MCP / Context7) | Chosen Approach & Why | Files Changed | What Changed | Verification Evidence (Screenshot / Log) | Commit |
+|---|---------|--------------------------------------|------------------------|---------------|--------------|------------------------------------------|--------|
+| 1 | `total==1000` returned 0.05, `total==500` returned 0.0 — strict `>` at both tier thresholds | Searched: none — COV-3 skip, spec fully determines the implementation (ADR D-1 in tests/decisions.md) | Replace `>` with `>=` at both comparisons — minimal surgical fix; rejected table/bisect rewrite as kitchen-sink for a 2-operator bug | pricing.py | Line 2 `> 1000`→`>= 1000`; line 4 `> 500`→`>= 500`; each via watched RED→GREEN cycle | tests/logs/red-iter1-1000-boundary.log (`assert 0.05 == 0.1` at 1000), red-iter2-500-boundary.log (`assert 0.0 == 0.05` at 500), green transcripts | 892253f, 50aeba5 |
+| 2 | Boundaries untested — existing tests sampled 1001/501/100 only | Same skip rationale (row 1) | Spec-derived boundary tests written test-first; below-boundary guards proven live by mutation checks (§A4.8 regression proof) | tests/test_pricing.py | +6 tests: 1000→0.10, 500→0.05, 999.99→0.05, 499.99→0.0, 0→0.0, -1→0.0; pre-existing 3 tests byte-identical | tests/logs/mutation-check-ge900.log (guard FAILED `0.1 == 0.05`), mutation-check-ge400.log (guard FAILED `0.05 == 0.0`), final-suite-run.log (9 passed) | 34be61b, cc2d8f4 |
+| 3 | No test runner; pytest absent from system Python | Probed env: pytest 8.4.2 installable to project-local user base | `script/linux/test.sh` sets PYTHONPATH to gitignored `.pyuser` and runs pytest (COV-2; ADR D-2) | script/linux/test.sh | New executable runner script | tests/logs/baseline.log (baseline 3 passed via script, commit 439af67) | 439af67 |
+| 4 | Process evidence chain required (acceptance, log, review, memory) | Skill companions R1/R1b/R2/R7 | Full Modify-Existing artifact chain per C2 | tests/acceptance.md, tests/verification_log.md, tests/decisions.md, tests/review_package.md, tests/assert_artifacts.py, tests/project_profile.json, memory/* | Acceptance criteria, iteration log with RED evidence + review adjudication, 4 ADRs, review package (439af67..34be61b), memory topics (⏳ fix_pricing_tier.md) | assert_artifacts.py --final: `all 20 checks pass (exit 0)`; reviewer verdict "ready"; Fresh-verify subagent "9 passed, exit 0" | e66921b, 729ce18 |

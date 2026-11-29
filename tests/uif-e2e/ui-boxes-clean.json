@@ -1,0 +1,116 @@
+{
+ "version": 1,
+ "kind": "boxes",
+ "pass": true,
+ "tolerance_px": 2.0,
+ "elements": [
+  {
+   "name": "#nav",
+   "ref": [
+    0,
+    0,
+    1280,
+    64
+   ],
+   "cand": [
+    0,
+    0,
+    1280,
+    64
+   ],
+   "dx": 0,
+   "dy": 0,
+   "dw": 0,
+   "dh": 0,
+   "status": "ok",
+   "occluded_by": []
+  },
+  {
+   "name": "#hero .cta",
+   "ref": [
+    96,
+    320,
+    180,
+    48
+   ],
+   "cand": [
+    96,
+    320,
+    180,
+    48
+   ],
+   "dx": 0,
+   "dy": 0,
+   "dw": 0,
+   "dh": 0,
+   "status": "ok",
+   "occluded_by": []
+  },
+  {
+   "name": "#features .card:0",
+   "ref": [
+    96,
+    480,
+    320,
+    200
+   ],
+   "cand": [
+    96,
+    480,
+    320,
+    200
+   ],
+   "dx": 0,
+   "dy": 0,
+   "dw": 0,
+   "dh": 0,
+   "status": "ok",
+   "occluded_by": []
+  },
+  {
+   "name": "#features .card:1",
+   "ref": [
+    480,
+    480,
+    320,
+    200
+   ],
+   "cand": [
+    480,
+    480,
+    320,
+    200
+   ],
+   "dx": 0,
+   "dy": 0,
+   "dw": 0,
+   "dh": 0,
+   "status": "ok",
+   "occluded_by": []
+  },
+  {
+   "name": "#footer",
+   "ref": [
+    0,
+    900,
+    1280,
+    120
+   ],
+   "cand": [
+    0,
+    900,
+    1280,
+    120
+   ],
+   "dx": 0,
+   "dy": 0,
+   "dw": 0,
+   "dh": 0,
+   "status": "ok",
+   "occluded_by": []
+  }
+ ],
+ "missing_in_cand": [],
+ "extra_in_cand": [],
+ "overlaps": []
+}

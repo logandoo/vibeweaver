@@ -1,0 +1,16 @@
+PASS  S1 clean fixture exit 0 (groups 1-13 regression) — assert_artifacts.py: all 12 checks pass (exit 0)
+PASS  S2 secret on added line → exit 1 + 'secret scan' — ASSERT FAILURES (2):
+PASS  S2b secret in untracked file → exit 1 — ASSERT FAILURES (1):
+PASS  S3 placeholder-marked secret → exit 0 — assert_artifacts.py: all 12 checks pass (exit 0)
+PASS  S4 assertion removal → exit 1; justified → exit 0 — blocked=True after-justification-rc=0
+PASS  S5 risk-tier auth path → exit 1; review_package.md → exit 0 — blocked=True after-package-rc=0
+PASS  S5b risk-tier untracked path → exit 1 — ASSERT FAILURES (1):
+PASS  S6 secret in .md → exit 0 + WARN printed — rc=0 warn=True
+PASS  S7 deleted test+auth files → exit 1 both guards; justified+packaged → exit 0 — blocked=True after-rc=0
+PASS  S8 reference values (env/config/self) → exit 0 — assert_artifacts.py: all 12 checks pass (exit 0)
+PASS  S9 JSON-form + sk-proj/sk-ant/github_pat → exit 1 — ASSERT FAILURES (4):
+PASS  S10 library profile → group 5 skipped, others enforced — profiled-rc=0 weakened-rc=1
+PASS  S10b no profile + missing scripts → still exit 1 (strict default) — ASSERT FAILURES (4):
+PASS  S11 vw-approved without pairing → exit 1; with `- secret-approved:` → exit 0 — blocked=True after-pairing-rc=0
+
+=== 14/14 pass ===

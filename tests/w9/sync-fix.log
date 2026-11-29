@@ -1,0 +1,25 @@
+FIX  assert_artifacts.py: project copy <- /Users/logan/Documents/DEV/SKILLS/vibeweaver/scripts/assert_artifacts.py
+FIX  assert_artifacts.py: installed <- /Users/logan/Documents/DEV/SKILLS/vibeweaver/scripts/assert_artifacts.py
+FIX  assert_artifacts.py: eval snapshot <- /Users/logan/Documents/DEV/SKILLS/vibeweaver/scripts/assert_artifacts.py
+FIX  assert_artifacts.py: task compliance_pricing_tier <- /Users/logan/Documents/DEV/SKILLS/vibeweaver/scripts/assert_artifacts.py
+FIX  assert_artifacts.py: task compliance_refund_flow <- /Users/logan/Documents/DEV/SKILLS/vibeweaver/scripts/assert_artifacts.py
+FIX  assert_artifacts.py: task compliance_password_reset <- /Users/logan/Documents/DEV/SKILLS/vibeweaver/scripts/assert_artifacts.py
+FIX  scan_secrets.py: installed <- /Users/logan/Documents/DEV/SKILLS/vibeweaver/scripts/scan_secrets.py
+FIX  scan_secrets.py: eval snapshot <- /Users/logan/Documents/DEV/SKILLS/vibeweaver/scripts/scan_secrets.py
+FIX  pin compliance_pricing_tier <- b2ef47b48795
+FIX  pin compliance_refund_flow <- b2ef47b48795
+FIX  pin compliance_password_reset <- b2ef47b48795
+OK   canonical assert_artifacts.py b2ef47b48795
+OK   project copy       b2ef47b48795
+OK   installed          b2ef47b48795
+OK   eval snapshot      b2ef47b48795
+OK   task compliance_pricing_tier b2ef47b48795
+OK   task compliance_refund_flow b2ef47b48795
+OK   task compliance_password_reset b2ef47b48795
+OK   canonical scan_secrets.py 85412844f44d
+OK   installed          85412844f44d
+OK   eval snapshot      85412844f44d
+OK   pin compliance_pricing_tier    b2ef47b48795
+OK   pin compliance_refund_flow     b2ef47b48795
+OK   pin compliance_password_reset  b2ef47b48795
+sync_skill.py: clean — every copy and pin agrees (exit 0)

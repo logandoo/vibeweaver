@@ -1,0 +1,83 @@
+(fail) [TP-MCU-R7-21][TP-MCU-R10-20] cold-init host switch during A initialize keeps B client live
+(fail) [TP-MCU-R7-21][TP-MCU-R10-20] hanging previous.close during host switch keeps successor live
+(fail) [TP-MCU-R7-21][TP-MCU-R10-20] late host connect after remove-and-restore same config is rejected
+(fail) [TP-MCU-R7-21][TP-MCU-R10-20] late host connect cannot replace newer host generation
+(fail) [TP-MCU-R7-21][TP-MCU-R10-20] late user add cannot replace newly host-owned connection
+(fail) [TP-MCU-R7-21][TP-MCU-R10-20] old generation failure cannot invalidate newer host
+(fail) [TP-MCU-R7-21][TP-MCU-R10-20] removed host failure must not clear current user connection
+(fail) [TP-MCU-R7-21][TP-MCU-R10-20] stale create discarded against empty status is not reported connected
+(fail) a detached main runner keeps its instance alive after the request exits
+(fail) a second refresh during cleanup remains pending until the latest generation is applied
+(fail) actor acquire waiter retains the old instance across an owner handoff
+(fail) add() closes the old client when replacing a server
+(fail) an actor reservation protects the directory before its runner starts
+(fail) an MCP error result cancels the following write
+(fail) ask - adds to pending list
+(fail) ask - handles multiple questions
+(fail) ask - returns pending promise
+(fail) authenticate() stores a connected client when auth completes without redirect
+(fail) cancelling tool execution aborts the in-flight MCP request before terminal notification
+(fail) CheckpointContext producer (tryStartCheckpointWriter) > populates context before spawn and cleans up via Effect.ensuring after settle
+(fail) client advertises the exact lifecycle v1 capability during initialization
+(fail) collapse display width > keeps one cluster even when it is wider than the whole budget
+(fail) concurrent reload returns Busy without waiting for the first disposer
+(fail) connect() after disconnect() re-establishes the server
+(fail) Database.transaction deferred effects retain Fiber ownership across conflicting ALS
+(fail) Database.use deferred effects retain Fiber ownership across conflicting ALS
+(fail) disconnect sets status to disabled and removes client
+(fail) execution claims defer refresh across main and actor lifetimes
+(fail) failed cleanup stays pending and a later refresh retries before admission
+(fail) failed remote transport is closed before trying next transport
+(fail) global config status reports aggregate and per-directory application
+(fail) global disposal skips instances that are still in use
+(fail) host readiness refreshes a cached instance while other MCP calls continue
+(fail) Inbox.drain in loop (Plan 2 / Task 7) > MAX_DRAIN_PER_TURN cap: first drain returns 100, second returns 5
+(fail) init connects available servers even when one fails
+(fail) integration: real SessionStatus.Service drives query; busy→idle resolves tracker
+(fail) list - returns all pending requests
+(fail) list - returns empty when no pending
+(fail) local stdio transport is closed when connect times out (no process leak)
+(fail) MCP progress retains presentation metadata before result and drains ordered writes
+(fail) parentSessionID end-to-end (Axis A wiring) > clean parent checkpoint → splitover plugin reads parent's path → no ReAct reentry fired
+(fail) pending question prevents instance reload
+(fail) pending question survives deferred instance dispose
+(fail) persisted message and part events follow Fiber ownership rather than conflicting ALS
+(fail) postinstall > creates .mimocode binary cache from platform package
+(fail) postinstall > exits with error when binary package is missing
+(fail) postinstall > prints migration notice to stdout
+(fail) prompt_async acknowledgement retains the instance until its background run settles
+(fail) prompts() returns prompts from connected servers
+(fail) questions stay isolated by directory
+(fail) real MCP confirmation protocol and cancellation
+(fail) reject - does nothing for unknown requestID
+(fail) reject - removes from pending list
+(fail) reject - throws RejectedError
+(fail) reload rejects in-flight execution without tearing down its scope
+(fail) remote transport is closed when connect times out
+(fail) replacement clients are not blocked by an old pending notification
+(fail) reply - does nothing for unknown requestID
+(fail) reply - removes from pending list
+(fail) reply - resolves the pending ask with answers
+(fail) resources() returns resources from connected servers
+(fail) startAuth closes no-redirect probes without replacing the active MCP connection
+(fail) started latch: any event for matching sessionID auto-starts the tracker
+(fail) started latch: poll-observed idle is ignored before tracker is started
+(fail) Storage > failed migrations do not advance the marker
+(fail) Storage > migration 1 tolerates malformed legacy records
+(fail) timed-out response keeps directory closed until the disposer finishes
+(fail) tool change notifications refresh cached tool definitions
+(fail) tools() prefixes tool names with sanitized server name
+(fail) tools() reuses cached tool definitions after connect
+(fail) turn lifecycle abandons a permanently stuck send so a later turn still notifies promptly
+(fail) turn lifecycle notification failures are best effort and do not block other servers
+(fail) turn lifecycle notifications carry each terminal status only for v1 servers
+(fail) turn lifecycle resumes after a notification rejects
+(fail) turn lifecycle serializes overlapping healthy notifications without dropping turns
+(fail) turn lifecycle times out hanging waiters without retaining or starting their sends
+(fail) turn metadata is omitted unless the server advertises lifecycle v1
+(fail) turn metadata is stable across calls to a lifecycle-aware server
+(fail) Vcs > branch() returns current branch name
+(fail) WorkflowPersistence > clearJournal truncates the journal so a later loadJournal sees nothing
+(fail) WorkflowPersistence > recordStart on an existing runID resets counters to 0 (resume re-accumulates)
+(fail) WorkflowRuntime cancel cascade > cancel during an in-flight fan-out reclaims every child (no orphan)
+(fail) Worktree.remove > continues when git remove exits non-zero after detaching

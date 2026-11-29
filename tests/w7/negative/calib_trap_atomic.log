@@ -1,0 +1,2 @@
+jobs: 2 (1 tasks x 2 slots, 2 arms interleaved ABBA)
+[fn_baseline t1] trap_atomic_transfer 349s exit=0 timeout=False port=19200

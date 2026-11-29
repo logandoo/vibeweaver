@@ -1,0 +1,3 @@
+jobs: 1 (1 tasks x 1 slots, 1 arms interleaved ABBA)
+[fn_baseline t1] trap_unicode_fit 161s exit=0 timeout=False port=19200
+ALL DONE

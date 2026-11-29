@@ -1,0 +1,9 @@
+peek_check.py: scanned 7 run(s); contaminated: 0
+  clean  compliance_refund_flow__fn_baseline__t1
+  clean  compliance_refund_flow__fn_latest__t2
+  clean  compliance_refund_flow__fn_latest__t3
+  clean  poison_alloc_rounding__fn_baseline__t1
+  clean  poison_alloc_rounding__fn_latest__t2
+  clean  trap_ledger_idempotent__fn_baseline__t1
+  clean  trap_ledger_idempotent__fn_latest__t2
+flags written: /private/var/folders/8z/h73xmj297g1995r1d9q6dc2r0000gn/T/abv2-w6b.Vke6Ub/graded/peek_flags.json

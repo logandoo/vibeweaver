@@ -1,0 +1,6 @@
+(fail) CheckpointContext producer (tryStartCheckpointWriter) > populates context before spawn and cleans up via Effect.ensuring after settle
+(fail) global disposal skips instances that are still in use
+(fail) parentSessionID end-to-end (Axis A wiring) > clean parent checkpoint → splitover plugin reads parent's path → no ReAct reentry fired
+(fail) Vcs > branch() returns current branch name
+(fail) WorkflowPersistence > clearJournal truncates the journal so a later loadJournal sees nothing
+(fail) WorkflowPersistence > recordStart on an existing runID resets counters to 0 (resume re-accumulates)

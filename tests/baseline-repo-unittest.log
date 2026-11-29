@@ -1,0 +1,20 @@
+test_cited_png_missing_fails (tests.test_skill_selftest.TestAssertOnProject) ... ok
+test_cited_workflow_trace_missing_fails (tests.test_skill_selftest.TestAssertOnProject) ... ok
+test_claim_inside_fence_ignored (tests.test_skill_selftest.TestAssertOnProject) ... ok
+test_claim_without_coverage_fails (tests.test_skill_selftest.TestAssertOnProject) ... ok
+test_missing_diagnosis_fails (tests.test_skill_selftest.TestAssertOnProject) ... ok
+test_modify_existing_passes (tests.test_skill_selftest.TestAssertOnProject) ... ok
+test_new_project_passes (tests.test_skill_selftest.TestAssertOnProject) ... ok
+test_carries_all_13_markers (tests.test_skill_selftest.TestCanonicalScript) ... ok
+test_compiles (tests.test_skill_selftest.TestCanonicalScript) ... ok
+test_mini_format_project_passes_gate (tests.test_skill_selftest.TestGatePlugin)
+A mini-style project (cap line + iter entries, no assert script) is ... ok
+test_missing_iter_entries_blocks (tests.test_skill_selftest.TestGatePlugin)
+The evidence floor fires: a log with no `- iter N PASS/FAIL:` entry blocks writes. ... ok
+test_stall_observer_fires_on_third_same_file_edit (tests.test_skill_selftest.TestGatePlugin) ... ok
+test_verify_skill_exits_zero (tests.test_skill_selftest.TestPackageCoherence) ... ok
+
+----------------------------------------------------------------------
+Ran 13 tests in 0.483s
+
+OK

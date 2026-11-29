@@ -1,0 +1,36 @@
+timestamp=2026-09-24T15:02:14.191Z level=INFO run=4a1ce012 message="creating instance" directory=/private/tmp/vw-smoke
+timestamp=2026-09-24T15:02:14.192Z level=INFO run=4a1ce012 message=fromDirectory directory=/private/tmp/vw-smoke
+timestamp=2026-09-24T15:02:14.200Z level=INFO run=4a1ce012 message=bootstrapping directory=/private/tmp/vw-smoke
+timestamp=2026-09-24T15:02:14.203Z level=INFO run=4a1ce012 message=loading path=/Users/logan/.config/opencode/config.json
+timestamp=2026-09-24T15:02:14.204Z level=INFO run=4a1ce012 message=loading path=/Users/logan/.config/opencode/opencode.json
+timestamp=2026-09-24T15:02:14.204Z level=INFO run=4a1ce012 message=loading path=/Users/logan/.config/opencode/opencode.jsonc
+timestamp=2026-09-24T15:02:14.213Z level=INFO run=4a1ce012 message=loading path=/Users/logan/.opencode/opencode.json
+timestamp=2026-09-24T15:02:14.213Z level=INFO run=4a1ce012 message=loading path=/Users/logan/.opencode/opencode.jsonc
+timestamp=2026-09-24T15:02:14.248Z level=INFO run=4a1ce012 message="all LSPs are disabled"
+timestamp=2026-09-24T15:02:14.249Z level=INFO run=4a1ce012 message="all formatters are disabled"
+timestamp=2026-09-24T15:02:14.249Z level=INFO run=4a1ce012 message=init
+timestamp=2026-09-24T15:02:14.297Z level=INFO run=4a1ce012 message=created id=ses_f2c0fb9e6ffeP2jOcq3r81Sxo3 slug=swift-meadow version=1.18.32 projectID=global directory=/private/tmp/vw-smoke path=private/tmp/vw-smoke workspaceID=undefined parentID=undefined title="New session - 2026-09-24T15:02:14.297Z" agent=undefined model=undefined metadata=undefined permission="[{\"permission\":\"question\",\"pattern\":\"*\",\"action\":\"deny\"},{\"permission\":\"plan_enter\",\"pattern\":\"*\",\"action\":\"deny\"},{\"permission\":\"plan_exit\",\"pattern\":\"*\",\"action\":\"deny\"}]" cost=0 tokens.input=0 tokens.output=0 tokens.reasoning=0 tokens.cache.read=0 tokens.cache.write=0 time.created=1790262134297 time.updated=1790262134297
+timestamp=2026-09-24T15:02:14.303Z level=INFO run=4a1ce012 message="event connected"
+timestamp=2026-09-24T15:02:14.484Z level=INFO run=4a1ce012 message=loop session.id=ses_f2c0fb9e6ffeP2jOcq3r81Sxo3 step=0
+timestamp=2026-09-24T15:02:14.490Z level=INFO run=4a1ce012 message="shell tool using shell" shell=/bin/zsh
+[0m
+> build · k3
+[0m
+timestamp=2026-09-24T15:02:14.503Z level=INFO run=4a1ce012 message=stream providerID=kimi-code-plan-cn modelID=k3 session.id=ses_f2c0fb9e6ffeP2jOcq3r81Sxo3 small=true agent=title mode=primary
+timestamp=2026-09-24T15:02:14.506Z level=INFO run=4a1ce012 message="llm runtime selected" llm.runtime=ai-sdk llm.provider=kimi-code-plan-cn llm.model=k3
+timestamp=2026-09-24T15:02:16.240Z level=INFO run=4a1ce012 message=init count=18
+timestamp=2026-09-24T15:02:16.702Z level=INFO run=4a1ce012 message="watcher backend" directory=/private/tmp/vw-smoke platform=darwin backend=fs-events
+timestamp=2026-09-24T15:02:16.706Z level=INFO run=4a1ce012 message="project copy refresh started" projectID=global
+timestamp=2026-09-24T15:02:16.707Z level=INFO run=4a1ce012 message="project copy refresh done" projectID=global updated=[] removed=[]
+timestamp=2026-09-24T15:02:16.718Z level=INFO run=4a1ce012 message="booting location services" directory=/private/tmp/vw-smoke workspaceID=undefined
+timestamp=2026-09-24T15:02:16.785Z level=INFO run=4a1ce012 message=process session.id=ses_f2c0fb9e6ffeP2jOcq3r81Sxo3 messageID=msg_0d3f046d5001uzJRJ42rAx05Ev
+timestamp=2026-09-24T15:02:16.785Z level=INFO run=4a1ce012 message=stream providerID=kimi-code-plan-cn modelID=k3 session.id=ses_f2c0fb9e6ffeP2jOcq3r81Sxo3 small=false agent=build mode=primary
+[vibeweaver-audit] v2 context missing tool.hook/event.subscribe — audit disabled for this instance
+[vibeweaver-gate] v2 context missing tool.hook/event.subscribe — gate disabled for this instance
+timestamp=2026-09-24T15:02:16.793Z level=INFO run=4a1ce012 message="llm runtime selected" llm.runtime=ai-sdk llm.provider=kimi-code-plan-cn llm.model=k3
+timestamp=2026-09-24T15:02:31.969Z level=INFO run=4a1ce012 message=loop session.id=ses_f2c0fb9e6ffeP2jOcq3r81Sxo3 step=1
+timestamp=2026-09-24T15:02:31.970Z level=INFO run=4a1ce012 message="exiting loop" session.id=ses_f2c0fb9e6ffeP2jOcq3r81Sxo3
+ok
+timestamp=2026-09-24T15:02:31.972Z level=INFO run=4a1ce012 message="disposing instance" directory=/private/tmp/vw-smoke
+timestamp=2026-09-24T15:02:31.984Z level=INFO run=4a1ce012 message=loading path=/Users/logan/.opencode/opencode.json
+timestamp=2026-09-24T15:02:31.984Z level=INFO run=4a1ce012 message=loading path=/Users/logan/.opencode/opencode.jsonc

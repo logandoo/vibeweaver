@@ -1,0 +1,7 @@
+scan_1k    p95=0.032s cap=2.0s OK
+assert     p95=0.022s cap=10.0s OK
+install    p95=5.503s cap=8.0s OK
+core  tokens=  1196 cap=  4000 OK
+full  tokens= 88607 cap= 90000 OK
+mini  tokens=   567 cap=  2000 OK
+TOKEN-BUDGET OK

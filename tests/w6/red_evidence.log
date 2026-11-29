@@ -1,0 +1,30 @@
+RED evidence — W6 isolation/v2 fixes (captured from the iteration runs)
+
+iter 1 (env scrub + plugin staging):
+  test_harden_env_scrubs_workspace_leak_paths FAILED
+  test_stage_run_config_preserves_plugins_and_relative_skills FAILED
+  AssertionError: assert False = (staged/opencode/plugins/gate.js).exists()
+  2 failed, 17 passed
+
+iter 4 (opencode v2 argv):
+  test_opencode_command_uses_cwd_not_removed_dir_flag FAILED
+  AttributeError: module 'runner_v2' has no attribute 'opencode_command'
+  1 failed, 19 passed
+
+iter 5 (staging before scrub):
+  test_harden_env_stages_arm_config_before_scrubbing_repo_paths FAILED
+  AssertionError: 'providers' not in {'permission': ..., 'permissions': ...}
+  1 failed, 20 passed
+
+iter 8 (skills path into repo):
+  test_stage_run_config_rewrites_repo_skill_paths_into_run_dir FAILED
+  AssertionError: '/tmp/.../arm_skill_stage/opencode/skills' !=
+                  '/tmp/.../staged_skill_run/.run_config/opencode/skills'
+  1 failed, 21 passed
+
+iter 9 (peek coverage):
+  test_scan_flags_graded_and_repo_path FAILED
+  assert False  (scanner did not flag graded/ + repo path)
+  1 failed, 2 passed
+
+GREEN: harness/tests 89 passed on the final tree (tests/w6/final_harness_tests.log).

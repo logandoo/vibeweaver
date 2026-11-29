@@ -1,0 +1,84 @@
+{
+  "ds": {
+    "totals": {
+      "no-skill": 11,
+      "full": 15,
+      "slim": 15,
+      "placebo": 11
+    },
+    "graded": {
+      "no-skill": 16,
+      "full": 16,
+      "slim": 16,
+      "placebo": 16
+    },
+    "comparisons": {
+      "skill(full) vs no-skill": {
+        "gains": 4,
+        "losses": 0,
+        "p": 0.125
+      },
+      "skill(slim) vs no-skill": {
+        "gains": 4,
+        "losses": 0,
+        "p": 0.125
+      },
+      "placebo vs no-skill": {
+        "gains": 1,
+        "losses": 1,
+        "p": 1.0
+      },
+      "skill(slim) vs placebo": {
+        "gains": 4,
+        "losses": 0,
+        "p": 0.125
+      },
+      "skill(full) vs placebo": {
+        "gains": 4,
+        "losses": 0,
+        "p": 0.125
+      }
+    }
+  },
+  "qwen": {
+    "totals": {
+      "no-skill": 4,
+      "full": 3,
+      "slim": 3,
+      "placebo": 2
+    },
+    "graded": {
+      "no-skill": 8,
+      "full": 8,
+      "slim": 8,
+      "placebo": 8
+    },
+    "comparisons": {
+      "skill(full) vs no-skill": {
+        "gains": 0,
+        "losses": 1,
+        "p": 1.0
+      },
+      "skill(slim) vs no-skill": {
+        "gains": 0,
+        "losses": 1,
+        "p": 1.0
+      },
+      "placebo vs no-skill": {
+        "gains": 0,
+        "losses": 2,
+        "p": 0.5
+      },
+      "skill(slim) vs placebo": {
+        "gains": 1,
+        "losses": 0,
+        "p": 1.0
+      },
+      "skill(full) vs placebo": {
+        "gains": 1,
+        "losses": 0,
+        "p": 1.0
+      }
+    }
+  }
+}

@@ -1,0 +1,3 @@
+jobs: 1 (1 tasks x 1 slots, 1 arms interleaved ABBA)
+[fn_baseline t1] poison_alloc_rounding 0s exit=1 timeout=False port=19200
+ALL DONE

@@ -1,0 +1,2 @@
+class: CODE — log: - class: CODE — harness logic (`runner_v2.py`) + unit tests; eval config and
+assert_artifacts.py: all 34 checks pass (exit 0)

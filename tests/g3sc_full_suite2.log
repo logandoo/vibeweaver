@@ -1,0 +1,59 @@
+..............F.....F..F.....FF.......................................
+======================================================================
+FAIL: test_agent_binds_to_worktree_despite_stale_pwd (test_eval_isolation.EvalIsolationTest)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/logan/Documents/DEV/SKILLS/vibeweaver/tests/test_eval_isolation.py", line 114, in test_agent_binds_to_worktree_despite_stale_pwd
+    self.assertEqual(self.load("verdict.json")["verdict"], "pass", r.stdout + r.stderr)
+AssertionError: 'indeterminate' != 'pass'
+- indeterminate
++ pass
+ : EVAL smoke: indeterminate -> /Users/logan/Documents/DEV/SKILLS/vibeweaver/tests/eval/runs/iso-test-2661e9bd
+
+
+======================================================================
+FAIL: test_home_isolation_and_directory_arg (test_eval_isolation.EvalIsolationTest)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/logan/Documents/DEV/SKILLS/vibeweaver/tests/test_eval_isolation.py", line 131, in test_home_isolation_and_directory_arg
+    self.assertEqual(self.load("verdict.json")["verdict"], "pass", r.stdout + r.stderr)
+AssertionError: 'indeterminate' != 'pass'
+- indeterminate
++ pass
+ : EVAL smoke: indeterminate -> /Users/logan/Documents/DEV/SKILLS/vibeweaver/tests/eval/runs/iso-test-b462760f
+
+
+======================================================================
+FAIL: test_mock_agent_isolated_hidden_test_outside (test_eval_isolation.EvalIsolationTest)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/logan/Documents/DEV/SKILLS/vibeweaver/tests/test_eval_isolation.py", line 253, in test_mock_agent_isolated_hidden_test_outside
+    self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+AssertionError: 1 != 0 : EVAL smoke: indeterminate -> /Users/logan/Documents/DEV/SKILLS/vibeweaver/tests/eval/runs/iso-test-efe7b5d2
+
+
+======================================================================
+FAIL: test_verdict_three_valued (test_eval_isolation.EvalIsolationTest)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/logan/Documents/DEV/SKILLS/vibeweaver/tests/test_eval_isolation.py", line 273, in test_verdict_three_valued
+    self.assertEqual(self.load("verdict.json")["verdict"], "fail")
+AssertionError: 'indeterminate' != 'fail'
+- indeterminate
++ fail
+
+
+======================================================================
+FAIL: test_mock_smoke_and_report (test_eval_validity.EvalValidityTest)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/logan/Documents/DEV/SKILLS/vibeweaver/tests/test_eval_validity.py", line 40, in test_mock_smoke_and_report
+    self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+AssertionError: 1 != 0 : EVAL smoke: indeterminate -> /var/folders/8z/h73xmj297g1995r1d9q6dc2r0000gn/T/vw-eval-test-dek4652k/run
+
+
+----------------------------------------------------------------------
+Ran 70 tests in 6.047s
+
+FAILED (failures=5)
+EVAL smoke: indeterminate -> /Users/logan/Documents/DEV/SKILLS/vibeweaver/tests/eval/runs/iso-test-0d4019a8

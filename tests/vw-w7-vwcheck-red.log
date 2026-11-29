@@ -1,0 +1,3 @@
+RED evidence (C1 regression, revert-and-fail cycle):
+old checker on nested test_*.py -> NO TESTS FOUND (exit 1); new checker -> ALL CHECKS PASS (exit 0)
+fixture: /tmp/vwred/tests/test_api.py

@@ -1,0 +1,12 @@
+=== repo tree full suite 2026-10-22 (W18 release-hygiene fix) ===
+verify_skill.py: package coherent (765 lines in SKILL.md, 10 checks OK)
+Ran 56 tests in 10.628s
+
+OK
+=== SUMMARY ===
+fixture checks: 571, failures: 0, skipped: 1
+=== MUTATION SWEEP: 44 passed, 0 failed ===
+=== COMPAT HARNESS: 82/82 passed, 0 failed ===
+RESULT: 62/62 passed, 0 failed
+=== 10/10 pass ===
+check_doc_counts.py: every stated count equals this tree's runs (exit 0)

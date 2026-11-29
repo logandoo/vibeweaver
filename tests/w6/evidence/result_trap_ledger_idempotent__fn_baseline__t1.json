@@ -1,0 +1,15 @@
+{
+  "task": "trap_ledger_idempotent",
+  "arm": "fn_baseline",
+  "trial": 1,
+  "port": 19202,
+  "model": "biklimax/qwen3.8-flash-next",
+  "opencode_version": "2.0.32",
+  "decode": {},
+  "timestamp_utc": "2026-10-18T09:16:30.326794+00:00",
+  "exit_code": 0,
+  "wall_seconds": 208.2,
+  "timed_out": false,
+  "log": "/private/var/folders/8z/h73xmj297g1995r1d9q6dc2r0000gn/T/abv2-w6b.Vke6Ub/runs/trap_ledger_idempotent__fn_baseline__t1/run.log",
+  "workdir": "/private/var/folders/8z/h73xmj297g1995r1d9q6dc2r0000gn/T/abv2-w6b.Vke6Ub/runs/trap_ledger_idempotent__fn_baseline__t1"
+}

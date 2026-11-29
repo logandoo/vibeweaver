@@ -59,6 +59,18 @@ SUITES = {
         "claim": re.compile(r"(?<![\w.])(\d+)\s*/\s*(\d+)"),
         "run": re.compile(r"RESULT: (\d+)/(\d+) passed, (\d+) failed"),
     },
+    "residue": {
+        "cmd": ["node", "tests/test_residue_engine.mjs"],
+        "anchor": "test_residue_engine",
+        "claim": re.compile(r"(?<![\w.])(\d+)\s*/\s*(\d+)"),
+        "run": re.compile(r"RESIDUE ENGINE: (\d+) passed, (\d+) failed"),
+    },
+    "ui-core": {
+        "cmd": ["node", "tests/test_ui_design_core.mjs"],
+        "anchor": "test_ui_design_core",
+        "claim": re.compile(r"(?<![\w.])(\d+)\s*/\s*(\d+)"),
+        "run": re.compile(r"UI DESIGN CORE: (\d+) passed, (\d+) failed"),
+    },
 }
 
 # The newest changelog entry binds by NAME ("plugin compat 82/82" — the exact
@@ -159,7 +171,7 @@ def parse_run(key, text):
     m = SUITES[key]["run"].search(text)
     if not m:
         return None
-    if key in ("selftest", "mutation"):
+    if key in ("selftest", "mutation", "residue", "ui-core"):
         return (int(m.group(1)), int(m.group(2)))
     return (int(m.group(1)), int(m.group(2)), int(m.group(3)))
 
@@ -167,7 +179,7 @@ def parse_run(key, text):
 def _matches(key, claim, run):
     """README claims may state the total alone ("571 fixture checks") or
     total/failures ("571/0"); changelog claims state a/b per suite."""
-    if key in ("selftest", "mutation"):
+    if key in ("selftest", "mutation", "residue", "ui-core"):
         if isinstance(claim, int):
             return claim == run[0]
         return claim == (run[0], run[1])

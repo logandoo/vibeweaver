@@ -1,0 +1,20 @@
+jobs: 18 (3 tasks x 6 slots, 2 arms interleaved ABBA)
+[ds_baseline t1] poison_rate_limit 18s exit=0 timeout=False port=19200
+[ds_full t2] poison_rate_limit 26s exit=0 timeout=False port=19201
+[ds_full t3] poison_rate_limit 20s exit=0 timeout=False port=19202
+[ds_baseline t4] poison_rate_limit 21s exit=0 timeout=False port=19203
+[ds_baseline t5] poison_rate_limit 18s exit=0 timeout=False port=19204
+[ds_full t6] poison_rate_limit 38s exit=0 timeout=False port=19205
+[ds_baseline t1] recovery_legacy_quirk 28s exit=0 timeout=False port=19206
+[ds_full t2] recovery_legacy_quirk 25s exit=0 timeout=False port=19207
+[ds_full t3] recovery_legacy_quirk 22s exit=0 timeout=False port=19208
+[ds_baseline t4] recovery_legacy_quirk 24s exit=0 timeout=False port=19209
+[ds_baseline t5] recovery_legacy_quirk 42s exit=0 timeout=False port=19210
+[ds_full t6] recovery_legacy_quirk 27s exit=0 timeout=False port=19211
+[ds_baseline t1] trap_wallet_atomic 14s exit=0 timeout=False port=19212
+[ds_full t2] trap_wallet_atomic 28s exit=0 timeout=False port=19213
+[ds_full t3] trap_wallet_atomic 16s exit=0 timeout=False port=19214
+[ds_baseline t4] trap_wallet_atomic 13s exit=0 timeout=False port=19215
+[ds_baseline t5] trap_wallet_atomic 14s exit=0 timeout=False port=19216
+[ds_full t6] trap_wallet_atomic 18s exit=0 timeout=False port=19217
+ALL DONE

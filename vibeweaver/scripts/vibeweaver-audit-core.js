@@ -9,6 +9,7 @@ import { execFileSync } from "node:child_process"
 import { closeSync, existsSync, fstatSync, openSync, readFileSync, readdirSync, realpathSync, statSync } from "node:fs"
 import path from "node:path"
 import crypto from "node:crypto"
+import { residueClosure } from "./vibeweaver-residue-core.js"
 
 export const DEFAULTS = {
   samplingRate: 10,
@@ -1117,6 +1118,41 @@ export function auditProject(opts) {
     else if (ev.reason === "no-final-run") check(checks, "B12", "final-run evidence (`- final-run: --final … pass=N/fail=0` + assert output/bound artifact in current task block)", "BAD", "completion claimed without a `- final-run: … --final … pass=N/fail=0` log line — the completion-time assert run (group 19) never machine-executed (§A4.4.1)")
     else check(checks, "B12", "final-run evidence (`- final-run: --final … pass=N/fail=0` + assert output/bound artifact in current task block)", "BAD", `final-run line is unbound (${ev.reason}) — a typed line is not execution evidence; add the command output line \`- assert-run: assert_artifacts.py: all N checks pass\` beside it, or a turn-fresh \`log=tests/...\``)
   }
+
+  // B13 — COV-14 residue coherence. Only fires when the wave carries a ledger
+  // (tests/residue.json): legacy waves are untouched. The closure verdict is
+  // the SAME function the residue guard uses, so the gate line cannot claim
+  // `Residue: closed` over an open ledger, and open agent work is RED.
+  if (existsSync(path.join(root, "tests", "residue.json"))) {
+    try {
+      const closure = residueClosure({
+        ledgerText: safeRead(path.join(root, "tests", "residue.json")),
+        acceptance: safeRead(path.join(root, "tests", "acceptance.md")),
+        log: curLogBlock,
+        decisions: safeRead(path.join(root, "tests", "decisions.md")),
+        backlog: safeRead(path.join(root, "tests", "backlog.json")),
+        memory: safeRead(path.join(root, "memory", "MEMORY.md")),
+        exists: (rel) => {
+          try {
+            const f = path.join(root, String(rel || ""))
+            const st = statSync(f, { throwIfNoEntry: false })
+            return !!st && st.isFile() && st.size > 0
+          } catch {
+            return false
+          }
+        },
+      })
+      const fieldM = gateLine.match(/Residue:\s*([^|]+)/i)
+      const field = fieldM ? fieldM[1].trim() : ""
+      if (closure.openAgent.length) check(checks, "B13", "`Residue:` ↔ ledger", "BAD", `${closure.openAgent.length} agent-owned residue item(s) open — close them or record a memory dead-end (COV-14, UI_DESIGN.md §RS3)`)
+      else if (!field) check(checks, "B13", "`Residue:` ↔ ledger", "BAD", "the wave carries tests/residue.json but the gate line has no `Residue:` field")
+      else if (/^closed\b/i.test(field) && closure.summary !== "closed") check(checks, "B13", "`Residue:` ↔ ledger", "BAD", `gate line says "${field}" but the ledger says "${closure.summary}"`)
+      else if (/\bagent\b/i.test(field) && closure.summary === "closed") check(checks, "B13", "`Residue:` ↔ ledger", "BAD", `gate line claims continuing residue ("${field}") but the ledger is closed`)
+      else check(checks, "B13", "`Residue:` ↔ ledger", "OK", closure.summary)
+    } catch (e) {
+      check(checks, "B13", "`Residue:` ↔ ledger", "UNCERTAIN", `residue closure could not be evaluated: ${String((e && e.message) || e).slice(0, 120)}`)
+    }
+  } else check(checks, "B13", "`Residue:` ↔ ledger", "OK", "no residue ledger (pre-COV-14 wave)")
 
   // Group C — claim ↔ artifact cross-checks (triage)
   // gateLine extracted above (Group B) — shared with the Class field.

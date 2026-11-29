@@ -1,0 +1,40 @@
+# E4 — opencode session store (opencode.db)
+
+$ sqlite3 ~/.local/share/opencode/opencode.db '.tables'
+__drizzle_migrations    event             project                  session_share
+account                 event_sequence    project_directory        todo
+account_state           message           session                  workspace
+control_account         migration         session_context_epoch
+credential              part              session_input
+data_migration          permission        session_message
+
+$ .schema message / part (JSON data columns, session-indexed)
+CREATE TABLE `message` (
+	`id` text PRIMARY KEY,
+	`session_id` text NOT NULL,
+	`time_created` integer NOT NULL,
+	`time_updated` integer NOT NULL,
+	`data` text NOT NULL,
+	CONSTRAINT `fk_message_session_id_session_id_fk` FOREIGN KEY (`session_id`) REFERENCES `session`(`id`) ON DELETE CASCADE
+);
+CREATE INDEX `message_session_time_created_id_idx` ON `message` (`session_id`,`time_created`,`id`);
+CREATE TABLE `part` (
+	`id` text PRIMARY KEY,
+	`message_id` text NOT NULL,
+	`session_id` text NOT NULL,
+	`time_created` integer NOT NULL,
+	`time_updated` integer NOT NULL,
+	`data` text NOT NULL,
+	CONSTRAINT `fk_part_message_id_message_id_fk` FOREIGN KEY (`message_id`) REFERENCES `message`(`id`) ON DELETE CASCADE
+);
+CREATE INDEX `part_session_idx` ON `part` (`session_id`);
+
+$ select distinct type from event limit 60
+message.part.updated.1
+message.updated.1
+session.created.1
+session.updated.1
+message.removed.1
+
+$ select count(*) from event where type like '%compact%'
+0

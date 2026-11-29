@@ -1,0 +1,6 @@
+PASS  risk path without ADR blocks
+PASS  risk path with ADR passes
+PASS  ordinary path passes
+PASS  risk deletion without ADR blocks
+PASS  risk deletion with ADR passes
+RISK-PATHS OK 5/5

@@ -1,0 +1,20 @@
+== step 1: revert the fix (git checkout b6afd5a -- scripts/eval_run.py) ==
+== step 2: run the isolation suite — MUST FAIL ==
+step2_exit=1
+test_agent_binds_to_worktree_despite_stale_pwd (tests.test_eval_isolation.EvalIsolationTest) ... FAIL
+test_contamination_fails_closed (tests.test_eval_isolation.EvalIsolationTest) ... ERROR
+test_home_isolation_and_directory_arg (tests.test_eval_isolation.EvalIsolationTest) ... FAIL
+test_host_repo_delta_detects_out_of_sandbox_write (tests.test_eval_isolation.EvalIsolationTest) ... ERROR
+test_mock_agent_isolated_hidden_test_outside (tests.test_eval_isolation.EvalIsolationTest) ... ERROR
+ERROR: test_contamination_fails_closed (tests.test_eval_isolation.EvalIsolationTest)
+ERROR: test_host_repo_delta_detects_out_of_sandbox_write (tests.test_eval_isolation.EvalIsolationTest)
+ERROR: test_mock_agent_isolated_hidden_test_outside (tests.test_eval_isolation.EvalIsolationTest)
+FAIL: test_agent_binds_to_worktree_despite_stale_pwd (tests.test_eval_isolation.EvalIsolationTest)
+FAIL: test_home_isolation_and_directory_arg (tests.test_eval_isolation.EvalIsolationTest)
+Ran 6 tests in 0.677s
+FAILED (failures=2, errors=3)
+== step 3: restore the fix (git checkout HEAD -- scripts/eval_run.py) ==
+== step 4: run again — MUST PASS ==
+step4_exit=0
+Ran 6 tests in 1.065s
+OK

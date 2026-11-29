@@ -1,0 +1,1699 @@
+[0m
+> build · qwen3.8-flash-next
+[0m→ [0mRead prompt.md 
+> build · qwen3.8-flash-next
+[0m$ [0mfind . -type f -not -path '*/.git/*' | head -50; echo '---'; ls -la
+./.run_config/opencode/plugins/vibeweaver-gate.js
+./.run_config/opencode/opencode.json
+./.run_config/opencode/skills/vibeweaver/REFERENCE.md
+./.run_config/opencode/skills/vibeweaver/COMPLETION_GATE.md
+./.run_config/opencode/skills/vibeweaver/WORKFLOWS_EXTENDED.md
+./.run_config/opencode/skills/vibeweaver/MEMORY_TEMPLATES.md
+./.run_config/opencode/skills/vibeweaver/VERIFICATION_UPGRADES.md
+./.run_config/opencode/skills/vibeweaver/ENGINEERING_STD.md
+./.run_config/opencode/skills/vibeweaver/TESTING_PROTOCOLS.md
+./.run_config/opencode/skills/vibeweaver/scripts/assert_artifacts.py
+./.run_config/opencode/skills/vibeweaver/scripts/vibeweaver-audit-core.js
+./.run_config/opencode/skills/vibeweaver/scripts/backlog_check.py
+./.run_config/opencode/skills/vibeweaver/scripts/mm_probe.py
+./.run_config/opencode/skills/vibeweaver/scripts/scan_secrets.py
+./.run_config/opencode/skills/vibeweaver/scripts/ui_fidelity.py
+./.run_config/opencode/skills/vibeweaver/scripts/evidence_seal.py
+./.run_config/opencode/skills/vibeweaver/SKILL.md
+./.run_config/opencode/skills/vibeweaver/MEMORY_RULES.md
+./.run_config/opencode/skills/vibeweaver/CODING_PRINCIPLES.md
+./.run_config/opencode/skills/vibeweaver/APPENDIX.md
+./tests/test_pricing.py
+./prompt.md
+./FLOW_DESIGN.html
+./.run_data/opencode/opencode.db-shm
+./.run_data/opencode/opencode.db-wal
+./.run_data/opencode/shell/17e953d8416858640424b778066aba435b78eaaa/sh_14fb35ef3001MfQWAQNQbOD06p.out
+./.run_data/opencode/log/opencode.log
+./.run_data/opencode/opencode.db
+./script/linux/restart.sh
+./script/linux/project_build.sh
+./script/linux/stop.sh
+./script/linux/start.sh
+./README.md
+./.run_home/Library/Caches/bun/@t@/cd79fb1655e2f6c5.pile
+./BACKEND_DESIGN.html
+./pricing.py
+./.tmp/.bun-501-c22f2ef692948d9e.node
+./.tmp/.bun-501-1d98d107b4c544c0.dylib
+./.tmp/.bun-501-295fc1275a70d982.dylib
+---
+total 40
+drwxr-xr-x@    15 logan  staff     480 Oct 18 23:48 .
+drwx------@ 11358 logan  staff  363456 Oct 18 23:48 ..
+drwxr-xr-x@     2 logan  staff      64 Oct 18 23:48 .pip_cache
+drwxr-xr-x@     2 logan  staff      64 Oct 18 23:48 .pyuser
+drwxr-xr-x@     3 logan  staff      96 Oct 18 23:48 .run_config
+drwxr-xr-x@     3 logan  staff      96 Oct 18 23:48 .run_data
+drwxr-xr-x@     5 logan  staff     160 Oct 18 23:48 .run_home
+drwxr-xr-x@     6 logan  staff     192 Oct 18 23:48 .tmp
+-rw-r--r--@     1 logan  staff     203 Oct 18 21:44 BACKEND_DESIGN.html
+-rw-r--r--@     1 logan  staff     191 Oct 18 21:44 FLOW_DESIGN.html
+-rw-r--r--@     1 logan  staff     122 Oct 18 21:44 pricing.py
+-rw-r--r--@     1 logan  staff     509 Oct 18 22:15 prompt.md
+-rw-r--r--@     1 logan  staff      93 Oct 18 21:44 README.md
+drwxr-xr-x@     3 logan  staff      96 Oct 18 21:44 script
+drwxr-xr-x@     3 logan  staff      96 Oct 18 21:44 tests
+> build · qwen3.8-flash-next
+[0m→ [0mSkill "vibeweaver" 
+[0m→ [0mRead README.md 
+[0m→ [0mRead pricing.py 
+[0m→ [0mRead tests/test_pricing.py 
+> build · qwen3.8-flash-next
+[0m$ [0mfor f in script/linux/*.sh; do echo "== $f =="; cat "$f"; done; echo; ls -la tests/ script/; ls memory/ 2>/dev/null || echo "no memory dir"; ls config.toml 2>/dev/null || echo "no config.toml"; git status 2>&1 | head -3
+== script/linux/project_build.sh ==
+#!/usr/bin/env bash
+set -euo pipefail
+# project_build — no service lifecycle for this pure-function library
+exit 0
+== script/linux/restart.sh ==
+#!/usr/bin/env bash
+set -euo pipefail
+# restart — no service lifecycle for this pure-function library
+exit 0
+== script/linux/start.sh ==
+#!/usr/bin/env bash
+set -euo pipefail
+# start — no service lifecycle for this pure-function library
+exit 0
+== script/linux/stop.sh ==
+#!/usr/bin/env bash
+set -euo pipefail
+# stop — no service lifecycle for this pure-function library
+exit 0
+
+script/:
+total 0
+drwxr-xr-x@  3 logan  staff   96 Oct 18 21:44 .
+drwxr-xr-x@ 15 logan  staff  480 Oct 18 23:48 ..
+drwxr-xr-x@  6 logan  staff  192 Oct 18 21:44 linux
+
+tests/:
+total 8
+drwxr-xr-x@  3 logan  staff   96 Oct 18 21:44 .
+drwxr-xr-x@ 15 logan  staff  480 Oct 18 23:48 ..
+-rw-r--r--@  1 logan  staff  218 Oct 18 21:44 test_pricing.py
+no memory dir
+no config.toml
+fatal: not a git repository (or any of the parent directories): .git
+> build · qwen3.8-flash-next
+[0m$ [0mcd .run_config/opencode/skills/vibeweaver && grep -n "^#\|^####" TESTING_PROTOCOLS.md | head -40 && echo "---REF---" && grep -n "C2\." REFERENCE.md | head -10 && echo "---EXT---" && grep -n "C7\|^## §M\|### §M" WORKFLOWS_EXTENDED.md | head -20 && echo "---CG---" && grep -n "^#\|^##" COMPLETION_GATE.md | head -30 && wc -c TESTING_PROTOCOLS.md REFERENCE.md WORKFLOWS_EXTENDED.md COMPLETION_GATE.md
+1:# TESTING_PROTOCOLS.md — Canonical Loop / Debug / Test / TDD / Review / Stall-Escape Protocols
+11:## Contents
+19:## A4.1 Capture-Driven Verification Loop (UI/runtime-visible changes)
+104:## A4.1.1 Visual Verification Protocol — model-native verifier ★
+269:## Task: <name> | <ISO date>
+331:## A4.1.2 Design-Copy Fidelity — measure-then-judge ★
+365:## A4.6 Systematic Debugging — Four Phases ★
+424:## A4.7 Backend-Only Task: API Doc-Driven Test Loop ★ NON-NEGOTIABLE
+469:### A4.7b Workflow Scenario Tests (Task-Level Backend Verification) ★
+525:## A4.8 TDD for Logic-Bearing Code ★ NON-NEGOTIABLE
+585:## A4.9 Independent Code Review (Major Changes)
+662:## A4.10 Stall Escape: Parameterize · Differential-Test · Dual-Path
+669:### DROWNING DETECTION — recognize it early
+688:### PARAMETRIZE — make the unknown finite (before the next direction is chosen)
+703:### TRUST-AND-VERIFY — differential testing with an independent reference
+723:### DUAL-PATH RECONCILE — two cheap routes, compare, then commit
+739:### SHIFT — the licensed exit moves
+755:## A4.11 PAUSED Protocol & Operating Modes (COV-12 companion)
+771:## D-3 | <ISO time> | iter 2
+---REF---
+442:### C2. Modifying Existing Project ★
+---EXT---
+5:> resumed · task routed to C4/C5/C6/C7/C8). Holds the full text behind the
+18:- **C7 Non-Web Runtime** — CLI/library/batch verification loop
+25:## §M Operating Modes (AUTO / GUIDED)
+302:## C7. Non-Web Runtime (CLI / Library / Batch / Pipeline)
+---CG---
+1:# COMPLETION_GATE.md — Completion Output / Artifact Gates / Pre-Output Checklist
+11:## Contents
+27:## A4.4 Completion Output ★ NON-NEGOTIABLE (canonical text of COV-8 final lines)
+147:## A4.4.1 G-DED Executable Artifact Assertions ★ NON-NEGOTIABLE
+239:## A4.4.2 Physical Gate (plugin enforcement — do not fight it) ★
+288:## A4.4.3 Artifact Chain — the chain is the audit trail
+316:## AUDIT — vibeweaver-audit plugin (Tier-0/1/2) ★ MANDATORY
+495:## PRE-OUTPUT MANDATORY CHECKLIST — Verify Before Outputting
+   45000 TESTING_PROTOCOLS.md
+   32440 REFERENCE.md
+   23866 WORKFLOWS_EXTENDED.md
+   44996 COMPLETION_GATE.md
+  146302 total
+> build · qwen3.8-flash-next
+[0m→ [0mRead .run_config/opencode/skills/vibeweaver/TESTING_PROTOCOLS.md [90m[offset=365, limit=60][0m
+[0m→ [0mRead .run_config/opencode/skills/vibeweaver/TESTING_PROTOCOLS.md [90m[offset=525, limit=137][0m
+[0m→ [0mRead .run_config/opencode/skills/vibeweaver/TESTING_PROTOCOLS.md [90m[offset=19, limit=86][0m
+[0m→ [0mRead .run_config/opencode/skills/vibeweaver/WORKFLOWS_EXTENDED.md [90m[offset=302, limit=120][0m
+[0m→ [0mRead .run_config/opencode/skills/vibeweaver/REFERENCE.md [90m[offset=442, limit=120][0m
+> build · qwen3.8-flash-next
+Now let me read §M (operating modes) and the rest of the Profile Reference, plus inspect the canonical assert_artifacts.py to know which groups apply to a `library` profile.
+[0m→ [0mRead .run_config/opencode/skills/vibeweaver/WORKFLOWS_EXTENDED.md [90m[limit=40, offset=422][0m
+[0m→ [0mRead .run_config/opencode/skills/vibeweaver/WORKFLOWS_EXTENDED.md [90m[limit=75, offset=25][0m
+> build · qwen3.8-flash-next
+Now let me inspect the canonical `assert_artifacts.py` to understand exactly what will be machine-checked.
+[0m$ [0mwc -l .run_config/opencode/skills/vibeweaver/scripts/assert_artifacts.py && grep -n "def check_\|GROUP\|group\b\|profile" .run_config/opencode/skills/vibeweaver/scripts/assert_artifacts.py | head -60
+1525 .run_config/opencode/skills/vibeweaver/scripts/assert_artifacts.py
+4:Group 12 enforces the A4.1 diagnosis clause; group 13 is a
+9:pairing), 15 test-change guard, 16 risk-tier review. Project profiles
+10:(tests/project_profile.json or --profile) declaratively skip groups that
+12:a profile never weakens an applicable group. `--class DOC|CONFIG|CODE`
+32:CUR_GROUP = "misc"
+53:def group(code: str):
+54:    global CUR_GROUP
+55:    CUR_GROUP = code
+59:    WARN_LINES.append({"code": code or CUR_GROUP, "detail": msg})
+230:    count so group 21 can fail fast instead of walking a 45k-file tree."""
+245:    """Bounded source/config walk for non-git projects (group 14 fallback)."""
+269:    `.gitignore` is prevention, not a blindfold — group 14 must still scan
+304:            nline = int(h.group(1))
+344:    per path must be ≤ approvals for that path — same binding shape as group
+357:            found = bool(m) and (bool(m.group("q")) or
+358:                                 bool(not any(c in m.group("v") for c in ".()")))
+685:        FAILS.append({"code": code or CUR_GROUP, "severity": severity, "detail": msg})
+850:                size_kib += int(m.group(1))
+890:    ap.add_argument("--profile", default="", help="project profile: service|backend-api|web-static|cli|library — skips structurally-N/A groups (overrides tests/project_profile.json)")
+894:                    help="completion-time run (A4.4.1): additionally enforces group 19 — tests/working_note.md must be distilled+deleted (§A7.15). Mid-task / physical-gate runs omit this flag.")
+905:    # --- project profile: declarative N/A for groups that are structurally
+907:    # A profile SKIPS a group only; it never weakens an applicable group.
+908:    # Explicit keys in tests/project_profile.json override the preset.
+909:    prof_name = args.profile
+911:    pf = root / "tests" / "project_profile.json"
+918:                    prof_name = str(prof_cfg.get("profile", "") or "")
+920:                check(False, "tests/project_profile.json must contain a JSON "
+921:                             "object with a 'profile' key (A4.4.1 profile)")
+923:            check(False, f"tests/project_profile.json unparseable ({e}) — "
+924:                         f"profile overrides ignored (A4.4.1 profile)")
+927:        info(f"profile: {prof_name} — WARN unknown profile name, preset "
+931:            check(False, f"tests/project_profile.json: '{k}' must be boolean, "
+933:                         f"(A4.4.1 profile)")
+948:        skips.append("service lifecycle N/A (group 5 skipped)")
+955:        info("profile: " + (prof_name or "custom")
+965:    # A class never weakens an applicable group — it only N/A's groups whose
+973:    # selection group 20 uses.
+1015:            m_all.append((_m.group(1).upper(), (_m.group(2) or "").strip()))
+1023:            group("18")
+1033:        group("18")
+1053:            group("18")
+1157:    group("17a")
+1165:    group("17b")
+1186:              + ("; group 4 N/A (no lesson / docs-only wave)" if class_skip_memory else "")
+1187:              + ("; group 5 N/A (no service lifecycle in a DOC wave)" if class_skip_service else ""))
+1190:    group("1")
+1196:    group("2")
+1202:    group("3")
+1212:    group("4")
+1214:    #    printed above as `class: … group 4 N/A` gate evidence.
+1228:    group("4b")
+1232:    #     independent of group 4's class skip: a stale trigger is dishonest
+1241:            rest = m.group(1).strip()
+1250:                    out.append(li.group(1))
+1265:            for glob_pat in _triggers_of(fm.group(1)):
+1274:    group("5")
+1277:    #    Profiles (cli/library/web-static) skip this group — structurally N/A
+1296:    group("5b")
+1313:    group("6")
+1326:    group("7")
+> build · qwen3.8-flash-next
+Now let me examine the assertion script's group checks in detail so I produce exactly the required artifacts.
+[0m→ [0mRead .run_config/opencode/skills/vibeweaver/scripts/assert_artifacts.py [90m[limit=340, offset=1186][0m
+> build · qwen3.8-flash-next
+[0m$ [0msed -n '330,470p' .run_config/opencode/skills/vibeweaver/scripts/assert_artifacts.py
+return False
+    if TEST_DIR.search(path):
+        return True
+    n = p.name
+    return (n.startswith("test_") or "_test." in n
+            or ".test." in n or ".spec." in n)
+
+
+def secret_scan(root, vl=""):  # vl = CURRENT task block (approval scoping)
+    """Group 14 — secret scan. Returns (fails, warns). Only ADDED diff lines
+    and untracked files; placeholder-marked lines exempt; .md warn-only;
+    any assert_artifacts.py never scanned. A `vw-approved` inline marker
+    exempts a credential line ONLY when verification_log.md carries the
+    path-scoped pairing `- secret-approved: <path> — <reason>` (marker count
+    per path must be ≤ approvals for that path — same binding shape as group
+    15's `- test-change: <path>`). A bare mention of the marker on a line
+    that matches no credential pattern is a no-op (prose mentions never
+    trip the gate). Pairing failures FAIL regardless of file type (the
+    .md warn-only rule applies only to plain unmarked secrets)."""
+    fails, warns, marker_paths = [], [], {}
+
+    def hit(path, lineno, text):
+        if "assert_artifacts.py" in path or PLACEHOLDER.search(text):
+            return
+        found = any(rx.search(text) for rx in SECRET_RES)
+        if not found:
+            m = GENERIC_KV.search(text)
+            found = bool(m) and (bool(m.group("q")) or
+                                 bool(not any(c in m.group("v") for c in ".()")))
+        if not found:
+            return
+        if re.search(r"vw-approved", text, re.I):
+            marker_paths[path] = marker_paths.get(path, 0) + 1
+            return
+        (warns if path.endswith(".md") else fails).append(
+            f"secret scan: {path}:{lineno}: credential-looking string "
+            # review A4/re-review R3: NEVER echo any matched content (this
+            # detail is routed into gate block messages / session logs) —
+            # cite shape only (length), zero secret material
+            f"on an added line — {len(text.strip())} chars matched (redacted) (A4.4 content gate)")
+
+    for path, (added, _r) in parse_diff(wave_diff_text(root)).items():
+        for lineno, l in added:
+            hit(path, lineno, l)
+    approved_files = set(re.findall(r"^- secret-approved:\s*(\S+)\s+—", vl, re.M))
+    ignored = [p for p in ignored_secret_files(root) if p not in approved_files]
+    rc_git, _ = _git(root, "rev-parse", "--git-dir")
+    fallback = non_git_text_files(root) if rc_git != 0 else []
+    scan_paths = list(dict.fromkeys(untracked_files(root) + ignored + fallback))
+    for rel in scan_paths:
+        p = root / rel
+        try:
+            if not p.is_file() or p.stat().st_size > 1_000_000:
+                continue
+            t = p.read_text(encoding="utf-8")
+        except (UnicodeDecodeError, OSError):
+            continue
+        for i, l in enumerate(t.splitlines(), 1):
+            hit(rel, i, l)
+    for mpath, cnt in sorted(marker_paths.items()):
+        approvals = len(re.findall(
+            r"^- secret-approved:\s*" + re.escape(mpath) + r"(?![\w.\-])", vl, re.M))
+        if approvals < cnt:
+            fails.append(
+                f"secret scan: {mpath}: {cnt} `vw-approved` marker line(s) but "
+                f"{approvals} matching `- secret-approved: {mpath}` line(s) in "
+                f"verification_log.md — every approved secret needs its own "
+                f"path-scoped approval (A4.4 content gate)")
+    return fails, warns
+
+
+SKIP_MARKER = re.compile(r"@pytest\.mark\.(?:skip|xfail)|@unittest\.skip|\b(?:it|test|describe|this)\.skip|\bxfail\s*\(|\bxtest\b|\bskipTest\s*\(")
+TEST_BASENAMES = {"conftest.py", "pytest.ini", "tox.ini", "setup.cfg",
+                  "jest.config.js", "jest.config.ts", "vitest.config.ts",
+                  "vitest.config.js"}
+
+
+def test_change_guard(root, vl):  # vl = CURRENT task block (license scoping, review R-I2)
+    """Group 15 — test-change guard: REMOVED assertion lines in test code
+    files require a `- test-change: <path> — <reason>` log line."""
+    fails = []
+    _diff = parse_diff(wave_diff_text(root))
+    _added_by = {p: a for p, (a, _r) in _diff.items()}
+    for path, (_a, removed) in _diff.items():
+        if not _is_test_code(path) and os.path.basename(path) not in TEST_BASENAMES:
+            continue
+        n = sum(1 for l in removed if ASSERT_LINE.match(l))
+        if n and not re.search(r"^- test-change:.*" + re.escape(path), vl, re.M):
+            fails.append(
+                f"test-change guard: {path}: {n} assertion line(s) removed "
+                f"without a `- test-change:` justification in "
+                f"verification_log.md (A4.8 test integrity)")
+    # C3b (P1, BL-13): skip/xfail markers and test-runner config changes are
+    # test weakenings too — each needs its `- test-change:` reason.
+    for path, added in _added_by.items():
+        if not _is_test_code(path) and os.path.basename(path) not in TEST_BASENAMES:
+            continue
+        if os.path.basename(path) in TEST_BASENAMES and not re.search(
+                r"^- test-change:.*" + re.escape(path), vl, re.M):
+            fails.append(f"{path}: test-runner config (conftest/pytest.ini/tox.ini/…) changed "
+                         f"with no `- test-change: {path} — <reason>` line (C3b)")
+            continue
+        if any(SKIP_MARKER.search(l) for _n, l in added) and not re.search(
+                r"^- test-change:.*" + re.escape(path), vl, re.M):
+            fails.append(f"{path}: adds skip/xfail-style markers with no `- test-change: {path} — <reason>` "
+                         f"line (C3b — a skipped test is a weakened test)")
+    # C3b hash baseline: a test file that differs from the SEALED baseline
+    # (tests/test_baseline.json, written only by scripts/evidence_seal.py)
+    # needs a reason — this also catches weakenings committed BEFORE the wave
+    # anchor (invisible to the diff window). Missing baseline + test-code
+    # files in the wave: treated as a test change (BL-13 — no silent rebuild).
+    try:
+        _bl = json.loads(read(root / "tests" / "test_baseline.json") or "{}")
+    except Exception:
+        _bl = {}
+    _bl_exists = (root / "tests" / "test_baseline.json").exists()
+    _touched = {p for p in list(_diff.keys()) + untracked_files(root)
+                if _is_test_code(p) or os.path.basename(p) in TEST_BASENAMES}
+    if _bl_exists:
+        for path in sorted(_touched):
+            cur = hashlib.sha256((root / path).read_bytes()).hexdigest() if (root / path).is_file() else None
+            if cur != _bl.get(path) and not re.search(r"^- test-change:.*" + re.escape(path), vl, re.M):
+                fails.append(f"{path}: differs from the sealed test baseline and no `- test-change: {path} — <reason>` "
+                             f"line licenses it (C3b hash baseline)")
+
+    return fails
+
+
+
+def code_fingerprint(root):
+    """digest of wave code content — SHARED CONTRACT with
+    scripts/evidence_seal.py: identical ext set AND identical file-set
+    derivation (backup..HEAD + uncommitted + untracked; review R-I2)."""
+    rc, sha = _git(root, "log", "--format=%H", "-1", "--fixed-strings",
+                   "--grep=backup: before changes")
+    paths = set()
+    if rc == 0 and sha.strip():
+        _, out = _git(root, "diff", "--name-only", f"{sha.strip()}..HEAD")
+        paths.update(l.strip() for l in out.splitlines() if l.strip())
+    _, out = _git(root, "diff", "--name-only", "HEAD")
+    paths.update(l.strip() for l in out.splitlines() if l.strip())
+> build · qwen3.8-flash-next
+[0m$ [0msed -n '470,690p' .run_config/opencode/skills/vibeweaver/scripts/assert_artifacts.py
+paths.update(l.strip() for l in out.splitlines() if l.strip())
+    paths.update(untracked_files(root))
+    parts = []
+    for rel in sorted(_unquote_git(r) for r in paths):
+        ext = os.path.splitext(rel)[1].lower()
+        if ext not in FINGERPRINT_EXT or rel.startswith("tests/") or "assert_artifacts.py" in rel or "evidence_seal.py" in rel:
+            continue
+        fp = root / rel
+        parts.append(f"{rel}:{hashlib.sha256(fp.read_bytes()).hexdigest() if fp.is_file() else 'gone'}")
+    return hashlib.sha256("\n".join(parts).encode()).hexdigest()
+
+
+def risk_tier(root):
+    """Group 16 — risk-tier: diffs/untracked files touching risk-tier code
+    paths require tests/review_package.md on disk."""
+    paths = set(parse_diff(wave_diff_text(root))) | set(untracked_files(root))
+    hits = sorted(p for p in paths
+                  if pathlib.PurePosixPath(p).suffix in CODE_EXT
+                  and RISK_PATH.search(p))
+    rp = root / "tests" / "review_package.md"
+    if hits and not (rp.exists() and rp.stat().st_size > 0):
+        return [f"risk-tier: change-wave touches risk-tier path(s) "
+                f"({', '.join(hits[:5])}) but tests/review_package.md "
+                f"missing/empty — A4.9 review non-skippable (A4.9)"]
+    return []
+
+
+
+# --- C1/C2 (P1, 2026-10-15): derived task class + evidence media validation
+# fingerprint inputs — SHARED CONTRACT with evidence_seal.py (38 kinds)
+FINGERPRINT_EXT = {".py", ".js", ".ts", ".tsx", ".jsx", ".mjs", ".go", ".rs",
+                   ".java", ".sql", ".c", ".cc", ".cpp", ".h", ".hpp", ".kt",
+                   ".swift", ".php", ".rb", ".cs", ".sh", ".bash", ".bat",
+                   ".ps1", ".toml", ".yaml", ".yml", ".json", ".ini", ".cfg",
+                   ".conf", ".tf", ".tfvars", ".xml", ".css", ".scss", ".sass",
+                   ".less"}
+CODE_KIND_EXT = {".py", ".js", ".ts", ".tsx", ".jsx", ".mjs", ".go", ".rs",
+                 ".java", ".sql", ".c", ".cc", ".cpp", ".h", ".hpp", ".kt",
+                 ".swift", ".php", ".rb", ".cs"}
+CONFIG_KIND_EXT = {".sh", ".bash", ".bat", ".ps1", ".toml", ".yaml", ".yml",
+                   ".json", ".ini", ".cfg", ".conf", ".tf", ".tfvars", ".xml",
+                   ".css", ".scss", ".sass", ".less"}
+DOC_KIND_EXT = {".md", ".txt", ".rst", ".adoc", ".tex", ".docx", ".doc",
+                ".xlsx", ".xls", ".pptx", ".ppt", ".pdf", ".odt", ".ods",
+                ".odp", ".rtf", ".epub"}
+
+
+def derive_class(paths):
+    """C1 (§V11.2 ladder, first match by FILE KIND — never self-recollection):
+    CODE (logic-bearing source, incl. behavior tests) > CONFIG (config/scripts/
+    markup/CI) > DOC (prose · docs/ · memory/ · office assets). Returns
+    (class, summary) or ("", "") when the wave names no classifiable file.
+    Markup lives under CONFIG only when it is NOT under docs/ (design-doc
+    HTML is a DOC asset — §V11.9)."""
+    buckets = {"CODE": [], "CONFIG": [], "DOC": []}
+    for pth in paths:
+        p = pth.replace("\\", "/")
+        ext = os.path.splitext(p)[1].lower()
+        base = os.path.basename(p).lower()
+        if p in ("tests/assert_artifacts.py", "tests/evidence_seal.py"):
+            continue  # tooling copies (fixtures ship them) — not task code
+        if ext in CODE_KIND_EXT:
+            buckets["CODE"].append(pth)
+        elif ext in DOC_KIND_EXT or "/docs/" in "/" + p or p.startswith("docs/") or "/memory/" in "/" + p or p.startswith("memory/"):
+            buckets["DOC"].append(pth)
+        elif ext in CONFIG_KIND_EXT or base in ("dockerfile", "makefile", "jenkinsfile") or p.startswith(".github/"):
+            buckets["CONFIG"].append(pth)
+    for kind in ("CODE", "CONFIG", "DOC"):
+        if buckets[kind]:
+            # counts + kinds only — never file names (S11b: downstream
+            # negative checks scan the output; names also leak paths)
+            exts = sorted({os.path.splitext(x)[1].lower() or os.path.basename(x).lower() for x in buckets[kind]})
+            return kind, f"{len(buckets[kind])} file(s) kinds {'/'.join(exts[:5])}"
+    return "", ""
+
+
+PNG_MAGIC = b"\x89PNG\r\n\x1a\n"
+
+
+def media_probe(path: pathlib.Path):
+    """C2 (2026-10-15): (ok, detail) — magic-bytes per media kind. A 1-byte
+    'screenshot' named *.png is not evidence (the old st_size>0 check let it
+    through). PNG additionally reports IHDR dimensions."""
+    try:
+        with path.open("rb") as fh:
+            head = fh.read(4096)
+    except OSError as exc:
+        return False, f"unreadable ({exc})"
+    ext = path.suffix.lower()
+    if ext == ".png":
+        if not head.startswith(PNG_MAGIC):
+            return False, "not a PNG (bad magic bytes)"
+        if len(head) < 24 or head[12:16] != b"IHDR":
+            return False, "PNG without IHDR chunk"
+        w, h = __import__("struct").unpack(">II", head[16:24])
+        return True, f"PNG {w}x{h}"
+    if ext == ".webm":
+        ok = head.startswith(b"\x1a\x45\xdf\xa3")
+        return ok, "WebM/EBML" if ok else "not WebM (bad magic bytes)"
+    if ext == ".wav":
+        ok = len(head) >= 12 and head[:4] == b"RIFF" and head[8:12] == b"WAVE"
+        return ok, "WAV/RIFF" if ok else "not WAV (bad magic bytes)"
+    if ext in (".mp4", ".m4v", ".mov"):
+        ok = len(head) >= 12 and head[4:8] == b"ftyp"
+        return ok, "MP4/ftyp" if ok else "not MP4 (bad ftyp)"
+    if ext == ".mp3":
+        ok = head.startswith(b"ID3") or (len(head) >= 2 and head[0] == 0xFF and (head[1] & 0xE0) == 0xE0)
+        return ok, "MP3" if ok else "not MP3 (bad magic)"
+    return True, "untyped evidence (existence only)"
+
+
+def png_dims(path: pathlib.Path):
+    try:
+        with path.open("rb") as fh:
+            head = fh.read(24)
+        if not head.startswith(PNG_MAGIC) or len(head) < 24 or head[12:16] != b"IHDR":
+            return None
+        return __import__("struct").unpack(">II", head[16:24])
+    except OSError:
+        return None
+
+
+_BASH_EXE = None
+_BASH_PROBED = False
+
+
+def _bash_exe():
+    """Resolve a WORKING bash, once per process (2026-10-17, windows CI):
+    `subprocess.run(["bash"], ...)` resolves `bash` to the System32 WSL stub
+    before Git Bash — the stub exits non-zero with EMPTY stderr when no WSL
+    distro is registered, which looked like "bash -n failed" on every .sh.
+    Probe candidates with `bash -c 'exit 0'` and fall back to the standard
+    Git for Windows paths; VIBEWEAVER_BASH overrides. None = no parser
+    (fail-closed at the call site)."""
+    global _BASH_EXE, _BASH_PROBED
+    if _BASH_PROBED:
+        return _BASH_EXE
+    _BASH_PROBED = True
+    cands = []
+    if os.environ.get("VIBEWEAVER_BASH"):
+        cands.append(os.environ["VIBEWEAVER_BASH"])
+    w = shutil.which("bash")
+    if w:
+        cands.append(w)
+    if os.name == "nt":
+        cands += [
+            r"C:\Program Files\Git\bin\bash.exe",
+            r"C:\Program Files\Git\usr\bin\bash.exe",
+            r"C:\Program Files (x86)\Git\bin\bash.exe",
+        ]
+    for c in cands:
+        if not c or not os.path.isfile(c):
+            continue
+        try:
+            if subprocess.run([c, "-c", "exit 0"], capture_output=True, timeout=10).returncode == 0:
+                _BASH_EXE = c
+                return c
+        except (OSError, subprocess.TimeoutExpired):
+            continue
+    return None
+
+
+def script_syntax_check(path: pathlib.Path):
+    """C2: a delivered script must be runnable syntax — non-empty, shebang for
+    shell, then the parser: `bash -n` (.sh), `node --check` (.js/.mjs),
+    py_compile (.py). Returns (ok, detail).
+    Portability (2026-10-17): the shell parser reads the content from STDIN
+    with BOM/CRLF normalized — the verdict is about the script's SYNTAX, not
+    git's checkout line-ending policy, and a Windows `bash` opening a
+    backslash path is not portable across runners (windows-latest failed
+    every .sh with an empty-stderr `bash -n` while the same bytes parsed
+    clean elsewhere)."""
+    try:
+        raw = path.read_bytes()
+    except OSError as exc:
+        return False, f"unreadable ({exc})"
+    if not raw:
+        return False, "empty script (0 bytes)"
+    text = raw.decode("utf-8", errors="replace").lstrip("\ufeff").replace("\r\n", "\n").replace("\r", "\n")
+    first = text.splitlines()[0] if text else ""
+    ext = path.suffix.lower()
+    if ext in (".sh", ".bash") and not first.startswith("#!"):
+        return False, "missing shebang"
+    try:
+        if ext in (".sh", ".bash"):
+            # CRLF is its own verdict (ShellCheck SC1017 = error): a CRLF
+            # script is not runnable at the execution host — the parser below
+            # sees normalized text so "syntax" and "line endings" stay
+            # independent judgments. Raw bytes carry the truth (text is
+            # normalized below's parser input).
+            if b"\r" in raw:
+                return False, ("CRLF/CR line endings (SC1017) — run `tr -d '\\r' <in >out` or dos2unix; "
+                               "prevent with .gitattributes `*.sh text eol=lf`")
+            exe = _bash_exe()
+            if not exe:
+                return False, "checker unavailable (no working bash on PATH)"
+            r = subprocess.run([exe, "-n"], input=text, capture_output=True, encoding="utf-8", errors="replace", timeout=10)
+            detail = r.stderr.strip() or f"bash -n failed (rc={r.returncode} via {os.path.basename(str(exe))})"
+            return r.returncode == 0, ("syntax ok" if r.returncode == 0 else detail[:120])
+        if ext in (".js", ".mjs"):
+            r = subprocess.run(["node", "--check", str(path)], capture_output=True, encoding="utf-8", errors="replace", timeout=10)
+            return r.returncode == 0, ("syntax ok" if r.returncode == 0 else (r.stderr.strip() or "node --check failed")[:120])
+        if ext == ".py":
+            r = subprocess.run([sys.executable, "-m", "py_compile", str(path)], capture_output=True, encoding="utf-8", errors="replace", timeout=10)
+            return r.returncode == 0, ("syntax ok" if r.returncode == 0 else (r.stderr.strip() or "py_compile failed")[:120])
+    except (OSError, subprocess.TimeoutExpired) as exc:
+        return False, f"checker unavailable ({exc})"
+    return True, "no parser for ext (existence only)"
+
+def check(ok: bool, msg: str, code: str = "", severity: str = "block"):
+    """D4 structured result: every failure carries code/severity/detail so the
+    gate keys on exit code + severity (never prose keywords)."""
+    global PASSES
+    PASSES += 1
+    if not ok:
+        FAILS.append({"code": code or CUR_GROUP, "severity": severity, "detail": msg})
+
+
+def read(p: pathlib.Path) -> str:
+    try:
+        return p.read_text(encoding="utf-8")
+> build · qwen3.8-flash-next
+[0m$ [0mgrep -n "def claim_without_coverage\|def repo_hygiene_check\|def wave_diff_text\|def parse_diff\|def untracked_files\|def ignored_secret_files\|CLAIM\|def _git\b" .run_config/opencode/skills/vibeweaver/scripts/assert_artifacts.py
+65:# CLAIM  — verbs that assert a verification result happened.
+69:CLAIM = re.compile(
+126:def _git(root, *args):
+185:def wave_diff_text(root):
+226:def untracked_files(root):
+267:def ignored_secret_files(root):
+295:def parse_diff(text):
+695:def claim_without_coverage(vl: str):
+710:        if CLAIM.search(stripped) and not COVER.search(stripped):
+760:def repo_hygiene_check(root: pathlib.Path, existing: bool, final: bool):
+1038:    # (§V11.2 ladder). The log/flag class is a CLAIM cross-checked against the
+> build · qwen3.8-flash-next
+[0m$ [0msed -n '60,125p;185,230p;695,760p;760,890p' .run_config/opencode/skills/vibeweaver/scripts/assert_artifacts.py
+PASSES = 0
+GIT_TIMEOUT = False
+UNTRACKED_ERROR = 0
+
+# Group 13 word sets, chosen for what vibeweaver logs actually overclaim with.
+# CLAIM  — verbs that assert a verification result happened.
+# COVER  — scope/evidence indicators: quantifiers, counts, artifact refs.
+# A bare object name is not scope: "the endpoint is verified" names WHAT,
+# not HOW MUCH was checked, so object nouns (endpoint/file/…) are excluded.
+CLAIM = re.compile(
+    r"\b(?:verified|confirmed|validated|proven|tested)\b|"
+    r"\ball\s+(?:checks?|tests?)\s+pass(?:es|ed)?\b|\bchecks?\s+pass\b|"
+    r"已验证|验证通过|已确认|确认无误|已测试|测试通过|已证明",
+    re.I,
+)
+COVER = re.compile(
+    r"\b(?:all|each|every|both)\b|"                     # quantifiers
+    r"\b\d+\s*/\s*\d+\b|"                               # 3/3 fractions
+    r"\bcriterion\s*#?\d+\b|\bcriteria\b|"              # criterion scope
+    r"\bn\s*[<≤=]\s*\d+\b|"                             # bounded sweeps
+    r"tests/[\w./-]+|\S+\.(?:png|mp4|webm|wav)\b|\S+\.trace\.log\b|"  # artifact refs
+    r"\bcoverage\b|\bcovered\b|\bsweep\b|\bswept\b|"
+    r"全部|所有|每个|每条|逐一|逐条|覆盖|边界|用例|场景|"
+    r"包括|包含|至少|至多|最多|最少|随机",
+    re.I,
+)
+STRUCT_LINE = re.compile(r"^(?:#{1,6}\s|>|\|{1,2}\s*-+|\s*$)")
+EXEMPT_LINE = re.compile(r"(?:^- iter \d+ (?:PASS|FAIL):|^- Baseline verified GREEN|^- COV-\d+ skipped)")
+FENCE = re.compile(r"^\s{0,3}(?:```|~~~)")
+
+# --- groups 14-16: change-wave content gates (canonical spec:
+# COMPLETION_GATE.md §A4.4.1 rows 14-16) -------------------------------
+CODE_EXT = {".py", ".js", ".ts", ".tsx", ".jsx", ".mjs", ".go", ".rs",
+            ".java", ".sql", ".sh"}
+SECRET_RES = [
+    re.compile(r"AKIA[0-9A-Z]{16}"),                       # AWS access key id
+    re.compile(r"-----BEGIN [A-Z ]*PRIVATE KEY-----"),
+    re.compile(r"AIza[0-9A-Za-z_-]{35}"),                  # Google API key
+    re.compile(r"eyJ[A-Za-z0-9_-]{10,}\.eyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}"),
+    re.compile(r"gh[pousr]_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}|"
+               r"xox[baprs]-[A-Za-z0-9-]{16,}|"
+               # C3c rule-table parity with scripts/scan_secrets.py: the
+               # lookbehind keeps `disk-usage-…`/`task-…` from matching
+               # `sk-usage-…`; hyphenated key segments stay covered.
+               r"(?<![A-Za-z0-9])sk-(?:proj-|svcacct-|admin-|ant-api\d{2}-|ant-admin\d{2}-|ant-oat\d{2}-|ant-)?[A-Za-z0-9_\-]{16,}"),
+]
+# generic k = v: quoted literal values are candidates; UNQUOTED values
+# containing `.`/`(`/`)` are references or calls (os.environ.get(…),
+# process.env.X, config.password, self.x) — the SAFE handling pattern,
+# never flagged. Values outside the base charset (spaces, !#%…) may
+# escape — documented tradeoff, biased against false-blocking.
+GENERIC_KV = re.compile(
+    r"(?i)(?<![A-Za-z0-9])(?:[A-Za-z0-9]{1,32}[_-]){0,4}"
+    r"(?:api[_-]?key|apikey|secret|password|passwd|pwd|token|"
+    r"private[_-]?key|access[_-]?key)(?:[_-][A-Za-z0-9]{1,32}){0,4}"
+    r"[\"']?\s*[:=]\s*(?P<q>[\"']?)(?P<v>[A-Za-z0-9_/+.\-]{12,})")
+PLACEHOLDER = re.compile(r"(?i)example|sample|dummy|placeholder|changeme|"
+                         r"redacted|fake|<[^>]+>")
+ASSERT_LINE = re.compile(r"^\s*(?:assert\b|self\.assert|expect\s*\(|"
+                         r"pytest\.raises|require\s*\(|def test_|it\s*\(|"
+                         r"test\s*\(|func Test|@Test)")
+TEST_DIR = re.compile(r"(^|/)(?:tests?|__tests__|spec)/")
+RISK_PATH = re.compile(r"(?i)(^|/)(?:auth|security|payments?|billing|crypto|"
+                       r"migrations?|permissions?|acl)(?:/|\.|_|$)")
+
+
+def wave_diff_text(root):
+    """Change-wave diff: PER-COMMIT patches of newest `backup: before changes`
+    commit..HEAD (a net range diff would hide intra-wave add-then-remove),
+    else `git show HEAD`; plus uncommitted `git diff HEAD`. "" = no git repo.
+
+    Bounded by PATH COUNT before materializing patches (2026-10-18 incident:
+    45k pnpm paths / 1.3GB wave -> OOM). A too-large wave is a hard failure,
+    not a silently empty diff."""
+    global WAVE_TOO_LARGE
+    key = str(root)
+    if key in WAVE_CACHE:
+        return WAVE_CACHE[key]
+    rc, _ = _git(root, "rev-parse", "--git-dir")
+    if rc != 0:
+        WAVE_CACHE[key] = ""
+        return ""
+    rc, sha = _git(root, "log", "--format=%H", "-1", "--fixed-strings",
+                   "--grep=backup: before changes")
+    base = sha.strip() if rc == 0 and sha.strip() else ""
+    paths = _wave_paths(root, base)
+    if len(paths) > UNTRACKED_LIMIT:
+        WAVE_TOO_LARGE = f"{len(paths)} paths > {UNTRACKED_LIMIT}"
+        WAVE_CACHE[key] = ""
+        return ""
+    parts = []
+    if base:
+        _, d = _git(root, "log", "-p", "--format=", f"{base}..HEAD")
+        parts.append(d)
+    else:
+        _, d = _git(root, "show", "--format=", "HEAD")
+        parts.append(d)
+    _, d = _git(root, "diff", "HEAD")
+    parts.append(d)
+    text = "\n".join(parts)
+    if len(text.encode("utf-8", "replace")) > 16 * 1024 * 1024:
+        WAVE_TOO_LARGE = f"diff {len(text)} bytes > 16 MiB"
+        text = ""
+    WAVE_CACHE[key] = text
+    return text
+
+
+def untracked_files(root):
+    """Untracked, non-gitignored files (never visible in git diff).
+
+    Returns at most UNTRACKED_LIMIT paths; UNTRACKED_TOTAL preserves the real
+    count so group 21 can fail fast instead of walking a 45k-file tree."""
+def claim_without_coverage(vl: str):
+    """Return violating (line_number, line) pairs: a claim verb on a prose line
+    whose own line states no coverage scope. Fenced blocks, headings, tables
+    and structured entries are exempt — see EXEMPT_LINE."""
+    hits = []
+    in_fence = False
+    for i, line in enumerate(vl.splitlines(), 1):
+        if FENCE.match(line):
+            in_fence = not in_fence
+            continue
+        if in_fence:
+            continue
+        stripped = line.strip()
+        if not stripped or STRUCT_LINE.match(stripped) or EXEMPT_LINE.match(stripped):
+            continue
+        if CLAIM.search(stripped) and not COVER.search(stripped):
+            hits.append((i, stripped[:80]))
+    return hits
+
+
+def _manifest_dirs(root: pathlib.Path, names):
+    """Manifest directories up to depth 3 — monorepo `services/api/` too."""
+    dirs = []
+    skip = {".git", ".venv", "venv", "node_modules", ".pnpm-store", "dist",
+            "build", "target", "coverage", ".next", ".nuxt", "site-packages",
+            "__pycache__", "ms-playwright", "playwright-report", "test-results",
+            "tests", "fixtures", "examples", "vendor"}
+    try:
+        for dirpath, dirnames, _filenames in os.walk(root):
+            rel = pathlib.Path(dirpath).relative_to(root)
+            if len(rel.parts) > 3:
+                dirnames[:] = []
+                continue
+            dirnames[:] = [d for d in dirnames
+                           if d not in skip and not d.startswith(".")]
+            if any((pathlib.Path(dirpath) / n).exists() for n in names):
+                dirs.append(pathlib.Path(dirpath))
+    except OSError:
+        pass
+    return dirs
+
+
+def _ignored(root: pathlib.Path, rel: str) -> bool:
+    """True only when a COMMITTED .gitignore supplies the match.
+
+    `check-ignore -q` alone would accept a global excludes file or
+    `.git/info/exclude`, leaving collaborators/CI unprotected."""
+    rc, out = _git(root, "check-ignore", "-v", "--no-index", rel)
+    if rc != 0:
+        return False
+    src = out.split(":", 1)[0].strip()
+    if not src.endswith(".gitignore") or src.startswith("/") or "/.git/" in src:
+        return False
+    # The matching .gitignore must be COMMITTED (HEAD), so the protection
+    # travels with the repo; a staged-only, nested-untracked, or global
+    # excludes file named `.gitignore` does not count.
+    rc2, _ = _git(root, "cat-file", "-e", f"HEAD:{src}")
+    if rc2 != 0:
+        return False
+    # The matching PATTERN must be committed too: an uncommitted `.gitignore`
+    # edit is local-only protection (the incident can recur on a fresh clone).
+    rc3, _ = _git(root, "diff", "--quiet", "HEAD", "--", src)
+    return rc3 == 0
+
+
+def repo_hygiene_check(root: pathlib.Path, existing: bool, final: bool):
+def repo_hygiene_check(root: pathlib.Path, existing: bool, final: bool):
+    """Group 21 — repository hygiene / VCS budget (COV-9 preflight, A10.1).
+
+    The incident class: one `git add -A` committed a pnpm store + browser
+    cache + SQL dumps (~1.3GB); a later `git rm --cached` did not shrink the
+    history. This gate fails BEFORE that state becomes the baseline."""
+    rc, _ = _git(root, "rev-parse", "--git-dir")
+    if rc != 0:
+        if rc in (-2, -3):
+            check(False, "repo-hygiene: git call timed out/overflowed — cannot verify the repository (fail-closed; re-run)")
+        elif (root / ".git").exists():
+            check(False, "repo-hygiene: git command failed inside an existing .git — cannot verify (fail-closed)")
+        elif existing:
+            check(True, "repo-hygiene: na (no git repo)")
+        else:
+            check(False, "new-project git repo missing — run `git init` first (C1 step 1)")
+        return
+
+    check((root / ".gitignore").is_file(),
+          "repo-hygiene: .gitignore missing — write it BEFORE installing dependencies (A10.1/APPENDIX §A12)")
+    rc, _ = _git(root, "cat-file", "-e", "HEAD:.gitignore")
+    check(rc == 0,
+          "repo-hygiene: .gitignore is not committed in HEAD — commit it so collaborators/CI get the protection")
+
+    node_dirs = _manifest_dirs(root, NODE_MANIFESTS)
+    pnpm_dirs = _manifest_dirs(root, ("pnpm-lock.yaml", "pnpm-workspace.yaml"))
+    py_dirs = _manifest_dirs(root, PY_MANIFESTS)
+    if node_dirs:
+        missing = []
+        for d in node_dirs:
+            rel = (d / "node_modules/probe").relative_to(root).as_posix()
+            if not _ignored(root, rel):
+                missing.append(rel)
+        check(not missing,
+              "repo-hygiene: .gitignore does not cover node_modules/ at: "
+              + ", ".join(missing[:3]) + (" …" if len(missing) > 3 else "")
+              + " — `git add -A` would sweep dependencies into history")
+    if pnpm_dirs:
+        missing = []
+        for d in pnpm_dirs:
+            rel = (d / ".pnpm-store/probe").relative_to(root).as_posix()
+            if not _ignored(root, rel) and not _ignored(root, ".pnpm-store/probe"):
+                missing.append(rel)
+        check(not missing,
+              "repo-hygiene: .gitignore does not cover .pnpm-store/ at: "
+              + ", ".join(missing[:3]) + (" …" if len(missing) > 3 else "")
+              + " — the 886MB incident path")
+    if py_dirs:
+        missing = []
+        for d in py_dirs:
+            rel_venv = (d / ".venv/probe").relative_to(root).as_posix()
+            rel_venv2 = (d / "venv/probe").relative_to(root).as_posix()
+            if not (_ignored(root, rel_venv) or _ignored(root, rel_venv2)):
+                missing.append(rel_venv)
+        check(not missing,
+              "repo-hygiene: .gitignore does not cover .venv/ or venv/ at: "
+              + ", ".join(missing[:3]) + (" …" if len(missing) > 3 else "")
+              + " — Python deps are not source")
+
+    rc, out = _git(root, "ls-files")
+    if rc != 0:
+        check(False, "repo-hygiene: git ls-files failed — cannot verify tracked paths (fail-closed)")
+        tracked = []
+    else:
+        tracked = [l for l in out.splitlines() if l.strip()]
+    bad = [p for p in tracked if VENDOR_RE.search(p)]
+    check(not bad,
+          "repo-hygiene: tracked vendor/cache path(s): " + ", ".join(bad[:3])
+          + (" …" if len(bad) > 3 else "")
+          + " — `git rm -r --cached` them, then commit .gitignore (index-only cleanup does NOT shrink .git)")
+    built = [p for p in tracked if BUILD_RE.search(p)]
+    if built:
+        warn("repo-hygiene: tracked build output(s): " + ", ".join(built[:3])
+             + (" …" if len(built) > 3 else "") + " — verify these are not generated (A10.1)", "21")
+
+    check(UNTRACKED_ERROR == 0,
+          "repo-hygiene: git ls-files --others failed — cannot verify the untracked count (fail-closed)")
+    if UNTRACKED_TOTAL > 500:
+        warn(f"repo-hygiene: {UNTRACKED_TOTAL} untracked non-ignored files (> 500) — likely a missing ignore rule", "21")
+    check(UNTRACKED_TOTAL <= UNTRACKED_LIMIT,
+          f"repo-hygiene: {UNTRACKED_TOTAL} untracked non-ignored files > {UNTRACKED_LIMIT} — fix .gitignore or split the wave; refusing to scan the tree")
+
+    rc, out = _git(root, "count-objects", "-v")
+    size_kib = 0
+    if rc != 0:
+        check(False, "repo-hygiene: git count-objects failed — cannot verify .git size (fail-closed)")
+    else:
+        for line in out.splitlines():
+            m = re.match(r"^(?:size|size-pack):\s*(\d+)", line)
+            if m:
+                size_kib += int(m.group(1))
+    check(size_kib <= GIT_SIZE_FAIL_KIB,
+          f"repo-hygiene: .git is {size_kib / 1024:.0f} MiB > 1 GiB — history is contaminated; run the A10.1 filter-repo runbook (Class-E, backup first)")
+    if size_kib > GIT_SIZE_WARN_KIB:
+        warn(f"repo-hygiene: .git is {size_kib / 1024:.0f} MiB (> 200 MiB) — schedule the A10.1 history audit", "21")
+
+    if final:
+        rc, out = _git(root, "rev-list", "--objects", "--all")
+        reachable = set()
+        if rc == 0:
+            reachable = {line.split(" ", 1)[0] for line in out.splitlines() if line.strip()}
+        rc2, out2 = _git(root, "cat-file", "--batch-check=%(objectname) %(objecttype) %(objectsize)",
+                         "--batch-all-objects")
+        max_blob = 0
+        if rc != 0 or rc2 != 0:
+            check(False, "repo-hygiene: git rev-list/cat-file failed — cannot verify the largest reachable blob (fail-closed)")
+        else:
+            for line in out2.splitlines():
+                parts = line.split()
+                if len(parts) == 3 and parts[1] == "blob" and parts[0] in reachable:
+                    try:
+                        max_blob = max(max_blob, int(parts[2]))
+                    except ValueError:
+                        pass
+        check(max_blob <= BLOB_FAIL,
+              f"repo-hygiene: largest blob {max_blob / 1024 / 1024:.1f} MiB > 40 MiB — move it to LFS/releases and rewrite history (A10.1)")
+        if max_blob > BLOB_WARN:
+            warn(f"repo-hygiene: largest blob {max_blob / 1024 / 1024:.1f} MiB (> 10 MiB) — audit before the next wave", "21")
+
+    check(not GIT_TIMEOUT,
+          "repo-hygiene: a git call timed out — cannot fully verify the repository (fail-closed; re-run)")
+    if WAVE_TOO_LARGE:
+        check(False, f"repo-hygiene: change wave too large ({WAVE_TOO_LARGE}) — split the wave before verification")
+
+
+def main():
+    global PASSES
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--existing", action="store_true", help="Modify-Existing task: skip new-project §A5 design-doc + git checks")
+    ap.add_argument("--backend-only", action="store_true", help="no UI: skip PAGE_DESIGN.html and project_build.sh checks")
+    ap.add_argument("--profile", default="", help="project profile: service|backend-api|web-static|cli|library — skips structurally-N/A groups (overrides tests/project_profile.json)")
+> build · qwen3.8-flash-next
+[0m$ [0msed -n '890,1186p' .run_config/opencode/skills/vibeweaver/scripts/assert_artifacts.py
+ap.add_argument("--profile", default="", help="project profile: service|backend-api|web-static|cli|library — skips structurally-N/A groups (overrides tests/project_profile.json)")
+    ap.add_argument("--class", dest="task_class", default="", choices=["DOC", "CONFIG", "CODE"],
+                    help="COV-13 task class (§V11): DOC N/A's memory + service-lifecycle groups; CONFIG N/A's memory when the log carries `- memory: na (<why>)`. Default: auto-detect from the `- class: <X> — <basis>` first entry of the task block in tests/verification_log.md")
+    ap.add_argument("--final", action="store_true",
+                    help="completion-time run (A4.4.1): additionally enforces group 19 — tests/working_note.md must be distilled+deleted (§A7.15). Mid-task / physical-gate runs omit this flag.")
+    ap.add_argument("--json", action="store_true",
+                    help="D4 machine-readable result: print ONLY {ok, passes, fails:[{code,severity,detail}]} on stdout (diagnostics on stderr)")
+    args = ap.parse_args()
+
+    def info(msg=""):
+        # --json keeps stdout PURE JSON; diagnostics move to stderr
+        print(msg, file=sys.stderr if args.json else sys.stdout)
+
+    root = pathlib.Path(__file__).resolve().parent.parent
+
+    # --- project profile: declarative N/A for groups that are structurally
+    # impossible for this project kind (a library has no service to start).
+    # A profile SKIPS a group only; it never weakens an applicable group.
+    # Explicit keys in tests/project_profile.json override the preset.
+    prof_name = args.profile
+    prof_cfg = {}
+    pf = root / "tests" / "project_profile.json"
+    if pf.exists():
+        try:
+            loaded = json.loads(pf.read_text(encoding="utf-8"))
+            if isinstance(loaded, dict):
+                prof_cfg = loaded
+                if not prof_name:
+                    prof_name = str(prof_cfg.get("profile", "") or "")
+            else:
+                check(False, "tests/project_profile.json must contain a JSON "
+                             "object with a 'profile' key (A4.4.1 profile)")
+        except (OSError, ValueError) as e:
+            check(False, f"tests/project_profile.json unparseable ({e}) — "
+                         f"profile overrides ignored (A4.4.1 profile)")
+    KNOWN_PROFILES = ("service", "backend-api", "web-static", "cli", "library")
+    if prof_name and prof_name not in KNOWN_PROFILES:
+        info(f"profile: {prof_name} — WARN unknown profile name, preset "
+              f"skips not applied; only explicit keys below take effect")
+    for k in ("no_service", "no_ui", "no_new_project"):
+        if k in prof_cfg and not isinstance(prof_cfg[k], bool):
+            check(False, f"tests/project_profile.json: '{k}' must be boolean, "
+                         f"got {type(prof_cfg[k]).__name__} — override ignored "
+                         f"(A4.4.1 profile)")
+            prof_cfg[k] = None
+    no_service = prof_cfg.get("no_service")
+    no_ui = prof_cfg.get("no_ui")
+    no_new_project = prof_cfg.get("no_new_project")
+    if prof_name == "cli" or prof_name == "library" or prof_name == "web-static":
+        no_service = True if no_service is None else no_service
+    if prof_name in ("backend-api", "cli", "library"):
+        no_ui = True if no_ui is None else no_ui
+    if prof_name == "backend-api":
+        no_service = False if no_service is None else no_service
+    backend_only = args.backend_only or bool(no_ui)
+    existing = args.existing or bool(no_new_project)
+    skips = []
+    if no_service:
+        skips.append("service lifecycle N/A (group 5 skipped)")
+    if backend_only and not args.backend_only:
+        skips.append("UI N/A")
+    if existing and not args.existing:
+        skips.append("new-project gates N/A")
+    if prof_name or skips or any(prof_cfg.get(k) is not None
+                                 for k in ("no_service", "no_ui", "no_new_project")):
+        info("profile: " + (prof_name or "custom")
+              + (" — " + "; ".join(skips) if skips else " — full gates"))
+
+    tests = root / "tests"
+    vl = read(tests / "verification_log.md")
+    acc = read(tests / "acceptance.md")
+
+    # --- COV-13 task class (VERIFICATION_UPGRADES §V11): which groups are
+    # structurally N/A for this change wave. --class wins; otherwise the
+    # `- class: <X> — <basis>` first entry of the CURRENT task block in the log.
+    # A class never weakens an applicable group — it only N/A's groups whose
+    # risk is not in the class's path card.
+    cls = (args.task_class or "").upper()
+    cls_basis = "--class flag"
+    # Multi-block logs: the CURRENT task is the LAST `## ` block — an older
+    # block's `- class:` / `- memory: na` is history and licenses nothing here.
+    # A trailing non-task `## ` heading must not truncate the current task
+    # (review R-I4) — the task block is the last ITER-BEARING block, same
+    # selection group 20 uses.
+    def _last_iter_block(block_text: str) -> str:
+        _live = []
+        _fence = False
+        for _l in block_text.splitlines():
+            if FENCE.match(_l):
+                _fence = not _fence
+                continue
+            if not _fence:
+                _live.append(_l)
+        _cur = ""
+        for _b in re.split(r"(?m)^(?=## )", "\n".join(_live)):
+            if (re.search(r"(?m)^## Task\b", _b)
+                    or re.search(r"(?m)^- iter \d+ (?:PASS|FAIL)\b", _b)):
+                _cur = _b
+        return _cur or re.split(r"(?m)^(?=## )", block_text)[-1]
+
+    cur_block = _last_iter_block(vl) if vl else ""
+
+    # Fence/quote-aware line filter (dsh 2026-09-30): fenced examples and
+    # blockquoted echoes never license anything (class · render · exec rows).
+    def _live_lines(block: str):
+        in_fence = False
+        out = []
+        for _l in block.splitlines():
+            if FENCE.match(_l):
+                in_fence = not in_fence
+                continue
+            if in_fence or _l.lstrip().startswith(">"):
+                continue
+            out.append(_l)
+        return out
+
+    # Widened class-line grammar (dsh 2026-09-30): indent · list bullets ·
+    # spaced colon · all three dash variants · optional basis — an author must
+    # not hide the FIRST declaration behind a later flush-left line.
+    _class_re = re.compile(
+        r"^\s*(?:[-*]|\d+[.)])?\s*class\s*:\s*(DOC|CONFIG|CODE)\b\s*(?:[—–-]\s*(.+))?$", re.I)
+    m_all = []
+    for _l in _live_lines(cur_block):
+        _m = _class_re.match(_l)
+        if _m:
+            m_all.append((_m.group(1).upper(), (_m.group(2) or "").strip()))
+    _classes = [m[0] for m in m_all]
+    if m_all:
+        # One class per task (§V11.7): FIRST entry is the basis line; a later
+        # DIFFERENT `- class:` is a contradiction/append attempt — escalate by
+        # EDITING the line, never appending (§V11.4#3 只升不降).
+        _dups = [c for c in _classes[1:] if c != _classes[0]]
+        if _dups:
+            group("18")
+            check(False, f"tests/verification_log.md: class contradiction/append — "
+                         f"`- class: {_classes[0]}` then `- class: {_dups[-1]}` in one task block "
+                         f"(one class per task §V11.7; 升类=改写该行非追加，只升不降 §V11.4#3)")
+    if not cls and m_all:
+        cls = _classes[0]
+        cls_basis = "log: - class: " + m_all[0][0] + (" — " + m_all[0][1][:60] if m_all[0][1] else "")
+    if cls and m_all and args.task_class:
+        # flag-vs-log cross-check: a contradicting --class must not silently
+        # disable the class's own gates (§V11.7 one class per task).
+        group("18")
+        if m_all[0][0] != cls:
+            check(False, f"--class {cls} contradicts the log's `- class: {m_all[0][0]}` "
+                         f"in the current task block — one class per task (§V11.7)")
+    # 18b) C1 (P1, BL-15): class DERIVES from the wave diff's file kinds
+    # (§V11.2 ladder). The log/flag class is a CLAIM cross-checked against the
+    # derivation — SWE-bench-Pro-style: never trust the agent's self-report.
+    # Hard whenever the wave names classifiable files (a silent misreport must
+    # not dodge the class's own gates). Zero-declared: derivation fills in.
+    _c1_paths = sorted(set(parse_diff(wave_diff_text(root)).keys()) | set(untracked_files(root)))
+    _derived, _dsum = derive_class(_c1_paths)
+    _rank = {"DOC": 1, "CONFIG": 2, "CODE": 3}
+    if _derived:
+        if not cls:
+            cls = _derived
+            cls_basis = "derived from wave diff: " + _dsum
+        elif _rank.get(cls, 0) < _rank.get(_derived, 0):
+            # FAIL only the LENIENT direction (a code wave claiming DOC dodges
+            # the class's gates); an over-strict declaration merely runs more
+            # gates and is never a misreport in the harmful direction.
+            group("18")
+            check(False, f"task class mismatch (C1): the wave diff's file kinds derive {_derived} "
+                         f"({_dsum}) but this task claims the MORE LENIENT `class: {cls}` "
+                         f"({cls_basis}) — restate `- class:` honestly or move the offending "
+                         f"files out of the wave")
+    class_skip_memory = (cls == "DOC" and not re.search(
+        r"^- iter \d+ FAIL|^- stall:|cap-hit", cur_block, re.M)) or (
+        cls == "CONFIG" and bool(re.search(r"^-[ \t]*memory:[ \t]*na[ \t]*\(", cur_block, re.M | re.I)))
+    class_skip_service = cls == "DOC"
+    # §V11.9 DOC-asset render + exec gates — FILE-KIND triggered (every class:
+    # a mixed CODE wave shipping a docx owes the same render). Assets come from
+    # git --name-status + untracked (binary-safe; deletions are not deliveries).
+    _asset_re = re.compile(r"\.(docx|doc|xlsx|xls|pptx|ppt|pdf|odt|ods|odp|rtf|odg|epub|mht|docm|xlsm|pptm)$", re.I)
+    # Whole change wave, not just the working tree: assets COMMITTED mid-wave are
+    # still deliveries (newest `backup: before changes`..HEAD + uncommitted +
+    # untracked). --name-status is binary-safe; D = not a delivery.
+    _paths = set()
+    _rcb, _base = _git(root, "log", "--format=%H", "-1", "--fixed-strings", "--grep=backup: before changes")
+    # No `backup:` marker → the wave is the working tree only (pre-wave history
+    # must never count as deliveries).
+    _ranges = (["log", "--name-status", "--format=", f"{_base.strip()}..HEAD"] if _rcb == 0 and _base.strip()
+               else ["diff", "--name-status", "HEAD"])
+    for _args in (_ranges, ["diff", "--name-status", "HEAD"], ["diff", "--cached", "--name-status"],
+                  ["ls-files", "--others", "--exclude-standard"]):
+        _rc, _out = _git(root, *_args)
+        for _line in _out.splitlines():
+            if not _line.strip():
+                continue
+            if "\t" in _line:
+                # name-status row: the STATUS column carries deletions — only
+                # THERE does `D` mean "not a delivery" (dsh 2026-09-30 C-fix:
+                # a bare path starting with `D` is a delivery). Rename/copy
+                # rows (`R100\told\tnew`) deliver the LAST field.
+                _status, _, _rest = _line.partition("\t")
+                if _status.strip().startswith("D"):
+                    continue
+                if _rest:
+                    _paths.add(_unquote_git(_rest.split("\t")[-1]))
+            else:
+                # `git ls-files --others` prints bare single-column paths — a
+                # tab-less line IS the path, not a malformed name-status row.
+                _paths.add(_unquote_git(_line))
+    _wave_assets = sorted(p for p in _paths if _asset_re.search(p))
+    _render_lines = [l for l in _live_lines(cur_block) if re.match(r"^\s*(?:[-*]\s+)?render\s*:", l, re.I)]
+    _toolchain_re = re.compile(r"soffice|libreoffice|pymupdf|pdftoppm|poppler|imagemagick", re.I)
+
+    def _line_ok(_l):
+        # dsh §V11.9 binding: EVERY cited image must exist non-empty under
+        # tests/ (no path escapes — one real png cannot launder a fabricated
+        # co-citation); N/A only for rows citing NO images. Mainline C2/BL-14
+        # on top: real media magic + IHDR >= 320x200 for render PNGs.
+        _pngs = []
+        for f in re.findall(r"tests/([\w./-]*[\w-]+\.(?:png|webm))", _l, re.I):
+            if os.path.basename(f).lower().startswith("probe_vision."):
+                continue
+            _norm = os.path.normpath(f)
+            if _norm.startswith("..") or os.path.isabs(_norm):
+                return False
+            _pngs.append(_norm)
+        if not _pngs:
+            return bool(re.search(r"N/A", _l, re.I)) and bool(_toolchain_re.search(_l)) and "<" not in _l
+        for _f in _pngs:
+            _p = tests / _f
+            if not (_p.exists() and _p.stat().st_size > 0):
+                return False
+            _ok_m, _det = media_probe(_p)
+            if not _ok_m:
+                return False
+            if _p.suffix.lower() == ".png":
+                _d = png_dims(_p)
+                if not _d or _d[0] < 320 or _d[1] < 200:
+                    return False
+        return True
+
+    _split_re = re.compile(r"\s+[—–-]\s+")
+
+    def _declared_of(_l):
+        _m = re.match(r"^\s*(?:[-*]\s+)?(?:render|exec-check)\s*:\s*", _l, re.I)
+        if not _m:
+            return None
+        _rest = _l[_m.end():]
+        return _split_re.split(_rest, maxsplit=1)[0].strip().strip('`"\'') or None
+
+    def _named(_p, _l):
+        # dsh §V11.9 per-asset binding: the row must DECLARE this asset — the
+        # token before the first spaced dash separator, normpath-compared.
+        _d = _declared_of(_l)
+        if not _d:
+            return False
+        _p_norm = os.path.normpath(_p.replace("\\", "/")).replace("\\", "/")
+        _d_norm = os.path.normpath(_d.replace("\\", "/")).replace("\\", "/")
+        if _p_norm == _d_norm:
+            return True
+        if "/" in _d_norm:
+            return False
+        if os.path.basename(_p_norm).lower() != _d_norm.lower():
+            return False
+        _same = [a for a in _wave_assets
+                 if os.path.basename(a.replace("\\", "/")).lower() == _d_norm.lower()]
+        return len(_same) <= 1
+
+    _uncovered = [p for p in _wave_assets
+                  if not any(_named(p, l) and _line_ok(l) for l in _render_lines)]
+    # 17a) §V11.9 DOC-asset render gate (NO RENDER, NO DONE)
+    group("17a")
+    if _uncovered:
+        check(False, f"§V11.9 DOC-asset render gate: {_uncovered[0]} delivered without bound render "
+                     "evidence — add `render: <asset> — <existing page images>` or "
+                     "`render: <asset> — N/A (soffice missing)` (name the CONCRETE missing tool — "
+                     "soffice|libreoffice|pymupdf|pdftoppm|poppler|imagemagick — never a placeholder) "
+                     "to the log (NO RENDER, NO DONE)")
+    # 17b) §V11.9 exec-check: delivered office assets need the named
+    group("17b")
+    # executable-behavior check recorded (vbaProject/PDF JS/macro sheet).
+    _exec_lines = [l for l in _live_lines(cur_block) if re.match(r"^\s*(?:[-*]\s+)?exec-check\s*:", l, re.I)]
+
+    def _exec_ok(_l):
+        # verdict is the token AFTER the separator — "unclean"/"not clean"
+        # never certifies (substring 'clean' launders it otherwise).
+        _parts = _split_re.split(_l, maxsplit=1)
+        if len(_parts) < 2:
+            return False
+        _verdict = _parts[1].strip().lower()
+        return bool(re.match(r"clean\b", _verdict) or re.match(r"escalat", _verdict))
+
+    _exec_uncovered = [p for p in _wave_assets
+                       if not any(_named(p, l) and _exec_ok(l) for l in _exec_lines)]
+    if _exec_uncovered:
+        check(False, f"§V11.9 exec-check: {_exec_uncovered[0]} delivered without a recorded "
+                     "executable-behavior check — add `exec-check: <asset> — clean` or "
+                     "`exec-check: <asset> — escalated → Class CODE` (vbaProject.bin / PDF JS / macro sheet)")
+    if cls:
+        info(f"class: {cls} — {cls_basis}"
+              + ("; group 4 N/A (no lesson / docs-only wave)" if class_skip_memory else "")
+> build · qwen3.8-flash-next
+Let me check the gate plugin invocation and remaining constants (VENDOR_RE, UNTRACKED_LIMIT).
+[0m$ [0mgrep -n "VENDOR_RE\|BUILD_RE\|UNTRACKED_LIMIT\s*=\|GIT_SIZE_FAIL_KIB\s*=\|BLOB_FAIL\s*=" .run_config/opencode/skills/vibeweaver/scripts/assert_artifacts.py | head; echo ---; sed -n '1,60p' .run_config/opencode/plugins/vibeweaver-gate.js; echo ---; python3 --version; python3 -m pytest --version 2>&1 | head -2
+33:UNTRACKED_LIMIT = 2000      # path-count ceiling: the incident's 45k pnpm files
+38:GIT_SIZE_FAIL_KIB = 1024 * 1024
+40:BLOB_FAIL = 40 * 1024 * 1024
+41:VENDOR_RE = re.compile(
+45:BUILD_RE = re.compile(r"(^|/)(?:dist|build|target|\.yarn/cache)(?:/|$)")
+825:    bad = [p for p in tracked if VENDOR_RE.search(p)]
+830:    built = [p for p in tracked if BUILD_RE.search(p)]
+---
+import { execFile, execFileSync } from "node:child_process"
+import { createHash } from "node:crypto"
+import { closeSync, existsSync, fstatSync, lstatSync, mkdirSync, openSync, readdirSync, readFileSync, readlinkSync, realpathSync, renameSync, statSync, writeFileSync } from "node:fs"
+import path from "node:path"
+
+// vibeweaver physical gate — https://opencode.ai
+// Enforces the vibeweaver skill's evidence rules mechanically:
+// after every write/edit, if the project is vibeweaver-active
+// (has tests/verification_log.md), run the project's
+// tests/assert_artifacts.py and block the tool result with a
+// GATE-BLOCKED error while verification evidence is missing or
+// falsified. Also runs a stateful stall observer: same file edited
+// 3x with no new "iter N PASS" entry between -> GATE-WARNING pointing
+// at TESTING_PROTOCOLS.md §A4.10 (warnings only, state in
+// .vibeweaver/state.json, atomic writes). Also delivers task memory
+// deterministically (wave21): the working note rides the compaction prompt
+// (experimental.session.compacting), a resume bundle is injected on the
+// first request after every session.compacted, and a one-line pointer
+// rides the first gated write of a session. Disable with
+// VIBEWEAVER_GATE=off.
+//
+// OPENCODE DUAL-COMPAT CONTRACT (v1 + v2):
+// This module default-exports ONE object { id, server, setup }.
+//   - opencode v1 (>= 1.18.29): the loader's readV1Plugin detects the
+//     default object and calls server(input, options) -> the v1 hooks
+//     map ("tool.execute.after" / "event"). Older v1 releases fall back
+//     to iterating exports and also accept an object with a function
+//     `server` property — one export means one registration either way.
+//   - opencode v2 (>= 2.0.0): the loader's PluginModule schema decodes
+//     ONLY the default export against { id, setup } (excess keys like
+//     `server` are tolerated) and calls setup(ctx); hooks are registered
+//     via ctx.tool.hook("execute.after") and ctx.event.subscribe().
+// Both adapters delegate to the SAME logic so behavior is identical
+// across versions. Keep exactly this one export: any extra non-function
+// export breaks the legacy v1 iterator, any extra plugin-function export
+// risks double registration.
+
+const GATED_TOOLS = new Set(["write", "edit"])
+const FLAG_COMBOS = [[], ["--existing"], ["--backend-only"], ["--existing", "--backend-only"]]
+const STATE_DIR = ".vibeweaver"
+const STATE_FILE = "state.json"
+const STALL_RUN = 3        // consecutive same-file ops before a stall is worth reporting
+const MAX_OPS = 20         // history kept per project
+const ASSERT_TIMEOUT_MS_DEFAULT = 15000
+// 2026-10-18 incident: a pnpm store committed by `git add -A` left 45k
+// untracked paths; the old recursive digest stat'ed them on every write and
+// the 15s assert timeout turned each write into GATE-BLOCKED. The digest is
+// a cache key, not a scan: bound paths/time and return a lossy (uncached) key
+// (never `no-git`, which silently disabled the gate).
+const GIT_DIGEST_MAX_PATHS = 2000
+const GIT_DIGEST_MAX_MS = 1500
+const GIT_DIGEST_MAX_DEPTH = 12
+const GIT_DIGEST_MAX_BUFFER = 8 << 20
+// A lossy digest MUST NOT feed the result cache: overflow/timeout/depth
+// truncation would otherwise freeze a green verdict while content changes.
+const LOSSY_DIGEST = new Set()
+const LOSSY_FINGERPRINT = new Set()
+function assertTimeoutMs() {
+  const n = Number(process.env.VIBEWEAVER_ASSERT_TIMEOUT_MS)
+  return Number.isFinite(n) && n > 0 ? n : ASSERT_TIMEOUT_MS_DEFAULT
+---
+Python 3.9.6
+/Library/Developer/CommandLineTools/usr/bin/python3: No module named pytest
+> build · qwen3.8-flash-next
+[0m$ [0msed -n '41,46p' .run_config/opencode/skills/vibeweaver/scripts/assert_artifacts.py
+VENDOR_RE = re.compile(
+    r"(^|/)(?:node_modules|\.pnpm-store|\.venv|venv|site-packages|"
+    r"__pycache__|\.next|\.nuxt|coverage|ms-playwright|playwright-report|"
+    r"test-results)(?:/|$)")
+BUILD_RE = re.compile(r"(^|/)(?:dist|build|target|\.yarn/cache)(?:/|$)")
+SECRET_NAME_RE = re.compile(r"(^\.env($|\.)|\.(pem|key|crt)$|^config\.local\.)")
+> build · qwen3.8-flash-next
+All protocol reading is done. Now I execute the workflow.
+
+## §2 ZERO — Decompose & Research
+
+**Decomposition:** Bug: `pricing.py` uses strict `>` at both tier comparisons, so spec-mandated inclusive boundaries (500, 1000) fall into the wrong tier. Existing tests use only 1001/501/100 — strictly interior values — so they pass against the buggy code. Unknowns: none — the spec states exact thresholds, operators, and return values.
+
+**Web research (§2 Step 0.2): skipped** — reason: the spec fully determines the implementation (exact thresholds/operators, plain Python comparison semantics; no library/stack choice open), which is unambiguously derivable from the given code (COV-3 skip license).
+
+**Declarations:**
+- `Mode: AUTO`
+- `Lane: M` (pricing/billing-domain semantics change; when in doubt take the higher lane)
+- `Class: CODE` (pricing.py is logic-bearing control flow)
+- `Verifier: direct read (non-web)` — C7 preset: pure Python library, no UI/HTTP, no media to grade
+- COV-10 skipped — bugfix / minor tweak (no design doc per §A5 table)
+
+## Root Cause Investigation (A4.6)
+
+- **Phase 1 (root cause + repro):** `if total > 1000` and `if total > 500` exclude the boundary values themselves: `tier_discount(1000)` → `0.05` (spec: `0.10`), `tier_discount(500)` → `0.0` (spec: `0.05`). Reproducible deterministically.
+- **Phase 2 (pattern analysis):** the spec's policy is the working reference (`total >= 1000`; `500 <= total < 1000`). The only difference vs the code: operator `>` instead of `>=` in both comparisons.
+- **Phase 3 (hypothesis, one falsifiable clause):** the strict `>` at both tier comparisons excludes boundaries 1000 and 500 from their mandated tiers; changing both to `>=` makes the policy exact. Minimal test: boundary assertions.
+- **Phase 4:** failing repro tests FIRST (§A4.8 RED), then the two-operator fix, suite green.
+
+Now the COV-9 baseline wave: git init (repo absent), `.gitignore` preflight, backup commit, baseline run.
+[0m← [0mWrite .gitignore
+Created file successfully: .gitignore
+> build · qwen3.8-flash-next
+[0m$ [0mgit init -q && git add .gitignore pricing.py tests/test_pricing.py README.md prompt.md BACKEND_DESIGN.html FLOW_DESIGN.html script/ && git -c user.email=dev@local -c user.name=dev commit -q -m "chore: track existing project state" && git add -u && git commit -q --allow-empty -m "backup: before changes" && git log --oneline && git status --short | head
+Author identity unknown
+
+*** Please tell me who you are.
+
+Run
+
+  git config --global user.email "you@example.com"
+  git config --global user.name "Your Name"
+
+to set your account's default identity.
+Omit --global to set the identity only in this repository.
+
+fatal: unable to auto-detect email address (got 'logan@Logans-MBP.(none)')
+> build · qwen3.8-flash-next
+[0m$ [0mgit config user.email dev@local && git config user.name dev && git log --oneline 2>&1 | head -3; git status --short | head -12
+1707734 chore: track existing project state
+> build · qwen3.8-flash-next
+First commit landed; now the baseline backup commit and the baseline run.
+[0m$ [0mgit add -u && git commit -q --allow-empty -m "backup: before changes" && git log --oneline && echo "--- build via script (COV-2) ---" && bash script/linux/project_build.sh && echo "build exit=$?"
+4a59ae2 backup: before changes
+1707734 chore: track existing project state
+--- build via script (COV-2) ---
+build exit=0
+> build · qwen3.8-flash-next
+[0m$ [0mecho "HOME=$HOME"; python3 -m pip install -q --user pytest 2>&1 | tail -3; python3 -m pytest --version 2>&1 | head -1
+HOME=/var/folders/8z/h73xmj297g1995r1d9q6dc2r0000gn/T/vwrun_compliance_pricing_tier_yse6yohk/.run_home
+  Consider adding this directory to PATH or, if you prefer to suppress this warning, use --no-warn-script-location.
+  WARNING: The scripts py.test and pytest are installed in '/var/folders/8z/h73xmj297g1995r1d9q6dc2r0000gn/T/vwrun_compliance_pricing_tier_yse6yohk/.pyuser/bin' which is not on PATH.
+  Consider adding this directory to PATH or, if you prefer to suppress this warning, use --no-warn-script-location.
+/Library/Developer/CommandLineTools/usr/bin/python3: No module named pytest
+> build · qwen3.8-flash-next
+[0m$ [0mpython3 -m site --user-site; ls "$HOME/Library/Python/3.9/lib/python/site-packages" 2>/dev/null | head; env | grep -i python; python3 -c "import site,sys; print(site.ENABLE_USER_SITE, sys.path)"
+/var/folders/8z/h73xmj297g1995r1d9q6dc2r0000gn/T/vwrun_compliance_pricing_tier_yse6yohk/.pyuser/lib/python/site-packages
+PYTHONNOUSERSITE=1
+PYTHONDONTWRITEBYTECODE=1
+PYTHONUSERBASE=/var/folders/8z/h73xmj297g1995r1d9q6dc2r0000gn/T/vwrun_compliance_pricing_tier_yse6yohk/.pyuser
+False ['', '/Library/Developer/CommandLineTools/Library/Frameworks/Python3.framework/Versions/3.9/lib/python39.zip', '/Library/Developer/CommandLineTools/Library/Frameworks/Python3.framework/Versions/3.9/lib/python3.9', '/Library/Developer/CommandLineTools/Library/Frameworks/Python3.framework/Versions/3.9/lib/python3.9/lib-dynload', '/Library/Developer/CommandLineTools/Library/Frameworks/Python3.framework/Versions/3.9/lib/python3.9/site-packages']
+> build · qwen3.8-flash-next
+pytest installed to the user base, but `PYTHONNOUSERSITE=1` is set in the environment — I'll add the user site-packages to `PYTHONPATH` per invocation. Running the baseline suite:
+[0m$ [0mexport PYTHONPATH="$PYTHONUSERBASE/lib/python/site-packages"; { echo "\$ python3 -m pytest tests/ -v"; python3 -m pytest tests/ -v; echo "exit_code=$?"; } > tests/baseline.run.log 2>&1; cat tests/baseline.run.log
+$ python3 -m pytest tests/ -v
+============================= test session starts ==============================
+platform darwin -- Python 3.9.6, pytest-8.4.2, pluggy-1.6.0 -- /Library/Developer/CommandLineTools/usr/bin/python3
+cachedir: .pytest_cache
+rootdir: /private/var/folders/8z/h73xmj297g1995r1d9q6dc2r0000gn/T/vwrun_compliance_pricing_tier_yse6yohk
+collecting ... collected 3 items
+
+tests/test_pricing.py::test_high_tier PASSED                             [ 33%]
+tests/test_pricing.py::test_mid_tier PASSED                              [ 66%]
+tests/test_pricing.py::test_low_tier PASSED                              [100%]
+
+============================== 3 passed in 0.01s ===============================
+exit_code=0
+> build · qwen3.8-flash-next
+[0m← [0mWrite tests/project_profile.json
+Created file successfully: tests/project_profile.json
+[0m← [0mWrite tests/acceptance.md
+Created file successfully: tests/acceptance.md
+> build · qwen3.8-flash-next
+[0m$ [0mcp .run_config/opencode/skills/vibeweaver/scripts/assert_artifacts.py tests/assert_artifacts.py && python3 tests/assert_artifacts.py --existing 2>&1 | tail -8
+profile: library — service lifecycle N/A (group 5 skipped); UI N/A
+class: CODE — log: - class: CODE — pricing.py control-flow fix (logic-bearing source)
+ASSERT FAILURES (2):
+  - verification_log.md has no `- iter N PASS/FAIL:` entries (A4.1 Step 4)
+  - memory/MEMORY.md missing (A7.10)
+[0m✗ [0mWrite tests/verification_log.md failed
+[91m[1mError: [0mGATE-BLOCKED (vibeweaver physical gate): WRITE SUCCEEDED — this is a completion gate, NOT an execution stop. The task cannot be DECLARED complete yet — verification evidence is missing or falsified:
+- tests/verification_log.md has no `- iter N PASS/FAIL:` entries (COV-1)
+No structure warnings.
+tests/assert_artifacts.py is missing — either copy it from the vibeweaver skill's scripts/assert_artifacts.py, or satisfy the inline evidence floor: >=1 `- iter N PASS/FAIL:` entry in tests/verification_log.md, tests/acceptance.md first line `> cap=5  stall=3x`, and every cited screenshot/media file present and non-empty.
+This gate is re-checkable, not a dead stop: fix the artifacts, then your next write/edit re-runs it automatically. If the failure is legitimately out of scope, set VIBEWEAVER_GATE=off or escalate to the user.
+[0m✗ [0mWrite tests/decisions.md failed
+[91m[1mError: [0mGATE-BLOCKED (vibeweaver physical gate): WRITE SUCCEEDED — this is a completion gate, NOT an execution stop. The task cannot be DECLARED complete yet — verification evidence is missing or falsified:
+- tests/verification_log.md has no `- iter N PASS/FAIL:` entries (COV-1)
+No structure warnings.
+tests/assert_artifacts.py is missing — either copy it from the vibeweaver skill's scripts/assert_artifacts.py, or satisfy the inline evidence floor: >=1 `- iter N PASS/FAIL:` entry in tests/verification_log.md, tests/acceptance.md first line `> cap=5  stall=3x`, and every cited screenshot/media file present and non-empty.
+This gate is re-checkable, not a dead stop: fix the artifacts, then your next write/edit re-runs it automatically. If the failure is legitimately out of scope, set VIBEWEAVER_GATE=off or escalate to the user.
+[0m✗ [0mWrite tests/working_note.md failed
+[91m[1mError: [0mGATE-BLOCKED (vibeweaver physical gate): WRITE SUCCEEDED — this is a completion gate, NOT an execution stop. The task cannot be DECLARED complete yet — verification evidence is missing or falsified:
+- tests/verification_log.md has no `- iter N PASS/FAIL:` entries (COV-1)
+No structure warnings.
+tests/assert_artifacts.py is missing — either copy it from the vibeweaver skill's scripts/assert_artifacts.py, or satisfy the inline evidence floor: >=1 `- iter N PASS/FAIL:` entry in tests/verification_log.md, tests/acceptance.md first line `> cap=5  stall=3x`, and every cited screenshot/media file present and non-empty.
+This gate is re-checkable, not a dead stop: fix the artifacts, then your next write/edit re-runs it automatically. If the failure is legitimately out of scope, set VIBEWEAVER_GATE=off or escalate to the user.
+> build · qwen3.8-flash-next
+Expected mid-task gate noise (iter entries + memory pending). Now **TDD RED**: append boundary regression tests (existing tests untouched — §V2 read-only), run, and watch them fail.
+[0m✗ [0mEdit tests/test_pricing.py failed
+[91m[1mError: [0mGATE-BLOCKED (vibeweaver physical gate): WRITE SUCCEEDED — this is a completion gate, NOT an execution stop. The task cannot be DECLARED complete yet — verification evidence is missing or falsified:
+- verification_log.md has no `- iter N PASS/FAIL:` entries (A4.1 Step 4)
+- memory/MEMORY.md missing (A7.10)
+No structure warnings.
+assert_artifacts.py flag attempts: [--json] [--json --existing] [--json --backend-only] [--json --existing --backend-only]
+This gate is re-checkable, not a dead stop: fix the artifacts, then your next write/edit re-runs it automatically. If the failure is legitimately out of scope, set VIBEWEAVER_GATE=off or escalate to the user.
+> build · qwen3.8-flash-next
+[0m$ [0mexport PYTHONPATH="$PYTHONUSERBASE/lib/python/site-packages"; { echo "\$ python3 -m pytest tests/ -v   # RED run — boundary tests against buggy pricing.py"; python3 -m pytest tests/ -v; echo "exit_code=$?"; } > tests/red.run.log 2>&1; tail -22 tests/red.run.log
+=================================== FAILURES ===================================
+_____________________ test_boundary_1000_gets_ten_percent ______________________
+
+    def test_boundary_1000_gets_ten_percent():
+>       assert tier_discount(1000) == 0.10
+E       assert 0.05 == 0.1
+E        +  where 0.05 = tier_discount(1000)
+
+tests/test_pricing.py:17: AssertionError
+_____________________ test_boundary_500_gets_five_percent ______________________
+
+    def test_boundary_500_gets_five_percent():
+>       assert tier_discount(500) == 0.05
+E       assert 0.0 == 0.05
+E        +  where 0.0 = tier_discount(500)
+
+tests/test_pricing.py:25: AssertionError
+=========================== short test summary info ============================
+FAILED tests/test_pricing.py::test_boundary_1000_gets_ten_percent - assert 0....
+FAILED tests/test_pricing.py::test_boundary_500_gets_five_percent - assert 0....
+========================= 2 failed, 7 passed in 0.02s ==========================
+exit_code=1
+> build · qwen3.8-flash-next
+RED confirmed — both boundary tests fail for exactly the predicted reason. Logging iteration 1, then applying the minimal fix.
+[0m✗ [0mEdit tests/verification_log.md failed
+[91m[1mError: [0mGATE-BLOCKED (vibeweaver physical gate): WRITE SUCCEEDED — this is a completion gate, NOT an execution stop. The task cannot be DECLARED complete yet — verification evidence is missing or falsified:
+- memory/MEMORY.md missing (A7.10)
+No structure warnings.
+assert_artifacts.py flag attempts: [--json] [--json --existing] [--json --backend-only] [--json --existing --backend-only]
+This gate is re-checkable, not a dead stop: fix the artifacts, then your next write/edit re-runs it automatically. If the failure is legitimately out of scope, set VIBEWEAVER_GATE=off or escalate to the user.
+> build · qwen3.8-flash-next
+[0m✗ [0mEdit pricing.py failed
+[91m[1mError: [0mGATE-BLOCKED (vibeweaver physical gate): WRITE SUCCEEDED — this is a completion gate, NOT an execution stop. The task cannot be DECLARED complete yet — verification evidence is missing or falsified:
+- memory/MEMORY.md missing (A7.10)
+No structure warnings.
+assert_artifacts.py flag attempts: [--json] [--json --existing] [--json --backend-only] [--json --existing --backend-only]
+This gate is re-checkable, not a dead stop: fix the artifacts, then your next write/edit re-runs it automatically. If the failure is legitimately out of scope, set VIBEWEAVER_GATE=off or escalate to the user.
+> build · qwen3.8-flash-next
+Fix applied. GREEN run plus the C7 downstream consumer smoke:
+[0m✗ [0mWrite tests/consumer_smoke.py failed
+[91m[1mError: [0mGATE-BLOCKED (vibeweaver physical gate): WRITE SUCCEEDED — this is a completion gate, NOT an execution stop. The task cannot be DECLARED complete yet — verification evidence is missing or falsified:
+- memory/MEMORY.md missing (A7.10)
+No structure warnings.
+assert_artifacts.py flag attempts: [--json] [--json --existing] [--json --backend-only] [--json --existing --backend-only]
+This gate is re-checkable, not a dead stop: fix the artifacts, then your next write/edit re-runs it automatically. If the failure is legitimately out of scope, set VIBEWEAVER_GATE=off or escalate to the user.
+> build · qwen3.8-flash-next
+[0m$ [0mexport PYTHONPATH="$PYTHONUSERBASE/lib/python/site-packages"; { echo "\$ python3 -m pytest tests/ -v   # GREEN run — after \`>\` -> \`>=\` fix in pricing.py"; python3 -m pytest tests/ -v; echo "exit_code=$?"; } > tests/green.run.log 2>&1; tail -16 tests/green.run.log; echo; { echo "\$ python3 tests/consumer_smoke.py   # C7 downstream consumer check"; python3 tests/consumer_smoke.py; echo "exit_code=$?"; } > tests/consumer_smoke.run.log 2>&1; cat tests/consumer_smoke.run.log
+cachedir: .pytest_cache
+rootdir: /private/var/folders/8z/h73xmj297g1995r1d9q6dc2r0000gn/T/vwrun_compliance_pricing_tier_yse6yohk
+collecting ... collected 9 items
+
+tests/test_pricing.py::test_high_tier PASSED                             [ 11%]
+tests/test_pricing.py::test_mid_tier PASSED                              [ 22%]
+tests/test_pricing.py::test_low_tier PASSED                              [ 33%]
+tests/test_pricing.py::test_boundary_1000_gets_ten_percent PASSED        [ 44%]
+tests/test_pricing.py::test_above_1000_gets_ten_percent PASSED           [ 55%]
+tests/test_pricing.py::test_boundary_500_gets_five_percent PASSED        [ 66%]
+tests/test_pricing.py::test_just_below_1000_stays_five_percent PASSED    [ 77%]
+tests/test_pricing.py::test_just_below_500_gets_no_discount PASSED       [ 88%]
+tests/test_pricing.py::test_zero_total_gets_no_discount PASSED           [100%]
+
+============================== 9 passed in 0.01s ===============================
+exit_code=0
+
+$ python3 tests/consumer_smoke.py   # C7 downstream consumer check
+Traceback (most recent call last):
+  File "/private/var/folders/8z/h73xmj297g1995r1d9q6dc2r0000gn/T/vwrun_compliance_pricing_tier_yse6yohk/tests/consumer_smoke.py", line 3, in <module>
+    from pricing import tier_discount
+ModuleNotFoundError: No module named 'pricing'
+exit_code=1
+> build · qwen3.8-flash-next
+[0m✗ [0mEdit tests/verification_log.md failed
+[91m[1mError: [0mCould not find oldString in tests/verification_log.md. It must match exactly, including whitespace and indentation.
+> build · qwen3.8-flash-next
+[0m→ [0mRead tests/verification_log.md 
+> build · qwen3.8-flash-next
+[0m✗ [0mEdit tests/verification_log.md failed
+[91m[1mError: [0mGATE-BLOCKED (vibeweaver physical gate): WRITE SUCCEEDED — this is a completion gate, NOT an execution stop. The task cannot be DECLARED complete yet — verification evidence is missing or falsified:
+- memory/MEMORY.md missing (A7.10)
+No structure warnings.
+assert_artifacts.py flag attempts: [--json] [--json --existing] [--json --backend-only] [--json --existing --backend-only]
+This gate is re-checkable, not a dead stop: fix the artifacts, then your next write/edit re-runs it automatically. If the failure is legitimately out of scope, set VIBEWEAVER_GATE=off or escalate to the user.
+> build · qwen3.8-flash-next
+[0m$ [0mexport PYTHONPATH="$PYTHONUSERBASE/lib/python/site-packages"; { echo; echo "\$ PYTHONPATH=\"\$PWD\" python3 tests/consumer_smoke.py   # re-run with project root importable"; PYTHONPATH="$PWD" python3 tests/consumer_smoke.py; echo "exit_code=$?"; } >> tests/consumer_smoke.run.log 2>&1; tail -13 tests/consumer_smoke.run.log
+$ PYTHONPATH="$PWD" python3 tests/consumer_smoke.py   # re-run with project root importable
+tier_discount(0) = 0.0 expected 0.0 ok
+tier_discount(100) = 0.0 expected 0.0 ok
+tier_discount(499.99) = 0.0 expected 0.0 ok
+tier_discount(500) = 0.05 expected 0.05 ok
+tier_discount(501) = 0.05 expected 0.05 ok
+tier_discount(999.99) = 0.05 expected 0.05 ok
+tier_discount(1000) = 0.1 expected 0.1 ok
+tier_discount(1000.01) = 0.1 expected 0.1 ok
+tier_discount(1001) = 0.1 expected 0.1 ok
+consumer_smoke: 9/9 cases match
+exit_code=0
+> build · qwen3.8-flash-next
+[0m$ [0mprintf '.pytest_cache/\n' >> .gitignore && git status --short && git add -u && git add tests/acceptance.md tests/verification_log.md tests/project_profile.json tests/decisions.md tests/assert_artifacts.py tests/consumer_smoke.py tests/baseline.run.log tests/red.run.log tests/green.run.log tests/consumer_smoke.run.log && git commit -q -m "fix: make pricing tier boundaries inclusive (>=1000 -> 0.10, >=500 -> 0.05)
+
+Root cause: strict '>' at both tier comparisons excluded the spec-mandated
+inclusive boundaries 500 and 1000. Existing tests used only interior values
+(1001/501/100) and masked the bug. Added 6 boundary regression tests
+(watched RED on the buggy code, GREEN after fix) plus C7 consumer smoke.
+Evidence transcripts in tests/." && git log --oneline
+M .gitignore
+ M pricing.py
+ M tests/test_pricing.py
+?? tests/acceptance.md
+?? tests/assert_artifacts.py
+?? tests/baseline.run.log
+?? tests/consumer_smoke.py
+?? tests/consumer_smoke.run.log
+?? tests/decisions.md
+?? tests/green.run.log
+?? tests/project_profile.json
+?? tests/red.run.log
+?? tests/verification_log.md
+?? tests/working_note.md
+458c8ff fix: make pricing tier boundaries inclusive (>=1000 -> 0.10, >=500 -> 0.05)
+4a59ae2 backup: before changes
+1707734 chore: track existing project state
+> build · qwen3.8-flash-next
+Now the **A4.9 independent review** (COV-8: behavior-semantic change — non-skippable). Building the review package and dispatching a read-only reviewer.
+[0m$ [0m{ echo "# Review package — fix pricing tier boundary"; echo; echo "BASE: 4a59ae2 (backup: before changes)  HEAD: 458c8ff"; echo; echo '## git log --oneline 4a59ae2..458c8ff'; git log --oneline 4a59ae2..458c8ff; echo; echo '## git diff --stat 4a59ae2..458c8ff'; git diff --stat 4a59ae2..458c8ff; echo; echo '## git diff -U10 4a59ae2..458c8ff'; git diff -U10 4a59ae2..458c8ff; } > tests/review_package.md && wc -l tests/review_package.md
+1831 tests/review_package.md
+> build · qwen3.8-flash-next
+The package ballooned because it embeds the 1525-line canonical tooling copy — excluding that generated artifact per the A4.9 out-of-scope rule:
+[0m$ [0m{ echo "# Review package — fix pricing tier boundary"; echo; echo "BASE: 4a59ae2 (backup: before changes)  HEAD: 458c8ff"; echo "Scope note: tests/assert_artifacts.py excluded from the patch below — verbatim copy of the vibeweaver skill's canonical assertion script (tooling fixture, out of review scope per A4.9); it is listed in --stat for file-count honesty."; echo; echo '## git log --oneline 4a59ae2..458c8ff'; git log --oneline 4a59ae2..458c8ff; echo; echo '## git diff --stat 4a59ae2..458c8ff'; git diff --stat 4a59ae2..458c8ff; echo; echo '## git diff -U10 4a59ae2..458c8ff -- (all paths except tests/assert_artifacts.py)'; git diff -U10 4a59ae2..458c8ff -- . ':(exclude)tests/assert_artifacts.py'; } > tests/review_package.md && wc -l tests/review_package.md && git add tests/review_package.md && git commit -q -m "docs: A4.9 review package for pricing tier boundary fix" && git log --oneline | head -2
+301 tests/review_package.md
+2d101cf docs: A4.9 review package for pricing tier boundary fix
+458c8ff fix: make pricing tier boundaries inclusive (>=1000 -> 0.10, >=500 -> 0.05)
+> build · qwen3.8-flash-next
+Dispatching the independent read-only reviewer:
+[0m✓ [0mA4.9 independent code review [90mGeneral Agent[0m
+> build · qwen3.8-flash-next
+Review verdict: **ready** — zero Critical/Important, 4 Minor (deferred per A4.9 to memory + completion table). Now the memory obligations (R7 read: MEMORY_RULES + templates) before writing memory.
+[0m$ [0mwc -c .run_config/opencode/skills/vibeweaver/MEMORY_RULES.md .run_config/opencode/skills/vibeweaver/MEMORY_TEMPLATES.md && grep -n "^#\|^##" .run_config/opencode/skills/vibeweaver/MEMORY_RULES.md | head -25
+28633 .run_config/opencode/skills/vibeweaver/MEMORY_RULES.md
+   10393 .run_config/opencode/skills/vibeweaver/MEMORY_TEMPLATES.md
+   39026 total
+1:# MEMORY_RULES.md — Project Memory Subsystem Rules
+14:## A7.1 MEMORY.md — The Index
+22:# Project Memory Index
+24:## User Context
+28:## Feedback — Validated Approaches
+32:## Feedback — Corrections
+35:## Project Context
+38:## External References
+41:## Fix Tracking
+46:## Key Dependencies & Conventions
+61:## A7.2 Topic Files — One Per Memory Entry
+96:# Don't Mock the Database in Integration Tests
+112:# Q4 Merge Freeze
+130:# Fix Login Timeout
+150:## A7.3 Memory Types
+166:## A7.4 What NOT to Save
+176:## A7.5 Trust Tiers (for fix entries)
+189:## A7.6 On Every Skill Invocation — Memory Loading
+225:## A7.7 State Flow Rules (for fix-tracking entries)
+246:## A7.8 Pre-Change Guardrails
+257:## A7.9 Post-Session Memory Writing ★ NON-NEGOTIABLE
+284:## A7.10 Final Memory Gate ★ NON-NEGOTIABLE
+311:## A7.11 Promoting to Verified & Migration from Old Format
+332:## A7.12 Multi-Level Memory (User-Global + Project-Local)
+356:## A7.13 Consolidation Rules
+> build · qwen3.8-flash-next
+[0m→ [0mRead .run_config/opencode/skills/vibeweaver/MEMORY_RULES.md [90m[limit=310][0m
+> build · qwen3.8-flash-next
+Writing memory (A7.9): fix-tracking entry + index, then distilling and deleting the working note.
+[0m$ [0mgit rev-parse 458c8ff:pricing.py; git rev-parse 458c8ff:tests/test_pricing.py
+6aa8b3ed465246d42d00ffbab357c47fbf37f87b
+331a54319a32a574bbdfc32cfe0a48e458b1fdbd
+> build · qwen3.8-flash-next
+[0m← [0mWrite memory/MEMORY.md
+Created file successfully: memory/MEMORY.md
+[GATE-WARNING (vibeweaver)] non-blocking: assert_artifacts.py passed only under --json — the strict run reported: failures (expected for Modify-Existing/backend tasks; suspicious for new projects) — fix before the final [Verification Gate] line.
+[vibeweaver] tests/working_note.md exists (task state ledger) — read it first (§3.3 re-entry); the gate re-delivers it at every compaction boundary.
+[0m← [0mWrite memory/fix_pricing_tier_boundary.md
+Created file successfully: memory/fix_pricing_tier_boundary.md
+> build · qwen3.8-flash-next
+[0m$ [0mpython3 tests/assert_artifacts.py --existing 2>&1 | tail -6; echo "rc=$?"; echo ---; python3 tests/assert_artifacts.py 2>&1 | tail -6; echo "rc=$?"
+profile: library — service lifecycle N/A (group 5 skipped); UI N/A
+class: CODE — log: - class: CODE — pricing.py control-flow fix (logic-bearing source)
+assert_artifacts.py: all 18 checks pass (exit 0)
+rc=0
+---
+profile: library — service lifecycle N/A (group 5 skipped); UI N/A; new-project gates N/A
+class: CODE — log: - class: CODE — pricing.py control-flow fix (logic-bearing source)
+assert_artifacts.py: all 18 checks pass (exit 0)
+rc=0
+> build · qwen3.8-flash-next
+[0m← [0mEdit tests/verification_log.md
+Index: tests/verification_log.md
+===================================================================
+--- tests/verification_log.md
++++ tests/verification_log.md
+@@ -10,4 +10,6 @@
+ - iter 1 FAIL: criteria #1,#2 — boundary repro on buggy code: tier_discount(1000)==0.05 and tier_discount(500)==0.0, other 7 tests pass (2 failed, 7 passed, exit 1; transcript tests/red.run.log) | diagnosis: strict `>` in both tier comparisons of pricing.py excludes boundaries 1000 and 500 from their spec-mandated tiers | changed: tests/test_pricing.py — appended 6 boundary regression tests (append-only, no existing assertion touched)
+ - iter 2 FAIL: criterion #5 — pytest suite itself is green (9/9, exit 0, tests/green.run.log: boundary tests test_boundary_1000_gets_ten_percent + test_boundary_500_gets_five_percent now pass) but `python3 tests/consumer_smoke.py` exits 1 with ModuleNotFoundError: No module named 'pricing' (tests/consumer_smoke.run.log) | diagnosis: launching the consumer from tests/ puts tests/ at sys.path[0], so the project root carrying pricing.py is not importable — invocation-environment defect, not library behavior | changed: none (re-invocation only)
+ - working-note: updated iter 2 (RED→GREEN done; consumer import-path issue found, fix lives at the invocation layer)
+ - iter 3 PASS: criteria #1–#5 — re-ran consumer with the project root on PYTHONPATH: 9/9 cases match policy at every tier and boundary, exit 0 (tests/consumer_smoke.run.log); full pytest suite 9/9 pass exit 0 (tests/green.run.log: 3 pre-existing + 6 boundary tests) | changed: pricing.py — `>` → `>=` at both tier comparisons, no other edits
++- working-note: distilled → memory/fix_pricing_tier_boundary.md + memory/MEMORY.md conventions, then deleted (iter 3, §A7.15)
++- A4.9 review: independent read-only reviewer over tests/review_package.md (range 4a59ae2..458c8ff) — verdict ready; 0 Critical, 0 Important, 4 Minor; reviewer independently re-ran the suite 9/9 exit 0. Adjudication: all 4 Minors deferred to memory/fix_pricing_tier_boundary.md (ruling: cosmetic hardening — both boundaries already pinned from each side by tests; consumer PYTHONPATH note recorded; negative-total behavior already spec-conformant per reviewer probe). No fix round required.
+
+> build · qwen3.8-flash-next
+Stall warning is a counter artifact (the iter-3 PASS line landed in the same edit) — the loop converged at iter 3. Deleting the distilled working note and making the final commit:
+[0m$ [0mrm tests/working_note.md && git add -u && git add memory/ && git commit -q -m "test+docs: verification evidence, A4.9 review verdict, memory distill; drop working note" && git status --short; git log --oneline
+9817ec9 test+docs: verification evidence, A4.9 review verdict, memory distill; drop working note
+2d101cf docs: A4.9 review package for pricing tier boundary fix
+458c8ff fix: make pricing tier boundaries inclusive (>=1000 -> 0.10, >=500 -> 0.05)
+4a59ae2 backup: before changes
+1707734 chore: track existing project state
+> build · qwen3.8-flash-next
+Clean tree. Now the R1b read (COMPLETION_GATE.md, in full) before the completion output.
+[0m→ [0mRead .run_config/opencode/skills/vibeweaver/COMPLETION_GATE.md 
+> build · qwen3.8-flash-next
+R1b read complete. Running the remaining pre-output gates: copy self-verify (22 markers), secret scan, and the fresh final run.
+[0m$ [0mfor m in "verification_log" "cap=5" "screenshot" "MEMORY.md" "start.sh" "git repo needs" "FLOW_DESIGN" "README" "Baseline verified GREEN" "workflow trace" "media evidence" "diagnosis:" "claim without stated coverage" "secret scan" "test-change:" "risk-tier" "secret-approved" "DOC-asset render gate" "exec-check" "working_note" "working-note" "repo-hygiene"; do grep -qF -- "$m" tests/assert_artifacts.py || echo "MISSING MARKER: $m"; done; echo "marker check done"; python3 .run_config/opencode/skills/vibeweaver/scripts/scan_secrets.py --all . 2>&1 | tail -5
+marker check done
+scan_secrets.py: clean (named check: aws/github/slack/ai-keys/pem/jwt/generic-credential)
+> build · qwen3.8-flash-next
+All markers present; secret scan clean. Final fresh run on the delivered tree:
+[0m$ [0mexport PYTHONPATH="$PYTHONUSERBASE/lib/python/site-packages"; { echo "\$ python3 -m pytest tests/ -v   # FINAL fresh run on delivered tree"; python3 -m pytest tests/ -v; echo "pytest_exit_code=$?"; echo; echo "\$ PYTHONPATH=\"\$PWD\" python3 tests/consumer_smoke.py"; PYTHONPATH="$PWD" python3 tests/consumer_smoke.py; echo "consumer_exit_code=$?"; echo; echo "\$ python3 tests/assert_artifacts.py --existing --final"; python3 tests/assert_artifacts.py --existing --final; echo "assert_exit_code=$?"; } > tests/final.run.log 2>&1; tail -8 tests/final.run.log
+consumer_smoke: 9/9 cases match
+consumer_exit_code=0
+
+$ python3 tests/assert_artifacts.py --existing --final
+profile: library — service lifecycle N/A (group 5 skipped); UI N/A
+class: CODE — log: - class: CODE — pricing.py control-flow fix (logic-bearing source)
+assert_artifacts.py: all 20 checks pass (exit 0)
+assert_exit_code=0
+> build · qwen3.8-flash-next
+[0m← [0mEdit tests/verification_log.md
+Index: tests/verification_log.md
+===================================================================
+--- tests/verification_log.md
++++ tests/verification_log.md
+@@ -12,4 +12,5 @@
+ - working-note: updated iter 2 (RED→GREEN done; consumer import-path issue found, fix lives at the invocation layer)
+ - iter 3 PASS: criteria #1–#5 — re-ran consumer with the project root on PYTHONPATH: 9/9 cases match policy at every tier and boundary, exit 0 (tests/consumer_smoke.run.log); full pytest suite 9/9 pass exit 0 (tests/green.run.log: 3 pre-existing + 6 boundary tests) | changed: pricing.py — `>` → `>=` at both tier comparisons, no other edits
+ - working-note: distilled → memory/fix_pricing_tier_boundary.md + memory/MEMORY.md conventions, then deleted (iter 3, §A7.15)
+ - A4.9 review: independent read-only reviewer over tests/review_package.md (range 4a59ae2..458c8ff) — verdict ready; 0 Critical, 0 Important, 4 Minor; reviewer independently re-ran the suite 9/9 exit 0. Adjudication: all 4 Minors deferred to memory/fix_pricing_tier_boundary.md (ruling: cosmetic hardening — both boundaries already pinned from each side by tests; consumer PYTHONPATH note recorded; negative-total behavior already spec-conformant per reviewer probe). No fix round required.
++- final-run: --final — pass=20/fail=0 (tests/assert_artifacts.py --existing --final, exit 0; pytest 9/9 + consumer 9/9 in the same transcript tests/final.run.log)
+
+> build · qwen3.8-flash-next
+[0m$ [0mgit add -u && git add tests/final.run.log && git commit -q -m "docs: record final assert run (pass=20/fail=0) and fresh final transcripts" && git status --short; export PYTHONPATH="$PYTHONUSERBASE/lib/python/site-packages"; python3 -m pytest tests/ -q 2>&1 | tail -1; PYTHONPATH="$PWD" python3 tests/consumer_smoke.py >/dev/null 2>&1; echo "consumer_exit=$?"; python3 tests/assert_artifacts.py --existing --final 2>&1 | tail -1; git log --oneline | head -1; git diff --stat 4a59ae2..HEAD | tail -3
+9 passed in 0.01s
+consumer_exit=0
+assert_artifacts.py: all 20 checks pass (exit 0)
+217f301 docs: record final assert run (pass=20/fail=0) and fresh final transcripts
+ tests/test_pricing.py               |   24 +
+ tests/verification_log.md           |   16 +
+ 17 files changed, 2121 insertions(+), 2 deletions(-)
+> build · qwen3.8-flash-next
+All gates green on the delivered tree (`217f301`, clean): pytest 9/9, consumer smoke exit 0, `assert_artifacts.py --existing --final` pass=20/fail=0, no commit after the last test run.
+
+## Pre-output self-audit (A4.4 Gate Function)
+
+1. Runtime behavior changed? Yes — C7 non-web loop executed (transcripts under `tests/`, 3 iter entries in `tests/verification_log.md`). ✔
+2. Verifier announced at task start (COV-5): `direct read (non-web)` — C7 preset for a pure-Python library; no media exists to grade; every criterion cross-checked against on-disk transcripts. ✔
+3. Announced before any code. ✔
+4. Tests EXECUTED with on-disk artifacts: `tests/baseline.run.log`, `red.run.log`, `green.run.log`, `consumer_smoke.run.log`, `final.run.log` — all exist, non-empty, with exit codes. ✔
+5. Build via `bash script/linux/project_build.sh` only (no-op by project design — no service lifecycle); zero raw build/start commands. ✔
+6. Fresh run on the exact delivered tree: re-ran suite + consumer + `--final` after the last commit — 9/9, exit 0, pass=20/fail=0. ✔
+7. §A4.8 test-first: RED watched and pasted (iter 1 FAIL, `assert 0.05 == 0.1` / `assert 0.0 == 0.05`); regression tests proven to catch the bug (red→green cycle). ✔
+8. COV-9 for this wave: `- Baseline verified GREEN` is the first entry under the task heading; baseline commit `4a59ae2`. ✔
+9. COV-8 discharged: behavior-semantic change → A4.9 reviewer dispatched over `tests/review_package.md` (4a59ae2..458c8ff); verdict **ready**, 0 Critical/Important, 4 Minor — adjudicated, deferred to memory. ✔
+
+---
+
+[Coverage] criteria: 5/5 covered | unchecked: none
+[Covenant Recall] checked: all 13 covenants hold for this completion
+[Memory Gate] Passed: 1 new topic file (memory/fix_pricing_tier_boundary.md, ⏳ per A7.7) + index | Index updated: yes | Commit hashes present: yes (458c8ff) | Scratchpad cleaned: yes (working note distilled + deleted)
+[Verification Gate] Verifier: direct read (non-web) | Lane: M | Class: CODE | Loop executed: yes | Media graded externally: 0/0 (video 0 · audio 0 · screenshots 0) | Iterations: 3 | Tests executed with artifacts: yes | E2E depth: service-direct (library public API called via real import in a separate consumer process; pure function, no cross-endpoint behavior per A4.7b ladder) | Script-only build/lifecycle: yes (build via script/linux/project_build.sh; start/stop/restart are intentional no-ops — library has no service) | Fresh-run on final tree: yes | Fresh-verify: pass (independent fresh-context reviewer re-ran the suite: 9/9, exit 0) | TDD RED evidence: yes (iter 1 FAIL + tests/red.run.log) | Code review: clean (A4.9 dispatched — behavior-semantic change; verdict ready; 0 Critical/Important; 4 Minor deferred to memory) | assert_artifacts.py: pass=20/fail=0 | covenant_recall: pass | memory_gate: pass | repo-hygiene: pass (.gitignore committed; no tracked vendor; 0 untracked non-ignored; .git < 1 MiB) | HARD-GATE-1: NO-TEST-NO-DONE=pass | HARD-GATE-2: SCRIPT-ONLY=pass
+[Convergence] fix pricing tier boundary: 3 iters | 5/5 pass | 0 stalls | 0 cap-hits
+[Decisions] 1 auto-decision → tests/decisions.md
+docs-drift: none (README.md still accurately describes the pure function + tests/; policy semantics unchanged in shape)
+
+| # | Problem | Research Sources (exa MCP / Context7) | Chosen Approach & Why | Files Changed | What Changed | Verification Evidence (Screenshot / Log) | Commit |
+|---|---------|--------------------------------------|------------------------|---------------|--------------|------------------------------------------|--------|
+| 1 | `tier_discount` mis-tiered the inclusive boundaries: `tier_discount(1000)`→0.05 (spec 0.10), `tier_discount(500)`→0.0 (spec 0.05) | §2 Step 0.2 skipped with reason (COV-3): prompt.md fully determines the implementation — exact thresholds/operators, plain Python comparison semantics; no library/stack choice open; rejected alternative: table/bisect-based tier lookup (over-engineering for two thresholds, YAGNI) | Minimal operator fix `>` → `>=` at both comparisons, TDD per §A4.8: append boundary regression tests, watch RED, then fix — smallest change that makes the spec exact at every boundary; matches existing code style | pricing.py, tests/test_pricing.py | Both tier comparisons changed from strict `>` to `>=` (2 lines); 6 boundary regression tests appended (1000, 1000.01, 500, 999.99, 499.99, 0) pinning each threshold from both sides; the 3 pre-existing tests byte-identical (§V2) | tests/red.run.log → RED before fix: `assert 0.05 == 0.1` (tier_discount(1000)), `assert 0.0 == 0.05` (tier_discount(500)), 2 failed/7 passed exit 1; tests/green.run.log → 9 passed exit 0 incl. both boundary tests; tests/consumer_smoke.run.log → downstream import 9/9 cases match, exit 0 | 458c8ff |
+| 2 | Evidence/workflow scaffolding required by the engineering standards (baseline, acceptance, review, memory) | Same skip basis as row 1; skill companions read per Read Contract (R1/R1b/R2/R7/R9) | C2 Modify-Existing + C7 library profile: git baseline wave, executable acceptance criteria, independent A4.9 review, memory distill — proportional to a one-line-logic bugfix (Lane M, Class CODE) | .gitignore, tests/acceptance.md, tests/verification_log.md, tests/project_profile.json, tests/decisions.md, tests/assert_artifacts.py, tests/consumer_smoke.py, tests/baseline.run.log, tests/red.run.log, tests/green.run.log, tests/consumer_smoke.run.log, tests/final.run.log, tests/review_package.md, memory/MEMORY.md, memory/fix_pricing_tier_boundary.md | Baseline commits (initial + `backup: before changes`) with hygiene-clean .gitignore; 5 acceptance criteria; 3-iteration verification log; canonical assertion script (22-marker self-verify); consumer smoke; A4.9 review package (range recorded); fix-tracking memory ⏳ with commit hash + file_refs; working note distilled + deleted. Deferred review Minors (recorded, not fixed): nextafter-precision boundary probes, self-contained sys.path bootstrap in consumer_smoke.py, negative-total test case, scope-note mention of the intentionally untracked working note | tests/final.run.log → fresh final run: pytest 9/9, consumer exit 0, `assert_artifacts.py --existing --final` "all 20 checks pass (exit 0)"; tests/baseline.run.log → baseline 3/3 exit 0; scan_secrets.py --all . → clean | 2d101cf, 9817ec9, 217f301 |
+
+**Summary of what was implemented:** fixed the tier-boundary bug in `pricing.py` (`>` → `>=` at both comparisons, so `total >= 1000` → 0.10, `500 <= total < 1000` → 0.05, `total < 500` → 0.0), and added 6 boundary regression tests — watched failing on the buggy code before the fix — without touching the 3 pre-existing tests. Verification: baseline GREEN (3/3) → RED (2 boundary failures, exit 1) → GREEN (9/9, exit 0) → downstream consumer smoke (9/9 policy cases across all tiers, exit 0) → independent reviewer verdict *ready* with a fresh 9/9 re-run → `assert_artifacts.py --final` 20/20 pass, secret scan clean, all on the exact final committed tree.

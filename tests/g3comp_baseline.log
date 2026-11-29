@@ -1,0 +1,17 @@
+..................................F.........................................
+======================================================================
+FAIL: test_summary_is_not_run (test_eval_validity.EvalValidityTest)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/logan/Documents/DEV/SKILLS/vibeweaver/tests/test_eval_validity.py", line 31, in test_summary_is_not_run
+    self.assertEqual(d["status"], "not_run")
+AssertionError: 'incomplete' != 'not_run'
+- incomplete
++ not_run
+
+
+----------------------------------------------------------------------
+Ran 76 tests in 7.244s
+
+FAILED (failures=1)
+EVAL smoke: indeterminate -> /Users/logan/Documents/DEV/SKILLS/vibeweaver/tests/eval/runs/iso-test-142f2663

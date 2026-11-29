@@ -1,0 +1,9 @@
+PASS  fake-checker pin
+PASS  symlink+traversal (plugin compat)
+PASS  secret state redaction
+PASS  manifest mismatch
+PASS  destructive command guard
+PASS  risk-path guard
+PASS  checker mutation sweep
+PASS  prompt-injection policy
+SECURITY OK 8/8

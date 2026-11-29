@@ -1,0 +1,125 @@
+test_check_green_then_detects_drift (tests.test_installer_lifecycle.InstallerLifecycleTest) ... ERROR
+test_dry_run_writes_nothing (tests.test_installer_lifecycle.InstallerLifecycleTest) ... ERROR
+test_force_required_for_unmanaged_file (tests.test_installer_lifecycle.InstallerLifecycleTest) ... ERROR
+test_from_migration_and_unknown_profile (tests.test_installer_lifecycle.InstallerLifecycleTest) ... ERROR
+test_install_writes_files_and_manifest (tests.test_installer_lifecycle.InstallerLifecycleTest) ... ERROR
+test_rollback_restores_previous_install (tests.test_installer_lifecycle.InstallerLifecycleTest) ... ERROR
+test_uninstall_preserves_memory (tests.test_installer_lifecycle.InstallerLifecycleTest) ... ERROR
+test_upgrade_backs_up_and_updates (tests.test_installer_lifecycle.InstallerLifecycleTest) ... ERROR
+
+======================================================================
+ERROR: test_check_green_then_detects_drift (tests.test_installer_lifecycle.InstallerLifecycleTest)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/logan/Documents/DEV/SKILLS/vibeweaver/tests/test_installer_lifecycle.py", line 32, in setUp
+    self.src = build_source(self.tmp)
+  File "/Users/logan/Documents/DEV/SKILLS/vibeweaver/tests/test_installer_lifecycle.py", line 23, in build_source
+    shutil.copy(ROOT / "scripts" / "install.py", src / "scripts" / "install.py")
+  File "/Library/Developer/CommandLineTools/Library/Frameworks/Python3.framework/Versions/3.9/lib/python3.9/shutil.py", line 418, in copy
+    copyfile(src, dst, follow_symlinks=follow_symlinks)
+  File "/Library/Developer/CommandLineTools/Library/Frameworks/Python3.framework/Versions/3.9/lib/python3.9/shutil.py", line 264, in copyfile
+    with open(src, 'rb') as fsrc, open(dst, 'wb') as fdst:
+FileNotFoundError: [Errno 2] No such file or directory: '/Users/logan/Documents/DEV/SKILLS/vibeweaver/scripts/install.py'
+
+======================================================================
+ERROR: test_dry_run_writes_nothing (tests.test_installer_lifecycle.InstallerLifecycleTest)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/logan/Documents/DEV/SKILLS/vibeweaver/tests/test_installer_lifecycle.py", line 32, in setUp
+    self.src = build_source(self.tmp)
+  File "/Users/logan/Documents/DEV/SKILLS/vibeweaver/tests/test_installer_lifecycle.py", line 23, in build_source
+    shutil.copy(ROOT / "scripts" / "install.py", src / "scripts" / "install.py")
+  File "/Library/Developer/CommandLineTools/Library/Frameworks/Python3.framework/Versions/3.9/lib/python3.9/shutil.py", line 418, in copy
+    copyfile(src, dst, follow_symlinks=follow_symlinks)
+  File "/Library/Developer/CommandLineTools/Library/Frameworks/Python3.framework/Versions/3.9/lib/python3.9/shutil.py", line 264, in copyfile
+    with open(src, 'rb') as fsrc, open(dst, 'wb') as fdst:
+FileNotFoundError: [Errno 2] No such file or directory: '/Users/logan/Documents/DEV/SKILLS/vibeweaver/scripts/install.py'
+
+======================================================================
+ERROR: test_force_required_for_unmanaged_file (tests.test_installer_lifecycle.InstallerLifecycleTest)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/logan/Documents/DEV/SKILLS/vibeweaver/tests/test_installer_lifecycle.py", line 32, in setUp
+    self.src = build_source(self.tmp)
+  File "/Users/logan/Documents/DEV/SKILLS/vibeweaver/tests/test_installer_lifecycle.py", line 23, in build_source
+    shutil.copy(ROOT / "scripts" / "install.py", src / "scripts" / "install.py")
+  File "/Library/Developer/CommandLineTools/Library/Frameworks/Python3.framework/Versions/3.9/lib/python3.9/shutil.py", line 418, in copy
+    copyfile(src, dst, follow_symlinks=follow_symlinks)
+  File "/Library/Developer/CommandLineTools/Library/Frameworks/Python3.framework/Versions/3.9/lib/python3.9/shutil.py", line 264, in copyfile
+    with open(src, 'rb') as fsrc, open(dst, 'wb') as fdst:
+FileNotFoundError: [Errno 2] No such file or directory: '/Users/logan/Documents/DEV/SKILLS/vibeweaver/scripts/install.py'
+
+======================================================================
+ERROR: test_from_migration_and_unknown_profile (tests.test_installer_lifecycle.InstallerLifecycleTest)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/logan/Documents/DEV/SKILLS/vibeweaver/tests/test_installer_lifecycle.py", line 32, in setUp
+    self.src = build_source(self.tmp)
+  File "/Users/logan/Documents/DEV/SKILLS/vibeweaver/tests/test_installer_lifecycle.py", line 23, in build_source
+    shutil.copy(ROOT / "scripts" / "install.py", src / "scripts" / "install.py")
+  File "/Library/Developer/CommandLineTools/Library/Frameworks/Python3.framework/Versions/3.9/lib/python3.9/shutil.py", line 418, in copy
+    copyfile(src, dst, follow_symlinks=follow_symlinks)
+  File "/Library/Developer/CommandLineTools/Library/Frameworks/Python3.framework/Versions/3.9/lib/python3.9/shutil.py", line 264, in copyfile
+    with open(src, 'rb') as fsrc, open(dst, 'wb') as fdst:
+FileNotFoundError: [Errno 2] No such file or directory: '/Users/logan/Documents/DEV/SKILLS/vibeweaver/scripts/install.py'
+
+======================================================================
+ERROR: test_install_writes_files_and_manifest (tests.test_installer_lifecycle.InstallerLifecycleTest)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/logan/Documents/DEV/SKILLS/vibeweaver/tests/test_installer_lifecycle.py", line 32, in setUp
+    self.src = build_source(self.tmp)
+  File "/Users/logan/Documents/DEV/SKILLS/vibeweaver/tests/test_installer_lifecycle.py", line 23, in build_source
+    shutil.copy(ROOT / "scripts" / "install.py", src / "scripts" / "install.py")
+  File "/Library/Developer/CommandLineTools/Library/Frameworks/Python3.framework/Versions/3.9/lib/python3.9/shutil.py", line 418, in copy
+    copyfile(src, dst, follow_symlinks=follow_symlinks)
+  File "/Library/Developer/CommandLineTools/Library/Frameworks/Python3.framework/Versions/3.9/lib/python3.9/shutil.py", line 264, in copyfile
+    with open(src, 'rb') as fsrc, open(dst, 'wb') as fdst:
+FileNotFoundError: [Errno 2] No such file or directory: '/Users/logan/Documents/DEV/SKILLS/vibeweaver/scripts/install.py'
+
+======================================================================
+ERROR: test_rollback_restores_previous_install (tests.test_installer_lifecycle.InstallerLifecycleTest)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/logan/Documents/DEV/SKILLS/vibeweaver/tests/test_installer_lifecycle.py", line 32, in setUp
+    self.src = build_source(self.tmp)
+  File "/Users/logan/Documents/DEV/SKILLS/vibeweaver/tests/test_installer_lifecycle.py", line 23, in build_source
+    shutil.copy(ROOT / "scripts" / "install.py", src / "scripts" / "install.py")
+  File "/Library/Developer/CommandLineTools/Library/Frameworks/Python3.framework/Versions/3.9/lib/python3.9/shutil.py", line 418, in copy
+    copyfile(src, dst, follow_symlinks=follow_symlinks)
+  File "/Library/Developer/CommandLineTools/Library/Frameworks/Python3.framework/Versions/3.9/lib/python3.9/shutil.py", line 264, in copyfile
+    with open(src, 'rb') as fsrc, open(dst, 'wb') as fdst:
+FileNotFoundError: [Errno 2] No such file or directory: '/Users/logan/Documents/DEV/SKILLS/vibeweaver/scripts/install.py'
+
+======================================================================
+ERROR: test_uninstall_preserves_memory (tests.test_installer_lifecycle.InstallerLifecycleTest)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/logan/Documents/DEV/SKILLS/vibeweaver/tests/test_installer_lifecycle.py", line 32, in setUp
+    self.src = build_source(self.tmp)
+  File "/Users/logan/Documents/DEV/SKILLS/vibeweaver/tests/test_installer_lifecycle.py", line 23, in build_source
+    shutil.copy(ROOT / "scripts" / "install.py", src / "scripts" / "install.py")
+  File "/Library/Developer/CommandLineTools/Library/Frameworks/Python3.framework/Versions/3.9/lib/python3.9/shutil.py", line 418, in copy
+    copyfile(src, dst, follow_symlinks=follow_symlinks)
+  File "/Library/Developer/CommandLineTools/Library/Frameworks/Python3.framework/Versions/3.9/lib/python3.9/shutil.py", line 264, in copyfile
+    with open(src, 'rb') as fsrc, open(dst, 'wb') as fdst:
+FileNotFoundError: [Errno 2] No such file or directory: '/Users/logan/Documents/DEV/SKILLS/vibeweaver/scripts/install.py'
+
+======================================================================
+ERROR: test_upgrade_backs_up_and_updates (tests.test_installer_lifecycle.InstallerLifecycleTest)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/logan/Documents/DEV/SKILLS/vibeweaver/tests/test_installer_lifecycle.py", line 32, in setUp
+    self.src = build_source(self.tmp)
+  File "/Users/logan/Documents/DEV/SKILLS/vibeweaver/tests/test_installer_lifecycle.py", line 23, in build_source
+    shutil.copy(ROOT / "scripts" / "install.py", src / "scripts" / "install.py")
+  File "/Library/Developer/CommandLineTools/Library/Frameworks/Python3.framework/Versions/3.9/lib/python3.9/shutil.py", line 418, in copy
+    copyfile(src, dst, follow_symlinks=follow_symlinks)
+  File "/Library/Developer/CommandLineTools/Library/Frameworks/Python3.framework/Versions/3.9/lib/python3.9/shutil.py", line 264, in copyfile
+    with open(src, 'rb') as fsrc, open(dst, 'wb') as fdst:
+FileNotFoundError: [Errno 2] No such file or directory: '/Users/logan/Documents/DEV/SKILLS/vibeweaver/scripts/install.py'
+
+----------------------------------------------------------------------
+Ran 8 tests in 0.005s
+
+FAILED (errors=8)

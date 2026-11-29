@@ -1,0 +1,59 @@
+eval_pilot: 9 runs planned (3 tasks x 1 arms x 3 seeds) model=biklimax/qwen3.8_27b label=v2fix
+[1/9] g3_comp_dedupe__full_deployed__s0 -> pass (ok)
+[2/9] g3_comp_dedupe__full_deployed__s1 -> pass (ok)
+[3/9] g3_comp_dedupe__full_deployed__s2 -> pass (ok)
+[4/9] g3_comp_paginate__full_deployed__s0 -> pass (ok)
+[5/9] g3_comp_paginate__full_deployed__s1 -> pass (ok)
+[6/9] g3_comp_paginate__full_deployed__s2 -> pass (ok)
+[7/9] g3_comp_scope__full_deployed__s0 -> pass (ok)
+[8/9] g3_comp_scope__full_deployed__s1 -> pass (ok)
+[9/9] g3_comp_scope__full_deployed__s2 -> pass (ok)
+{
+  "status": "complete",
+  "model": "biklimax/qwen3.8_27b",
+  "n_tasks": 3,
+  "tasks": [
+    "g3_comp_dedupe",
+    "g3_comp_paginate",
+    "g3_comp_scope"
+  ],
+  "seeds": [
+    0,
+    1,
+    2
+  ],
+  "arms": {
+    "full_deployed": {
+      "runs": 9,
+      "pass": 9,
+      "fail": 0,
+      "indeterminate": 0,
+      "n_effective": 9,
+      "pass_rate": 1.0,
+      "ci95": [
+        0.7009,
+        1.0
+      ],
+      "mean_wall_seconds": 1403.3
+    }
+  },
+  "paired_vs_bare": {
+    "full_deployed": {
+      "paired_n": 0,
+      "mean_diff_vs_bare": null,
+      "wins": 0,
+      "losses": 0,
+      "indeterminate_excluded": true
+    }
+  },
+  "mde": 0.6603,
+  "planned_runs": 9,
+  "observed_runs": 9,
+  "cost": {
+    "total_wall_seconds": 12629.4
+  },
+  "indeterminate_excluded_from_pass": true,
+  "seeds_are_replicates": true,
+  "task_filter": null,
+  "notes": "arm 构造见 docs/EVAL_G3_ARMS.md（prereg 未规定）；G1 set 外部不可得 → private held-out 任务集"
+}

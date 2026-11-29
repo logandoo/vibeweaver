@@ -18,7 +18,7 @@ Use on coding work: implement, modify, debug, deploy, audit a codebase. Do not
 use for pure explanation, Q&A, or consulting. If the request is ambiguous, ask
 one question before acting.
 
-## 13 covenants (one line each)
+## 14 covenants (one line each)
 
 - **COV-0 Delivery:** artifacts live in `tests/`; the final answer gives results
   + evidence summary; attach a gate line only when the profile requires it.
@@ -48,6 +48,10 @@ one question before acting.
   `tests/decisions.md`; Class-E stops fire in both modes.
 - **COV-13 Class:** DOC / CONFIG / CODE; run only that class's gate card;
   escalate up, never down.
+- **COV-14 Residue closed:** every named leftover gets a `tests/residue.json`
+  row (`owner: agent|human`, unknown ⇒ agent; human needs an allowlisted reason
+  + on-disk authority). No agent-owned item may stay open — the guard
+  re-enters the session until the ledger closes (`[Residue]` line).
 
 ## Evidence contract
 
@@ -59,6 +63,8 @@ tests/acceptance.md      first line: > cap=5  stall=3×
 tests/verification_log.md  - class: CODE — basis: ...
                            - Baseline verified GREEN — ...
                            - iter N PASS/FAIL: criterion #… | diagnosis: …
+tests/residue.json       one row per named leftover (COV-14), owner agent|human;
+                         no agent-owned row stays open at completion
 ```
 
 A passing claim needs a scope and an artifact (log, screenshot, trace, command
@@ -94,6 +100,7 @@ violation; `GATE-CHECK-UNAVAILABLE` = checker failed. All mean write landed.
 | modes / ADRs / extended workflows | `WORKFLOWS_EXTENDED.md` |
 | task classes / lanes / FCV | `VERIFICATION_UPGRADES.md` |
 | project memory rules | `MEMORY_RULES.md` |
+| UI design spec · interface copy · residue ledger | `UI_DESIGN.md` §UD1-§UD5 · §RS1-§RS4 |
 | script/config templates | `SCRIPT_TEMPLATES.md` (§A2) · `APPENDIX.md` (§A3) |
 
 ## Bootstrap

@@ -1,0 +1,26 @@
+[WARN] release manifest not found — dev-tree install (unverified). Release bundles always carry release/MANIFEST.json.
+[dry-run] target: /Users/logan/.config/opencode/skills/vibeweaver/
+[dry-run] would install: SKILL.md
+[dry-run] would install: COMPLETION_GATE.md
+[dry-run] would install: CODING_PRINCIPLES.md
+[dry-run] would install: ENGINEERING_STD.md
+[dry-run] would install: REFERENCE.md
+[dry-run] would install: APPENDIX.md
+[dry-run] would install: MEMORY_TEMPLATES.md
+[dry-run] would install: MEMORY_RULES.md
+[dry-run] would install: TESTING_PROTOCOLS.md
+[dry-run] would install: WORKFLOWS_EXTENDED.md
+[dry-run] would install: VERIFICATION_UPGRADES.md
+[dry-run] would install: bootstrap.md
+[dry-run] would install: scripts/assert_artifacts.py
+[dry-run] would install: scripts/assert_artifacts.sha256
+[dry-run] would install: scripts/repair_checker.sh
+[dry-run] would install: scripts/evidence_lock.py
+[dry-run] would install: scripts/state_sanitize.py
+[dry-run] would install: scripts/vibeweaver-audit-core.js
+[dry-run] would install: scripts/backlog_check.py
+[dry-run] would install: scripts/scan_secrets.py
+[dry-run] would install: scripts/ui_fidelity.py
+[dry-run] would install: scripts/mm_probe.py
+[dry-run] would install: scripts/evidence_seal.py
+[dry-run] would install plugins: vibeweaver-gate.js vibeweaver-audit.js

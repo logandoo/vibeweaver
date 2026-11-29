@@ -1,0 +1,40 @@
+PASS  D4-1 python3 missing -> BLOCK (fail-closed, was fail-open) — GATE-BLOCKED (vibeweaver physical gate): WRITE SUCCEEDED — this is a completion gate, NOT an executi
+fatal: not a git repository (or any of the parent directories): .git
+PASS  D4-2 assert script crash -> BLOCK — GATE-BLOCKED (vibeweaver physical gate): WRITE SUCCEEDED — this is a completion gate, NOT an executi
+fatal: not a git repository (or any of the parent directories): .git
+PASS  D4-3 assert script timeout -> BLOCK — GATE-BLOCKED (vibeweaver physical gate): WRITE SUCCEEDED — this is a completion gate, NOT an executi
+fatal: not a git repository (or any of the parent directories): .git
+PASS  D4-4 placeholder/stub script (exit 0, no result) -> BLOCK — GATE-BLOCKED (vibeweaver physical gate): WRITE SUCCEEDED — this is a completion gate, NOT an executi
+fatal: not a git repository (or any of the parent directories): .git
+PASS  D4-5 legacy prose script: hint-free failure line still BLOCKS — GATE-BLOCKED (vibeweaver physical gate): WRITE SUCCEEDED — this is a completion gate, NOT an execution stop. The task ca
+PASS  D4-5 legacy copy is reported as a non-blocking upgrade hint — GATE-BLOCKED (vibeweaver physical gate): WRITE SUCCEEDED — this is a completion gate, NOT an execution stop. The task ca
+fatal: not a git repository (or any of the parent directories): .git
+PASS  D4-6 JSON severity:block fails gate the write — GATE-BLOCKED (vibeweaver physical gate): WRITE SUCCEEDED — this is a completion gate, NOT an execution stop. The task ca
+PASS  D4-6 JSON severity:warn stays advisory (in the warnings section) — GATE-BLOCKED (vibeweaver physical gate): WRITE SUCCEEDED — this is a completion gate, NOT an execution stop. The task cannot be DECLARED complete yet — verifica
+fatal: not a git repository (or any of the parent directories): .git
+PASS  D4-7 JSON ok:true passes the gate — clean
+PASS  D4-8 real assert: AWS key in wave scope -> BLOCK — GATE-BLOCKED (vibeweaver physical gate): WRITE SUCCEEDED — this is a completion gate, NOT an execution stop. The task cannot be DECLARED com
+PASS  D4-9 real assert: risk-tier change without review package -> BLOCK — GATE-BLOCKED (vibeweaver physical gate): WRITE SUCCEEDED — this is a completion gate, NOT an execution stop. The task cannot be DECLARED com
+fatal: not a git repository (or any of the parent directories): .git
+fatal: not a git repository (or any of the parent directories): .git
+PASS  D5-1 second write on unchanged deps is served from cache (script ran once) — runs=1
+fatal: not a git repository (or any of the parent directories): .git
+PASS  D5-2 evidence change invalidates the cache (no stale verdict) — runs=2
+fatal: not a git repository (or any of the parent directories): .git
+PASS  D5-3 script change invalidates the cache — runs=3
+PASS  D5-7 baseline wave is green (cache warmed) — clean
+PASS  D5-8 wave-diff change (new secret file) invalidates the cache -> BLOCK — GATE-BLOCKED (vibeweaver physical gate): WRITE SUCCEEDED — this is a completion gate, NOT an execution stop. The task cannot be DECLARED com
+PASS  D5-9 content edit inside untracked dir re-keys the cache -> BLOCK — GATE-BLOCKED (vibeweaver physical gate): WRITE SUCCEEDED — this is a completion gate, NOT an execution stop. The task cannot be DECLARED com
+fatal: not a git repository (or any of the parent directories): .git
+PASS  D3-1 tests/../src/evil.js no longer hides behind the evidence exemption — gated (checked)
+PASS  D3-2 real tests/ writes stay exempt (evidence-fix path) — exempt
+fatal: not a git repository (or any of the parent directories): .git
+PASS  D3-3 symlinked tests/ dir pointing at src/ is not an evidence path — gated (checked)
+PASS  D5-4 in-budget trigger still cues (control) — [GATE-WARNING (vibeweaver-cue)] memory cue: memory/ref_ok.md (✅) matches this path — read it before editing: ref_ok.md
+[
+PASS  D5-5 over-budget glob (4 stars) is rejected (no cue, no wedge) — [GATE-WARNING (vibeweaver-cue)] memory cue: memory/ref_ok.md (✅) matches this path — read it before editing: ref_ok.md
+[
+PASS  D5-6 over-length pattern (70 chars) is rejected — [GATE-WARNING (vibeweaver-cue)] memory cue: memory/ref_ok.md (✅) matches this path — read it before editing: ref_ok.md
+[
+
+=== GATE FAIL-CLOSED: 23/23 passed, 0 failed ===

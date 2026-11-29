@@ -1,0 +1,7 @@
+test_budget_constants (tests.test_perf_budget.PerfBudgetTest) ... ok
+test_quick_check_passes (tests.test_perf_budget.PerfBudgetTest) ... ok
+
+----------------------------------------------------------------------
+Ran 2 tests in 1.024s
+
+OK

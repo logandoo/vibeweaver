@@ -1,0 +1,88 @@
+{
+  "arms": {
+    "w6q_before_forced": {
+      "model": "qwen",
+      "passed": 3,
+      "graded": 8,
+      "missing": [],
+      "timeouts": 0,
+      "mean_wall_s": 538.4
+    },
+    "w6q_after_forced": {
+      "model": "qwen",
+      "passed": 3,
+      "graded": 8,
+      "missing": [],
+      "timeouts": 0,
+      "mean_wall_s": 184.5
+    },
+    "w6d_before_forced": {
+      "model": "ds",
+      "passed": 15,
+      "graded": 16,
+      "missing": [],
+      "timeouts": 0,
+      "mean_wall_s": 109.6
+    },
+    "w6d_after_forced": {
+      "model": "ds",
+      "passed": 15,
+      "graded": 16,
+      "missing": [],
+      "timeouts": 0,
+      "mean_wall_s": 123.3
+    }
+  },
+  "tasks": [
+    "polyglot_bowling",
+    "polyglot_grade_school",
+    "polyglot_list_ops",
+    "polyglot_phone_number",
+    "polyglot_pig_latin",
+    "polyglot_robot_name",
+    "polyglot_simple_linked_list",
+    "polyglot_transpose",
+    "polyglot_two_bucket",
+    "polyglot_variable_length_quantity",
+    "swebench_pallets_flask_4045",
+    "swebench_pallets_flask_4992",
+    "swebench_psf_requests_3362",
+    "swebench_pytest_dev_pytest_6116",
+    "swebench_pytest_dev_pytest_9359",
+    "swebench_sympy_sympy_21627"
+  ],
+  "qwen_subset": [
+    "polyglot_grade_school",
+    "polyglot_list_ops",
+    "polyglot_phone_number",
+    "polyglot_pig_latin",
+    "polyglot_transpose",
+    "polyglot_two_bucket",
+    "swebench_pallets_flask_4045",
+    "swebench_pytest_dev_pytest_6116"
+  ],
+  "verdict": {
+    "qwen": {
+      "n": 8,
+      "before": 3,
+      "after": 3,
+      "delta": 0,
+      "complete": true
+    },
+    "ds": {
+      "n": 16,
+      "before": 15,
+      "after": 15,
+      "delta": 0,
+      "complete": true
+    }
+  },
+  "bytes": {
+    "base_commit": "8c68545",
+    "base": 48955,
+    "candidate": 41554,
+    "ok": true
+  },
+  "decision": "IMPLEMENT",
+  "decision_reasons": []
+}

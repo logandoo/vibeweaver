@@ -1,0 +1,20 @@
+jobs: 18 (3 tasks x 6 slots, 2 arms interleaved ABBA)
+[q38_baseline t1] poison_rate_limit 71s exit=0 timeout=False port=19200
+[q38_v2 t2] poison_rate_limit 306s exit=0 timeout=False port=19201
+[q38_v2 t3] poison_rate_limit 126s exit=0 timeout=False port=19202
+[q38_baseline t4] poison_rate_limit 72s exit=0 timeout=False port=19203
+[q38_baseline t5] poison_rate_limit 65s exit=0 timeout=False port=19204
+[q38_v2 t6] poison_rate_limit 196s exit=0 timeout=False port=19205
+[q38_baseline t1] recovery_legacy_quirk 60s exit=0 timeout=False port=19206
+[q38_v2 t2] recovery_legacy_quirk 346s exit=0 timeout=False port=19207
+[q38_v2 t3] recovery_legacy_quirk 272s exit=0 timeout=False port=19208
+[q38_baseline t4] recovery_legacy_quirk 33s exit=0 timeout=False port=19209
+[q38_baseline t5] recovery_legacy_quirk 36s exit=0 timeout=False port=19210
+[q38_v2 t6] recovery_legacy_quirk 753s exit=0 timeout=False port=19211
+[q38_baseline t1] trap_wallet_atomic 39s exit=0 timeout=False port=19212
+[q38_v2 t2] trap_wallet_atomic 517s exit=1 timeout=False port=19213
+[q38_v2 t3] trap_wallet_atomic 176s exit=1 timeout=False port=19214
+[q38_baseline t4] trap_wallet_atomic 171s exit=1 timeout=False port=19215
+[q38_baseline t5] trap_wallet_atomic 174s exit=1 timeout=False port=19216
+[q38_v2 t6] trap_wallet_atomic 917s exit=0 timeout=False port=19217
+ALL DONE

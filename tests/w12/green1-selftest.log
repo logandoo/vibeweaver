@@ -1,0 +1,17 @@
+file:///Users/logan/Documents/DEV/SKILLS/vibeweaver/scripts/audit_selftest.mjs:2141
+  rec("T26b8 later failing final-run wins over an earlier bound one → B12 BAD", b12last && b12last.verdict === "BAD", b12last ? b12last.verdict : "missing")  const b12old = b12Case("t26-b12-old-log", LOG_HEAD + "- final-run: --final — pass=19/fail=0 log=tests/run.log\n", (root) => {
+                                                                                                                                                              ^^^^^
+
+SyntaxError: Unexpected token 'const'
+    at compileSourceTextModule (node:internal/modules/esm/utils:355:16)
+    at ModuleLoader.moduleStrategy (node:internal/modules/esm/translators:94:18)
+    at #translate (node:internal/modules/esm/loader:480:20)
+    at afterLoad (node:internal/modules/esm/loader:548:29)
+    at ModuleLoader.loadAndTranslate (node:internal/modules/esm/loader:553:12)
+    at #getOrCreateModuleJobAfterResolve (node:internal/modules/esm/loader:606:36)
+    at afterResolve (node:internal/modules/esm/loader:658:52)
+    at ModuleLoader.getOrCreateModuleJob (node:internal/modules/esm/loader:664:12)
+    at node:internal/modules/esm/loader:374:24
+    at TracingChannel.traceSync (node:diagnostics_channel:557:14)
+
+Node.js v26.12.0

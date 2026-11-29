@@ -1,0 +1,46 @@
+PASS  T1 clean pass — BAD=0 UNCERTAIN=0 escalate=false
+PASS  T1 no BAD checks — none
+PASS  T2 B-group markers BAD — B-BAD=10 totalBAD=10
+PASS  T2 red (blocks writes) — red=true
+PASS  T3 contradictory claims BAD — BAD among C1-C6: C1,C2,C3,C4,C5
+PASS  T3 red — red=true
+PASS  T4 zero BAD — BAD=0
+PASS  T4 UNCERTAIN present — UNCERTAIN=5
+PASS  T4 escalate on UNCERTAIN — reasons=UNCERTAIN
+PASS  T5 forbidden raw command BAD — BAD
+PASS  T5 fresh-run violation BAD — BAD — code changed after last verification_log write: src/code.ts
+PASS  T5 isForbiddenCommand unit
+PASS  T5 hashSession deterministic
+PASS  T6 event replay → gate_audit.md written — report AUDIT: BAD=8 UNCERTAIN=12 escalate=true reasons=[BAD,UNCERTAIN] BLOCKING=yes
+PASS  T7 RED blocks write (before hook) — GATE-BLOCKED thrown
+PASS  T7 tests/ stays writable while RED — evidence fix path open
+PASS  T8 forbidden command → BAD in report — C8 flagged
+PASS  T9 mid-task idle → no block — write passed
+PASS  T9 mid-task report written — report exists
+PASS  T10 project audit.json ignored → escalation still fires — AUDIT: BAD=9 UNCERTAIN=13 escalate=true reasons=[BAD,UNCERTAIN] BLOCKING=yes
+PASS  T11 gate-line template ↔ audit field coupling — all audit field regexes match the current SKILL.md template
+PASS  T11 SKILL.md stays under cap — 48916B
+PASS  T12 doc-only post-run commit NOT a violation — C6=OK C16=OK
+PASS  T13 skill-absent code write -> C17 escalate — AUDIT: BAD=0 UNCERTAIN=1 escalate=true reasons=[SKILL-ABSENT]
+PASS  T14 na without reason -> UNCERTAIN — UNCERTAIN — na without a stated skip reason (documentation-only/config-only/...)
+PASS  T14 na WITH reason -> OK — OK
+PASS  T15 red state blocks write — blocked
+PASS  T15 fix + rerun -> unblocked — writes allowed again
+PASS  T16 latching session stays blocked (in-session teeth) — A blocked
+PASS  T16 different session write auto-releases latch — takeover unblocked
+PASS  T17 code write blocked while self-RED — blocked
+PASS  T17 nested dev/tests/ golden file stays writable while RED — evidence fix path open
+PASS  T18 TTL-expired latch auto-releases without human action — 48h-old latch cleared
+PASS  T19 release recorded in state (redReleases) — releases=1
+PASS  T19 release trail surfaced in report footer — footer present
+
+=== CALIBRATION (real sessions) ===
+ses_fe7c71f07ffe tools=78 text=2099 skillLoaded=true → BAD=[A1,A2,B1,B2,B3,B4,B5,B6,B7,B8,B9,B10,C13] UNCERTAIN=[C1,C2,C3,C4,C5,C6,C7,C9,C10,C11,C12,C16,C14,C15,A4] markers-hit=[]
+ses_fe7d271feffe tools=83 text=13147 skillLoaded=false → BAD=[] UNCERTAIN=[C17] markers-hit=[]
+[forced] ses_fe7d271feffe tools=83 text=13147 skillLoaded=false → BAD=[A1,A2,B2,B3,B7,B8,B9,B10,C13] UNCERTAIN=[C1,C2,C3,C4,C5,C6,C7,C10,C12,C14,C15,A4] markers-hit=[B1,B4,B5,B6]
+ses_fe887712cffe tools=20 text=5368 skillLoaded=false → BAD=[] UNCERTAIN=[] markers-hit=[]
+[forced] ses_fe887712cffe tools=20 text=5368 skillLoaded=false → BAD=[A1,A2,B1,B2,B3,B4,B5,B6,B7,B8,B9,B10] UNCERTAIN=[C1,C2,C3,C4,C5,C6,C7,C9,C10,C11,C12,C13,C16,C14,C15,A4] markers-hit=[]
+ses_fe8cc60c4ffe tools=465 text=40503 skillLoaded=true → BAD=[A1,A2,B4,B7,B8,B9,B10,C13] UNCERTAIN=[C1,C2,C3,C4,C5,C6,C7,C9,C10,C11,C12,A4] markers-hit=[B1,B2,B3,B5,B6]
+
+=== SUMMARY ===
+fixture checks: 35, failures: 0

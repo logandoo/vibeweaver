@@ -1,0 +1,29 @@
+{
+ "version": 1,
+ "kind": "pixel-diff",
+ "ref": "tests/probe_vision.png",
+ "cand": "tests/probe_vision.png",
+ "width": 340,
+ "height": 150,
+ "diff_pixels": 0,
+ "total_pixels": 51000,
+ "diff_percent": 0.0,
+ "max_diff_percent": 1.0,
+ "threshold": 0.1,
+ "aa": true,
+ "pass": true,
+ "dimensions": {
+  "ref": [
+   340,
+   150
+  ],
+  "cand": [
+   340,
+   150
+  ],
+  "mismatch": false
+ },
+ "aa_pixels": 0,
+ "clusters": [],
+ "diff_image": "ui-diff-identical.png"
+}

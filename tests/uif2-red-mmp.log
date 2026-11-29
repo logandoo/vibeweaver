@@ -1,0 +1,10 @@
+Traceback (most recent call last):
+  File "/Users/logan/Documents/DEV/SKILLS/vibeweaver/scripts/mm_probe.py", line 321, in <module>
+    sys.exit(main())
+  File "/Users/logan/Documents/DEV/SKILLS/vibeweaver/scripts/mm_probe.py", line 315, in main
+    return selftest()
+  File "/Users/logan/Documents/DEV/SKILLS/vibeweaver/scripts/mm_probe.py", line 252, in selftest
+    cpng, cmeta = render_compare(variant=variant, rng=random.Random(7))
+  File "/Users/logan/Documents/DEV/SKILLS/vibeweaver/scripts/mm_probe.py", line 222, in _compare_not_implemented
+    raise NotImplementedError("comparative probe not implemented yet (RED)")
+NotImplementedError: comparative probe not implemented yet (RED)

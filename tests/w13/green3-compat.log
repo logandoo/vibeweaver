@@ -1,0 +1,11 @@
+file:///Users/logan/Documents/DEV/SKILLS/vibeweaver/tests/plugin_compat_test.mjs:37
+const TMP = path.join(os.tmpdir(), "vw-compat-test")
+                      ^
+
+ReferenceError: os is not defined
+    at file:///Users/logan/Documents/DEV/SKILLS/vibeweaver/tests/plugin_compat_test.mjs:37:23
+    at ModuleJobSync.run (node:internal/modules/esm/module_job:679:46)
+    at node:internal/modules/run_main:199:19
+    at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:105:5)
+
+Node.js v26.12.0

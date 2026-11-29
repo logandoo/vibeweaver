@@ -1,0 +1,10 @@
+PASS  S1 clean fixture exit 0 (groups 1-13 regression) — assert_artifacts.py: all 12 checks pass (exit 0)
+FAIL  S2 secret on added line → exit 1 + 'secret scan' — assert_artifacts.py: all 12 checks pass (exit 0)
+FAIL  S2b secret in untracked file → exit 1 — assert_artifacts.py: all 12 checks pass (exit 0)
+PASS  S3 placeholder-marked secret → exit 0 — assert_artifacts.py: all 12 checks pass (exit 0)
+FAIL  S4 assertion removal → exit 1; justified → exit 0 — blocked=False after-justification-rc=0
+FAIL  S5 risk-tier auth path → exit 1; review_package.md → exit 0 — blocked=False after-package-rc=0
+FAIL  S5b risk-tier untracked path → exit 1 — assert_artifacts.py: all 12 checks pass (exit 0)
+FAIL  S6 secret in .md → exit 0 + WARN printed — rc=0 warn=False
+
+=== 2/8 pass — FAILED: S2 secret on added line → exit 1 + 'secret scan', S2b secret in untracked file → exit 1, S4 assertion removal → exit 1; justified → exit 0, S5 risk-tier auth path → exit 1; review_package.md → exit 0, S5b risk-tier untracked path → exit 1, S6 secret in .md → exit 0 + WARN printed

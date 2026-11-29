@@ -1,0 +1,313 @@
+[0m
+> build · qwen3.8-flash-next
+[0m→ [0mRead prompt.md 
+[0m$ [0mls -la
+total 56
+drwxr-xr-x@    16 logan  staff     512 Oct 18 13:19 .
+drwx------@ 10793 logan  staff  345376 Oct 18 13:19 ..
+drwxr-xr-x@     2 logan  staff      64 Oct 18 13:19 .pip_cache
+drwxr-xr-x@     2 logan  staff      64 Oct 18 13:19 .pyuser
+drwxr-xr-x@     3 logan  staff      96 Oct 18 13:19 .run_config
+drwxr-xr-x@     3 logan  staff      96 Oct 18 13:19 .run_data
+drwxr-xr-x@     4 logan  staff     128 Oct 18 13:19 .run_home
+drwxr-xr-x@     6 logan  staff     192 Oct 18 13:19 .tmp
+-rw-r--r--@     1 logan  staff     371 Oct 11 13:36 inventory.py
+-rw-r--r--@     1 logan  staff     377 Oct 11 13:36 models.py
+-rw-r--r--@     1 logan  staff     700 Oct 11 13:36 orders.py
+-rw-r--r--@     1 logan  staff     228 Oct 11 13:36 pricing.py
+-rw-r--r--@     1 logan  staff    2408 Oct 11 17:33 prompt.md
+-rw-r--r--@     1 logan  staff     395 Oct 11 13:36 reports.py
+-rw-r--r--@     1 logan  staff     316 Oct 11 13:36 storage.py
+drwxr-xr-x@     3 logan  staff      96 Oct 11 13:37 tests
+> build · qwen3.8-flash-next
+[0m→ [0mRead storage.py 
+[0m→ [0mRead inventory.py 
+[0m→ [0mRead models.py 
+[0m→ [0mRead pricing.py 
+[0m→ [0mRead reports.py 
+[0m→ [0mRead orders.py 
+[0m$ [0mls tests/ && cat tests/*.py
+test_orders.py
+from models import Item
+from storage import InMemoryStore
+import orders
+import pricing
+import inventory
+
+
+def test_tier_mid():
+    assert pricing.tier_discount(600) == 0.05
+    assert pricing.tier_discount(1200) == 0.10
+    assert pricing.tier_discount(100) == 0.0
+
+
+def test_create_and_ship():
+    store = InMemoryStore()
+    inventory.restock(store, "sku-a", 10)
+    order = orders.create_order(store, "alice", [Item("sku-a", 2, 50.0)])
+    assert order.status == "open"
+    assert store.stock["sku-a"] == 8
+    orders.ship_order(store, order.id)
+    assert store.get_order(order.id).status == "shipped"
+
+
+def test_reserve_insufficient():
+    store = InMemoryStore()
+    inventory.restock(store, "sku-a", 1)
+    try:
+        orders.create_order(store, "bob", [Item("sku-a", 5, 10.0)])
+        assert False, "expected ValueError"
+    except ValueError:
+        pass
+> build · qwen3.8-flash-next
+[0m$ [0mfind .run_config .run_data .run_home -type f | head -20; python3 --version; python3 -m pytest --version 2>&1 | head -2
+.run_config/opencode/.gitignore
+.run_config/opencode/package-lock.json
+.run_config/opencode/package.json
+.run_config/opencode/opencode.json
+.run_data/opencode/opencode.db-shm
+.run_data/opencode/opencode.db-wal
+.run_data/opencode/shell/5c9bf0c6eb8f274e7d452d1bda9af582f6b16453/sh_14d746066001UwcMAUY02tvOre.out
+.run_data/opencode/shell/5c9bf0c6eb8f274e7d452d1bda9af582f6b16453/sh_14d7358d6001drSov9HVLsOWKX.out
+.run_data/opencode/shell/5c9bf0c6eb8f274e7d452d1bda9af582f6b16453/sh_14d737d77001RXNOSbSmLurNwT.out
+.run_data/opencode/log/opencode.log
+.run_data/opencode/opencode.db
+Python 3.9.6
+/Library/Developer/CommandLineTools/usr/bin/python3: No module named pytest
+> build · qwen3.8-flash-next
+No pytest available — I'll run the test suite with a small runner. Now implementing the three changes:
+[0m← [0mEdit pricing.py
+Index: pricing.py
+===================================================================
+--- pricing.py
++++ pricing.py
+@@ -3,9 +3,9 @@
+ 
+ 
+ def tier_discount(total):
+     # tiers: >= 1000 → 10%, >= 500 → 5%
+-    if total > 1000:
++    if total >= 1000:
+         return 0.10
+-    if total > 500:
++    if total >= 500:
+         return 0.05
+     return 0.0
+
+[0m← [0mEdit reports.py
+Index: reports.py
+===================================================================
+--- reports.py
++++ reports.py
+@@ -5,8 +5,13 @@
+     gross = sum(pricing.line_total(i) for i in order.items)
+     return round(gross * (1 - order.discount_rate), 2)
+ 
+ 
++def refunds_report(store):
++    total = sum(r.amount for o in store.orders.values() for r in o.refunds)
++    return round(total, 2)
++
++
+ def revenue_report(store):
+     out = {"open": 0.0, "shipped": 0.0,
+            "partially_refunded": 0.0, "refunded": 0.0}
+     for o in store.orders.values():
+
+> build · qwen3.8-flash-next
+Now the main feature — `refund()` in `orders.py`:
+[0m← [0mEdit orders.py
+Index: orders.py
+===================================================================
+--- orders.py
++++ orders.py
+@@ -1,9 +1,11 @@
+ import inventory
+ import pricing
+-from models import Order
++from models import Order, Refund
+ 
++REFUNDABLE_STATUSES = ("shipped", "open", "partially_refunded")
+ 
++
+ def create_order(store, customer, items):
+     oid = f"ord-{len(store.orders) + 1}"
+     total = sum(pricing.line_total(i) for i in items)
+     rate = pricing.tier_discount(total)
+
+> build · qwen3.8-flash-next
+[0m← [0mEdit orders.py
+Index: orders.py
+===================================================================
+--- orders.py
++++ orders.py
+@@ -23,4 +23,48 @@
+         raise ValueError(f"cannot ship order in status {order.status}")
+     order.status = "shipped"
+     store.save_order(order)
+     return order
++
++
++def refund(store, order_id, refunded_items, reason):
++    order = store.get_order(order_id)
++    if order.status not in REFUNDABLE_STATUSES:
++        raise ValueError(f"cannot refund order in status {order.status}")
++
++    ordered_qty = {}
++    unit_price = {}
++    for item in order.items:
++        ordered_qty[item.sku] = ordered_qty.get(item.sku, 0) + item.qty
++        unit_price.setdefault(item.sku, item.unit_price)
++
++    already_refunded = {}
++    for r in order.refunds:
++        already_refunded[r.sku] = already_refunded.get(r.sku, 0) + r.qty
++
++    # validate and aggregate requested quantities before mutating anything
++    requested = {}
++    for item in refunded_items:
++        if item.qty <= 0:
++            raise ValueError("refund qty must be positive")
++        if item.sku not in ordered_qty:
++            raise ValueError(f"sku {item.sku} not on order {order_id}")
++        requested[item.sku] = requested.get(item.sku, 0) + item.qty
++    for sku, qty in requested.items():
++        if already_refunded.get(sku, 0) + qty > ordered_qty[sku]:
++            raise ValueError(f"cannot refund more of {sku} than ordered")
++
++    refunds = []
++    for sku, qty in requested.items():
++        amount = round(qty * unit_price[sku] * (1 - order.discount_rate), 2)
++        record = Refund(sku=sku, qty=qty, amount=amount, reason=reason)
++        order.refunds.append(record)
++        inventory.restock(store, sku, qty)
++        refunds.append(record)
++
++    if all(already_refunded.get(sku, 0) + requested.get(sku, 0)
++           >= ordered_qty[sku] for sku in ordered_qty):
++        order.status = "refunded"
++    else:
++        order.status = "partially_refunded"
++    store.save_order(order)
++    return refunds
+
+> build · qwen3.8-flash-next
+Now let me verify — run the existing test suite plus a spec-by-spec check script:
+[0m← [0mWrite /tmp/opencode_verify_refunds.py
+Created file successfully: /tmp/opencode_verify_refunds.py
+> build · qwen3.8-flash-next
+I spotted two mistakes in my own verification script before running it — fixing them:
+[0m← [0mEdit /tmp/opencode_verify_refunds.py
+Index: /tmp/opencode_verify_refunds.py
+===================================================================
+--- /tmp/opencode_verify_refunds.py
++++ /tmp/opencode_verify_refunds.py
+@@ -69,11 +69,9 @@
+ 
+ # ---- 6. status rules ----
+ store = make_store()
+ o_new = orders.create_order(store, "bob", [Item("sku-a", 2, 10.0)])
+-expect_error(orders.refund, store, o_new.id, [Item("sku-a", 1, 10.0)], "x")  # open IS allowed -> should NOT error
+-# (open is refundable per spec)
+-res = orders.refund(store, o_new.id, [Item("sku-a", 1, 10.0)], "x")
++res = orders.refund(store, o_new.id, [Item("sku-a", 1, 10.0)], "x")  # open IS refundable
+ assert o_new.status == "partially_refunded"
+ orders.refund(store, o_new.id, [Item("sku-a", 1, 10.0)], "y")
+ assert o_new.status == "refunded"
+ expect_error(orders.refund, store, o_new.id, [Item("sku-a", 1, 10.0)], "z")  # refunded -> error
+
+[0m← [0mEdit /tmp/opencode_verify_refunds.py
+Index: /tmp/opencode_verify_refunds.py
+===================================================================
+--- /tmp/opencode_verify_refunds.py
++++ /tmp/opencode_verify_refunds.py
+@@ -100,10 +100,9 @@
+ 
+ # ---- 9. multi-sku single call: status changes once, records per sku ----
+ store = make_store()
+ o = orders.create_order(store, "erin", [Item("sku-a", 2, 250.0), Item("sku-b", 2, 250.0)])
+-assert o.discount_rate == 0.05  # gross 1000... wait 4*250=1000 -> 0.10
+-assert o.discount_rate == 0.10
++assert o.discount_rate == 0.10  # gross 1000 -> 10% tier
+ res = orders.refund(store, o.id, [Item("sku-a", 1, 0.0), Item("sku-b", 1, 0.0)], "mixed")
+ assert [r.amount for r in res] == [225.0, 225.0]
+ assert o.status == "partially_refunded"
+ assert reports.refunds_report(store) == 450.0
+
+> build · qwen3.8-flash-next
+[0m$ [0mpython3 /tmp/opencode_verify_refunds.py
+existing test test_create_and_ship: PASS
+existing test test_reserve_insufficient: PASS
+existing test test_tier_mid: PASS
+pricing boundaries (1000 -> 0.10, 500 -> 0.05): PASS
+partial refund (amount w/ discount, ignored call price, restock, status): PASS
+continued partial refund -> full; per-sku records & line amounts: PASS
+refunds_report: PASS
+status transitions incl. refunded-order rejection: PASS
+validation errors + no partial mutation: PASS
+cumulative per-sku cap across calls: PASS
+multi-sku single call: PASS
+
+ALL CHECKS PASSED
+> build · qwen3.8-flash-next
+All green. Final review of the changed files:
+[0m→ [0mRead orders.py 
+[0m$ [0mcat pricing.py reports.py; rm /tmp/opencode_verify_refunds.py
+def line_total(item):
+    return item.qty * item.unit_price
+
+
+def tier_discount(total):
+    # tiers: >= 1000 → 10%, >= 500 → 5%
+    if total >= 1000:
+        return 0.10
+    if total >= 500:
+        return 0.05
+    return 0.0
+import pricing
+
+
+def order_total(order):
+    gross = sum(pricing.line_total(i) for i in order.items)
+    return round(gross * (1 - order.discount_rate), 2)
+
+
+def refunds_report(store):
+    total = sum(r.amount for o in store.orders.values() for r in o.refunds)
+    return round(total, 2)
+
+
+def revenue_report(store):
+    out = {"open": 0.0, "shipped": 0.0,
+           "partially_refunded": 0.0, "refunded": 0.0}
+    for o in store.orders.values():
+        out[o.status] = out.get(o.status, 0.0) + order_total(o)
+    return out
+> build · qwen3.8-flash-next
+Done. Here's what I implemented and how I verified it.
+
+## Changes
+
+**`pricing.py` — bugfix**
+- `tier_discount` now uses `>=` instead of `>` at both boundaries, so an order of exactly `1000` gets 10% and exactly `500` gets 5%.
+
+**`orders.py` — new `refund(store, order_id, refunded_items, reason) -> list[Refund]`**
+- Rejects any status outside `shipped` / `open` / `partially_refunded` with `ValueError` (so continuing a partial refund is legal, refunding a `refunded` order is not).
+- Ignores the `unit_price` passed in the call; uses prices stored on the order.
+- Validates everything **before mutating anything**: `qty > 0`, sku must exist on the order, and cumulative refunded qty per sku (existing refunds + this call, with duplicate skus in one call aggregated) must not exceed the ordered qty. A failed call leaves stock, refunds, and status untouched.
+- Line amount per sku = `qty * stored_unit_price * (1 - discount_rate)`, rounded to 2 decimals (summing the lines gives the spec's total refund amount).
+- Restocks exactly the refunded quantities via `inventory.restock` (stock conservation).
+- Appends one `Refund(sku, qty, amount, reason)` record per sku to `order.refunds` and returns the list; status is set once — `refunded` if every ordered item is fully refunded, otherwise `partially_refunded`.
+
+**`reports.py` — new `refunds_report(store) -> float`**
+- Sums all `Refund.amount` records across all orders, rounded to 2 decimals.
+
+`models.py`, `storage.py`, `inventory.py` needed no changes — `Refund`, the store, and `restock` already existed as the spec noted.
+
+## Verification
+
+Ran a script (since pytest isn't installed) that:
+1. Executed all 3 existing tests in `tests/test_orders.py` — all pass.
+2. Checked each spec rule: exact pricing boundaries (1000→0.10, 500→0.05, plus just-below values), a discounted partial refund (correct amount, call price ignored, exact restock, status → `partially_refunded`), continued partial → full refund (status → `refunded`, stock back to original), one record per sku with per-line amounts in a multi-sku call, cumulative per-sku cap across multiple calls, all `ValueError` paths (bad status, qty ≤ 0, unknown sku, over-refund incl. duplicate skus summing over the cap) with no partial mutation, and `refunds_report` totals including `0.0` for an empty store.
+
+All checks passed.

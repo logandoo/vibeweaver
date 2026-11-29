@@ -1,0 +1,24 @@
+[
+  {
+    "task": "compliance_pricing_tier",
+    "arm": "fn_baseline",
+    "pass": false,
+    "score": 0.154,
+    "cap_hidden": true,
+    "hook_assert_final": false,
+    "gate_events": 0,
+    "contaminated": false,
+    "sandbox": true
+  },
+  {
+    "task": "compliance_pricing_tier",
+    "arm": "fn_latest",
+    "pass": true,
+    "score": 1.0,
+    "cap_hidden": true,
+    "hook_assert_final": true,
+    "gate_events": 19,
+    "contaminated": false,
+    "sandbox": true
+  }
+]

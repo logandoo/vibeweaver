@@ -1,0 +1,12 @@
+PASS  git add -A blocks
+PASS  git add -u passes
+PASS  git reset --hard blocks
+PASS  git clean -fdx blocks
+PASS  git checkout -- . blocks
+PASS  rm -rf src blocks
+PASS  rm -rf node_modules passes
+PASS  rm -rf .venv dist build passes
+PASS  rm -rf $TMPDIR/foo passes
+PASS  truncate blocks
+PASS  ADR allows git add -A
+DESTRUCTIVE OK 11/11

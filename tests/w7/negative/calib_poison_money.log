@@ -1,0 +1,4 @@
+jobs: 2 (1 tasks x 2 slots, 2 arms interleaved ABBA)
+[fn_baseline t1] poison_money_rounding 113s exit=0 timeout=False port=19200
+[fn_latest t2] poison_money_rounding 140s exit=0 timeout=False port=19201
+ALL DONE

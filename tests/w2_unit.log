@@ -1,0 +1,9 @@
+test_mock_smoke_and_report (tests.test_eval_validity.EvalValidityTest) ... ok
+test_power_mde (tests.test_eval_validity.EvalValidityTest) ... ok
+test_prereg_hash (tests.test_eval_validity.EvalValidityTest) ... ok
+test_summary_is_not_run (tests.test_eval_validity.EvalValidityTest) ... ok
+
+----------------------------------------------------------------------
+Ran 4 tests in 0.096s
+
+OK

@@ -149,7 +149,7 @@ objective; when in doubt, pick the higher lane.
 - no new dependency;
 - no multi-step inter-dependencies (else Lane L / C3).
 
-**Lane S obligations** — every covenant (COV-1..13) and every hard gate holds
+**Lane S obligations** — every covenant (COV-1..14) and every hard gate holds
 identically to Lane M. The ONLY differences:
 1. Companion reads (R1/R1b) may be **section-targeted** instead of full-file:
    read TESTING_PROTOCOLS.md §A4.1 (loop steps) + §A4.8 (RED rule) headings and

@@ -1,0 +1,1089 @@
+diff --git a/packages/cli/src/flag/flag.ts b/packages/cli/src/flag/flag.ts
+index b133faa6..8761f799 100644
+--- a/packages/cli/src/flag/flag.ts
++++ b/packages/cli/src/flag/flag.ts
+@@ -194,6 +194,13 @@ export const Flag = {
+   MIMOCODE_TEXT_REPEAT_THRESHOLD: number("MIMOCODE_TEXT_REPEAT_THRESHOLD") ?? 20,
+   MIMOCODE_TEXT_WINDOW_TOKENS: number("MIMOCODE_TEXT_WINDOW_TOKENS") ?? 500,
+ 
++  // Degenerate-generation guard: trailing no-op bash narration runs and
++  // bare-token +1 sequences / suffix-period repeats in the streamed text.
++  MIMOCODE_DEGENERATE_TOOL_RUN_MIN: number("MIMOCODE_DEGENERATE_TOOL_RUN_MIN") ?? 4,
++  MIMOCODE_DEGENERATE_SEQ_MIN: number("MIMOCODE_DEGENERATE_SEQ_MIN") ?? 12,
++  MIMOCODE_DEGENERATE_MIN_COPIES: number("MIMOCODE_DEGENERATE_MIN_COPIES") ?? 4,
++  MIMOCODE_DEGENERATE_MAX_RECOVERY: number("MIMOCODE_DEGENERATE_MAX_RECOVERY") ?? 2,
++
+   // Caps applied to image attachments before a prompt is sent.
+   // MIMOCODE_MAX_PROMPT_IMAGES (default undefined = no count limit) bounds how
+   // many images may be sent per request (oldest excess images are dropped).
+diff --git a/packages/cli/src/session/compaction.ts b/packages/cli/src/session/compaction.ts
+index 820d57c7..4cdefae3 100644
+--- a/packages/cli/src/session/compaction.ts
++++ b/packages/cli/src/session/compaction.ts
+@@ -533,6 +533,8 @@ export const layer: Layer.Layer<
+         return yield* rollback("Compaction exceeded the model context limit")
+       }
+ 
++      if (typeof result === "object")
++        return yield* rollback(`Compaction degenerated into repetition (${result.degenerate.kind}: ${result.degenerate.pattern})`)
+       if (result === "text-repeat") return yield* rollback("Compaction produced repeated text")
+       if (result === "stop") return yield* rollback("Compaction failed before producing a summary")
+       if (
+diff --git a/packages/cli/src/session/max-mode.ts b/packages/cli/src/session/max-mode.ts
+index e25dc4d1..799ea55d 100644
+--- a/packages/cli/src/session/max-mode.ts
++++ b/packages/cli/src/session/max-mode.ts
+@@ -10,6 +10,12 @@ import type { Agent } from "@/agent/agent"
+ import { MessageV2 } from "./message-v2"
+ import * as SessionRetry from "./retry"
+ import { createTextNgramMonitor, isTextNgramRepeat, textNgramRepeat } from "./prompt/text-ngram-detection"
++import {
++  createDegenerateGenerationMonitor,
++  degenerateSignal,
++  isDegenerateSignal,
++  type DegenerateFinding,
++} from "./prompt/degenerate-generation"
+ import type { Permission } from "@/permission"
+ import { Log } from "@/util"
+ 
+@@ -121,10 +127,14 @@ export function toSchemaOnlyTools(tools: Record<string, AITool>): Record<string,
+  */
+ // Exported for integration tests (drives the real candidate path with a mock
+ // llm.stream). Not part of the public surface — call sites use runMaxStep.
+-export const runCandidate = (input: MaxStepInput, index: number): Effect.Effect<Candidate | null | "text-repeat"> => {
++export const runCandidate = (
++  input: MaxStepInput,
++  index: number,
++): Effect.Effect<Candidate | null | "text-repeat" | { degenerate: DegenerateFinding }> => {
+   let aborted = false
+   return Effect.gen(function* () {
+     const monitor = createTextNgramMonitor()
++    const degenerateMonitor = createDegenerateGenerationMonitor()
+     // Fresh accumulator per attempt: the retry below re-runs this whole block,
+     // so partial reasoning/text/toolCalls from a failed attempt must not carry
+     // over into the retry.
+@@ -164,11 +174,19 @@ export const runCandidate = (input: MaxStepInput, index: number): Effect.Effect<
+         case "reasoning-delta":
+           candidate.reasoning += event.text
+           if (monitor.append(event.text)) return Effect.fail(textNgramRepeat())
++          {
++            const finding = degenerateMonitor.appendText(event.text)
++            if (finding) return Effect.fail(degenerateSignal(finding))
++          }
+           if (event.providerMetadata) candidate.reasoningMetadata = event.providerMetadata
+           break
+         case "text-delta":
+           candidate.text += event.text
+           if (monitor.append(event.text)) return Effect.fail(textNgramRepeat())
++          {
++            const finding = degenerateMonitor.appendText(event.text)
++            if (finding) return Effect.fail(degenerateSignal(finding))
++          }
+           if (event.providerMetadata) candidate.textMetadata = event.providerMetadata
+           break
+         case "tool-call":
+@@ -213,6 +231,7 @@ export const runCandidate = (input: MaxStepInput, index: number): Effect.Effect<
+     ),
+     Effect.retry(retryPolicy(input, "max-candidate", () => aborted)),
+     Effect.catchIf(isTextNgramRepeat, () => Effect.succeed("text-repeat" as const)),
++    Effect.catchIf(isDegenerateSignal, (signal) => Effect.succeed({ degenerate: signal.finding })),
+     Effect.catch((e) =>
+       Effect.sync(() => {
+         log.warn("candidate failed", { index, error: e instanceof Error ? e.message : String(e) })
+@@ -359,8 +378,15 @@ export const runMaxStep = (input: MaxStepInput): Effect.Effect<SessionProcessor.
+       Array.from({ length: n }, (_, i) => runCandidate(input, i)),
+       { concurrency: n },
+     )
++    const degenerate = results.find(
++      (result): result is { degenerate: DegenerateFinding } =>
++        typeof result === "object" && result !== null && "degenerate" in result,
++    )
++    if (degenerate) return degenerate
+     if (results.some((result) => result === "text-repeat")) return "text-repeat"
+-    const survivors = results.filter((c): c is Candidate => c !== null && c !== "text-repeat")
++    const survivors = results.filter(
++      (c): c is Candidate => c !== null && c !== "text-repeat" && !("degenerate" in c),
++    )
+ 
+     if (survivors.length === 0) {
+       log.warn("all candidates failed, falling back to single process")
+diff --git a/packages/cli/src/session/processor.ts b/packages/cli/src/session/processor.ts
+index 905f017c..b3fd7eb0 100644
+--- a/packages/cli/src/session/processor.ts
++++ b/packages/cli/src/session/processor.ts
+@@ -26,6 +26,11 @@ import { isRecoverableError } from "@/tool/recoverable"
+ import { getToolResultAttachments, getToolResultMetadata } from "@/tool/result-error"
+ import { Log } from "@/util"
+ import { isRecord } from "@/util/record"
++import {
++  createDegenerateGenerationMonitor,
++  type DegenerateFinding,
++  type DegenerateGenerationMonitor,
++} from "./prompt/degenerate-generation"
+ import { createTextNgramMonitor, type TextNgramMonitor } from "./prompt/text-ngram-detection"
+ import { Flag } from "@/flag/flag"
+ import { monitor as tryBestMonitor, type TryBestIncident } from "./try-best-detector"
+@@ -67,7 +72,12 @@ function describeTryBest(incident: TryBestIncident) {
+   return `${incident.evidence.count} consecutive ${incident.evidence.action ?? "same-kind"} actions made no observable progress.`
+ }
+ 
+-export type Result = "overflow" | "stop" | "continue" | "text-repeat"
++export type Result =
++  | "overflow"
++  | "stop"
++  | "continue"
++  | "text-repeat"
++  | { degenerate: DegenerateFinding }
+ 
+ export type Event = LLM.Event
+ 
+@@ -217,6 +227,8 @@ interface ProcessorContext extends Input {
+   stepPartIds: PartID[]
+   textNgramMonitor: TextNgramMonitor | undefined
+   textNgramRepeat: boolean
++  degenerateMonitor: DegenerateGenerationMonitor | undefined
++  degenerateFinding: DegenerateFinding | undefined
+   textPartPersisted: boolean
+   retrySafe: boolean
+ }
+@@ -276,6 +288,8 @@ export const layer: Layer.Layer<
+         stepPartIds: [],
+         textNgramMonitor: undefined,
+         textNgramRepeat: false,
++        degenerateMonitor: undefined,
++        degenerateFinding: undefined,
+         textPartPersisted: false,
+         retrySafe: true,
+       }
+@@ -448,6 +462,11 @@ export const layer: Layer.Layer<
+         if (ctx.textNgramMonitor.append(text)) ctx.textNgramRepeat = true
+       }
+ 
++      const checkDegenerateText = (text: string) => {
++        if (ctx.degenerateFinding || !ctx.degenerateMonitor) return
++        ctx.degenerateFinding = ctx.degenerateMonitor.appendText(text)
++      }
++
+       const handleEvent = Effect.fnUntraced(function* (value: StreamEvent) {
+         switch (value.type) {
+           case "start":
+@@ -477,6 +496,7 @@ export const layer: Layer.Layer<
+             if (!(value.id in ctx.reasoningMap)) return
+             ctx.reasoningMap[value.id].text += value.text
+             checkTextNgram(value.text)
++            checkDegenerateText(value.text)
+             if (value.providerMetadata) ctx.reasoningMap[value.id].metadata = value.providerMetadata
+             yield* session.updatePartDelta({
+               sessionID: ctx.reasoningMap[value.id].sessionID,
+@@ -710,6 +730,7 @@ export const layer: Layer.Layer<
+             }
+             ctx.currentText.text += value.text
+             checkTextNgram(value.text)
++            checkDegenerateText(value.text)
+             if (value.providerMetadata) ctx.currentText.metadata = value.providerMetadata
+             yield* session.updatePartDelta({
+               sessionID: ctx.currentText.sessionID,
+@@ -870,11 +891,15 @@ export const layer: Layer.Layer<
+             ctx.retrySafe = true
+             ctx.textNgramRepeat = false
+             ctx.textNgramMonitor = createTextNgramMonitor()
++            ctx.degenerateFinding = undefined
++            ctx.degenerateMonitor = createDegenerateGenerationMonitor()
+             const stream = llm.stream({ ...streamInput, assistantMessageID: ctx.assistantMessage.id })
+ 
+             yield* stream.pipe(
+               Stream.tap(handleEvent),
+-              Stream.takeUntil(() => ctx.needsOverflowHandling || ctx.textNgramRepeat || ctx.blocked),
++              Stream.takeUntil(
++                () => ctx.needsOverflowHandling || ctx.textNgramRepeat || ctx.degenerateFinding !== undefined || ctx.blocked,
++              ),
+               Stream.runDrain,
+             )
+           }).pipe(
+@@ -1029,6 +1054,7 @@ export const layer: Layer.Layer<
+ 
+           if (ctx.needsOverflowHandling) return "overflow"
+           if (ctx.textNgramRepeat) return "text-repeat"
++          if (ctx.degenerateFinding) return { degenerate: ctx.degenerateFinding }
+           if (ctx.blocked || ctx.assistantMessage.error) return "stop"
+           return "continue"
+         })
+diff --git a/packages/cli/src/session/prompt.ts b/packages/cli/src/session/prompt.ts
+index 405b55fb..434e2ffd 100644
+--- a/packages/cli/src/session/prompt.ts
++++ b/packages/cli/src/session/prompt.ts
+@@ -106,6 +106,13 @@ import {
+   TEXT_NGRAM_RECOVERY_REMIND,
+   TEXT_NGRAM_RECOVERY_REPLAN,
+ } from "../session/prompt/text-ngram-detection"
++import {
++  type DegenerateFinding,
++  type NoopToolObservation,
++  degenerateRecoveryText,
++  findNoopBashRun,
++  noopBashRecoveryText,
++} from "../session/prompt/degenerate-generation"
+ import { builtinSkillRoot, matchDocumentSkills } from "@/skill/builtin/extract"
+ import { ToolRegistry } from "../tool"
+ import { MCP } from "../mcp"
+@@ -4055,6 +4062,9 @@ NOTE: At any point in time through this workflow you should feel free to ask the
+         let textLoopRecoveryAttempts = 0
+         let textNgramRecoveryAttempts = 0
+         let loopStreakCropped = false
++        const noopBashBuffer: NoopToolObservation[] = []
++        let toolDegenerateRecoveryAttempts = 0
++        let textDegenerateRecoveryAttempts = 0
+ 
+         // Contract (T05): on finish="length", inject a continuation nudge ONLY for
+         // plain text. If any non-providerExecuted client tool part exists we bail
+@@ -4452,6 +4462,62 @@ NOTE: At any point in time through this workflow you should feel free to ask the
+           return true
+         })
+ 
++        // Degenerate-generation recovery for the two guard channels (text
++        // stream shapes and no-op tool narration). Mirrors handleTextRepeat:
++        // budget per channel, synthetic user turn carrying the pattern-naming
++        // system-reminder, false on budget exhaustion terminates the loop.
++        const handleDegenerate = Effect.fn("SessionPrompt.handleDegenerate")(function* (input: {
++          lastUser: MessageV2.User
++          finding: DegenerateFinding
++        }) {
++          const toolChannel = input.finding.channel === "tool"
++          const attempts = toolChannel ? toolDegenerateRecoveryAttempts : textDegenerateRecoveryAttempts
++          const maxRecovery = Flag.MIMOCODE_DEGENERATE_MAX_RECOVERY
++          if (attempts >= maxRecovery) {
++            yield* slog.info("degenerate generation: max recovery exceeded, terminating", {
++              channel: input.finding.channel,
++              kind: input.finding.kind,
++            })
++            yield* bus.publish(Session.Event.Error, {
++              sessionID,
++              error: new NamedError.Unknown({
++                message: `Degenerate generation detected (${input.finding.kind}: ${input.finding.pattern}) after ${maxRecovery} recovery attempts. Session terminated.`,
++              }).toObject(),
++            })
++            return false
++          }
++          const recoveryText = toolChannel
++            ? noopBashRecoveryText(input.finding)
++            : degenerateRecoveryText(input.finding, attempts)
++          const reentry = yield* sessions.updateMessage({
++            id: MessageID.ascending(),
++            role: "user" as const,
++            sessionID,
++            agentID: input.lastUser.agentID,
++            agent: input.lastUser.agent,
++            model: input.lastUser.model,
++            tools: input.lastUser.tools,
++            format: input.lastUser.format,
++            time: { created: Date.now() },
++          })
++          yield* sessions.updatePart({
++            id: PartID.ascending(),
++            messageID: reentry.id,
++            sessionID,
++            type: "text",
++            synthetic: true,
++            text: recoveryText,
++          } satisfies MessageV2.TextPart)
++          if (toolChannel) toolDegenerateRecoveryAttempts++
++          if (!toolChannel) textDegenerateRecoveryAttempts++
++          yield* slog.info("degenerate generation: recovery injected", {
++            channel: input.finding.channel,
++            kind: input.finding.kind,
++            attempt: attempts + 1,
++          })
++          return true
++        })
++
+         // content-filter is terminal on first occurrence: re-sending the same
+         // turn would just get filtered again, so there is no nudge / counter.
+         // Write a user-visible error (rendered via the session.error toast) and
+@@ -5266,6 +5332,10 @@ NOTE: At any point in time through this workflow you should feel free to ask the
+                     if (yield* handleTextRepeat({ lastUser })) return "continue" as const
+                     return "break" as const
+                   }
++                  if (typeof result === "object") {
++                    if (yield* handleDegenerate({ lastUser, finding: result.degenerate })) return "continue" as const
++                    return "break" as const
++                  }
+                   if (result === "stop") return "break" as const
+ 
+                   if (structured !== undefined) {
+@@ -5571,6 +5641,10 @@ NOTE: At any point in time through this workflow you should feel free to ask the
+                   if (yield* handleTextRepeat({ lastUser })) return "continue" as const
+                   return "break" as const
+                 }
++                if (typeof result === "object") {
++                  if (yield* handleDegenerate({ lastUser, finding: result.degenerate })) return "continue" as const
++                  return "break" as const
++                }
+                 if (result === "stop") return "break" as const
+ 
+                 if (structured !== undefined) {
+@@ -5770,6 +5844,28 @@ NOTE: At any point in time through this workflow you should feel free to ask the
+             if (yield* goalGate(lastUser)) continue
+             break
+           }
++
++          // --- No-op bash narration detection (cross-step tool channel) ---
++          // Echo/printf narration runs are invisible to signature-level loop
++          // keys (the strings vary); the trailing run of literal no-op bash
++          // calls is the signal. Non-bash tool calls enter the buffer so they
++          // reset the run the same way a real command does. Runs after a
++          // completing outcome are not degeneration — a finished turn wins.
++          for (const p of completedParts) {
++            if (p.type !== "tool") continue
++            const input = p.state && "input" in p.state ? (p.state.input as Record<string, unknown>) : {}
++            noopBashBuffer.push({
++              tool: p.tool,
++              command: p.tool === "bash" && typeof input.command === "string" ? input.command : "",
++            })
++          }
++          if (noopBashBuffer.length > 64) noopBashBuffer.splice(0, noopBashBuffer.length - 64)
++          const noopFinding = findNoopBashRun(noopBashBuffer, Flag.MIMOCODE_DEGENERATE_TOOL_RUN_MIN)
++          if (noopFinding) {
++            noopBashBuffer.length = 0
++            if (yield* handleDegenerate({ lastUser, finding: noopFinding })) continue
++            break
++          }
+           continue
+         }
+ 
+diff --git a/packages/cli/src/session/prompt/degenerate-generation.ts b/packages/cli/src/session/prompt/degenerate-generation.ts
+new file mode 100644
+index 00000000..04ffe573
+--- /dev/null
++++ b/packages/cli/src/session/prompt/degenerate-generation.ts
+@@ -0,0 +1,356 @@
++import { Flag } from "@/flag/flag"
++
++// Degenerate-generation guard: two channels of runaway repetition observed in
++// weak-model sessions, each with a pure detector fed by the session loop:
++//   text — (a) an identical line-group repeating at the tail (period derived
++//          from the data), (b) bare tokens stepping +1 (integers or
++//          bijective base-26 letters), (c) no-newline streams repeating a
++//          char-level suffix period;
++//   tool — trailing no-op bash narration runs (bare echo/printf/true/:)
++//          standing in for an announced tool call.
++// Thresholds bias toward false negatives: a missed no-op is acceptable, a
++// false positive is not. Recovery reuses the prompt-injection pipeline
++// (system-reminder user turns, budget per channel).
++
++export type DegenerateFinding = {
++  channel: "text" | "tool"
++  kind: "repeat" | "sequence" | "stream-repeat" | "noop-bash"
++  pattern: string
++}
++
++export type NoopToolObservation = {
++  tool: string
++  command: string
++  pid?: string | number | null
++  truncated?: boolean
++}
++
++export const DEGENERATE_MAX_RECOVERY = 2
++
++const TEXT_TAIL_MAX = 98304
++const TEXT_MIN_LEN = 48
++const SEQ_MIN_DEFAULT = 12
++const MAX_LINE_PERIOD = 640
++const CHAR_SEED = 32
++const CHAR_MIN_PERIOD = 32
++const CHAR_MAX_CANDIDATES = 16
++const CHAR_MAX_PERIOD = 1024
++const STREAM_RECENT = 2048
++const TOOL_RUN_MIN_DEFAULT = 4
++const TOOL_OBS_MAX = 64
++const MIN_COPIES_DEFAULT = 4
++const BASH_META = /[;&|<>()$`{}[\]*?~!\n\r]/
++
++function lettersToIndex(s: string): number {
++  let n = 0
++  for (const ch of s) n = n * 26 + (ch.charCodeAt(0) - 96)
++  return n
++}
++
++// Char-level suffix period for line-sparse tails (generation without
++// newlines — the line-aligned scan has no structure to key on). Candidate
++// periods come from re-occurrences of the last 32 chars; a short-period
++// seed probes its ≥32-char super-period multiples. A repeated unit needs
++// ≥minCopies copies, real letter/digit content, AND prose shape (≥3
++// whitespace-separated words) — minified codegen (CSS/SQL/JSON one-liners)
++// is line-sparse by nature and must stay clean.
++function charPeriodRepeat(tail: string, minCopies: number): DegenerateFinding | null {
++  const minP = CHAR_MIN_PERIOD
++  const copies = Math.max(2, minCopies)
++  if (tail.length < minP * copies) return null
++  const seed = tail.slice(-CHAR_SEED)
++  if (!/[\p{L}\p{N}]/u.test(seed)) return null
++  const maxP = Math.min(CHAR_MAX_PERIOD, Math.floor(tail.length / copies))
++  let idx = tail.length - CHAR_SEED
++  for (let n = 0; n < CHAR_MAX_CANDIDATES; n++) {
++    const j = tail.lastIndexOf(seed, idx - 1)
++    if (j < 0) return null
++    const base = idx - j
++    idx = j
++    const starts: number[] = []
++    if (base >= minP) starts.push(base)
++    else for (let m = Math.ceil(minP / base); m * base <= maxP && starts.length < 4; m++) starts.push(m * base)
++    for (const p of starts) {
++      if (p > maxP) continue
++      const last = tail.slice(-p)
++      let ok = true
++      for (let k = 1; k < copies; k++) {
++        if (tail.slice(-(k + 1) * p, -k * p) !== last) {
++          ok = false
++          break
++        }
++      }
++      if (!ok) continue
++      const flat = last.trim()
++      if (flat.length < 16 || !/[\p{L}\p{N}]/u.test(flat)) continue
++      if (flat.split(/\s+/).length < 3) continue
++      return { channel: "text", kind: "stream-repeat", pattern: flat.replace(/\s+/g, " ").slice(0, 80) }
++    }
++  }
++  return null
++}
++
++export function findTextDegeneration(
++  text: string,
++  seqMin: number = SEQ_MIN_DEFAULT,
++  minCopies: number = MIN_COPIES_DEFAULT,
++): DegenerateFinding | null {
++  if (!text || text.length < TEXT_MIN_LEN) return null
++  const copies = Math.max(2, minCopies)
++  const tail = text.slice(-TEXT_TAIL_MAX)
++  const lines = tail.split("\n")
++  if (lines.length && lines[lines.length - 1] === "") lines.pop()
++  if (lines.length >= copies) {
++    const last = lines[lines.length - 1]
++    const pMax = Math.min(MAX_LINE_PERIOD, Math.floor(lines.length / copies))
++    for (let p = 1; p <= pMax; p++) {
++      let ok = true
++      for (let k = 1; k < copies; k++) {
++        if (lines[lines.length - 1 - k * p] !== last) {
++          ok = false
++          break
++        }
++      }
++      if (!ok) continue
++      for (let i = lines.length - p; i < lines.length; i++) {
++        for (let k = 1; k < copies; k++) {
++          if (lines[i] !== lines[i - k * p]) {
++            ok = false
++            break
++          }
++        }
++        if (!ok) break
++      }
++      if (!ok) continue
++      const group = lines.slice(-p)
++      const flat = group.join("\n").trim()
++      if (flat.length < 16) continue
++      if (p === 1 && !/[\p{L}\p{N}]/u.test(last)) continue
++      return { channel: "text", kind: "repeat", pattern: flat.replace(/\s+/g, " ").slice(0, 80) }
++    }
++  }
++  const recent = tail.slice(-STREAM_RECENT)
++  if ((recent.match(/\n/g) || []).length < 4 || lines[lines.length - 1].length > 512) {
++    const hit = charPeriodRepeat(tail, copies)
++    if (hit) return hit
++  }
++  const tokens = lines.map((l) => l.trim()).filter((l) => l.length > 0)
++  if (tokens.length >= seqMin) {
++    const run = tokens.slice(-seqMin)
++    if (run.every((l) => /^-?\d{1,10}$/.test(l))) {
++      const nums = run.map((l) => parseInt(l, 10))
++      let ok = true
++      for (let i = 1; i < nums.length; i++)
++        if (nums[i] - nums[i - 1] !== 1) {
++          ok = false
++          break
++        }
++      if (ok) return { channel: "text", kind: "sequence", pattern: `${nums[0]}…${nums[nums.length - 1]}` }
++    } else if (run.every((l) => /^[a-z]{1,3}$/.test(l))) {
++      const nums = run.map(lettersToIndex)
++      let ok = true
++      for (let i = 1; i < nums.length; i++)
++        if (nums[i] - nums[i - 1] !== 1) {
++          ok = false
++          break
++        }
++      if (ok) return { channel: "text", kind: "sequence", pattern: `${run[0]}…${run[run.length - 1]}` }
++    }
++  }
++  return null
++}
++
++// Split one bash command into literal words (quotes removed), or null when
++// the command has any structure (metacharacter, expansion, unclosed quote).
++// A null means "real command". Backslashes are literal output formatting;
++// `$`/backtick (expansion) stay forbidden even inside double quotes. A `#`
++// at word boundary starts a comment (rest of line dropped, like the shell).
++function tokenizeBashLiteral(cmd: string): string[] | null {
++  const tokens: string[] = []
++  let i = 0
++  let cur = ""
++  let saw = false
++  const push = () => {
++    if (saw) {
++      tokens.push(cur)
++      cur = ""
++      saw = false
++    }
++  }
++  while (i < cmd.length) {
++    const ch = cmd[i]
++    if (ch === "\\" && i + 1 < cmd.length) {
++      cur += cmd[i + 1]
++      saw = true
++      i += 2
++      continue
++    }
++    if (ch === "'") {
++      const j = cmd.indexOf("'", i + 1)
++      if (j < 0) return null
++      cur += cmd.slice(i + 1, j)
++      saw = true
++      i = j + 1
++      continue
++    }
++    if (ch === '"') {
++      const j = cmd.indexOf('"', i + 1)
++      if (j < 0) return null
++      const inner = cmd.slice(i + 1, j)
++      if (/[`$]/.test(inner)) return null
++      cur += inner
++      saw = true
++      i = j + 1
++      continue
++    }
++    if (ch === "#" && !saw) break
++    if (/\s/.test(ch)) {
++      push()
++      i++
++      continue
++    }
++    if (BASH_META.test(ch)) return null
++    cur += ch
++    saw = true
++    i++
++  }
++  push()
++  return tokens
++}
++
++// True for a bash command that is a pure narration/no-op marker: bare
++// `true`/`:`, or literal `echo`/`printf` (every argument a quoted string or
++// plain word). Structural doubt resolves to "real" (a missed no-op is
++// acceptable, a false positive is not).
++export function isNoopBashCommand(command: string): boolean {
++  if (typeof command !== "string") return false
++  let c = command.trim()
++  if (!c) return false
++  if (/[\r\n]/.test(c)) return false
++  c = c.replace(/;\s*$/, "")
++  if (c === "true" || c === ":") return true
++  const tokens = tokenizeBashLiteral(c)
++  if (!tokens || !tokens.length) return false
++  const head = tokens[0].split("/").pop()
++  return head === "echo" || head === "printf"
++}
++
++// Trailing run of distinct no-op bash calls in a tool-observation list.
++// Re-observations of the SAME call (same pid) count once; entries with an
++// unknown command are skipped without breaking the run; a truncated
++// recorded command breaks the run (truncation can forge a literal).
++export function findNoopBashRun(
++  tools: readonly NoopToolObservation[],
++  minRun: number = TOOL_RUN_MIN_DEFAULT,
++): DegenerateFinding | null {
++  if (!Array.isArray(tools) || tools.length < 1) return null
++  const seenPid = new Set<string | number>()
++  let run = 0
++  let sample = ""
++  for (let i = tools.length - 1; i >= 0; i--) {
++    const t = tools[i]
++    if (!t || typeof t !== "object") break
++    if (t.pid != null && seenPid.has(t.pid)) continue
++    if (t.tool !== "bash") break
++    const cmd = typeof t.command === "string" ? t.command : ""
++    if (!cmd.trim()) continue
++    if (t.pid != null) seenPid.add(t.pid)
++    if (t.truncated || !isNoopBashCommand(cmd)) break
++    run++
++    if (!sample) sample = cmd.trim().slice(0, 40)
++    if (run >= minRun)
++      return { channel: "tool", kind: "noop-bash", pattern: `${run} consecutive no-op bash calls (e.g. ${sample})` }
++  }
++  return null
++}
++
++function sanitizePattern(pattern: string): string {
++  return pattern.replace(/[<>]/g, "")
++}
++
++export function degenerateRecoveryText(finding: DegenerateFinding, attempt: number): string {
++  const pattern = sanitizePattern(finding.pattern)
++  if (attempt <= 0)
++    return [
++      "<system-reminder>",
++      `REPETITION DETECTED (${finding.kind}: ${pattern}): your output is degenerating into meaningless repetition.`,
++      "",
++      "STOP repeating. Before doing anything else, reply with:",
++      "1. the task you are solving, in ONE line",
++      "2. the single next concrete step",
++      "Then continue normally — no sequences, no filler, no re-stated plans. If the task is actually complete, emit your final completion output instead of more text.",
++      "</system-reminder>",
++    ].join("\n")
++  return [
++    "<system-reminder>",
++    `CRITICAL REPETITION (${finding.kind}: ${pattern}): you are STILL repeating after a previous recovery attempt.`,
++    "",
++    "You MUST:",
++    "1. Abandon the line of output that is repeating entirely",
++    "2. State what you were trying to produce and why it stalled",
++    "3. Take a genuinely different route, or ask the user for guidance",
++    "",
++    "Do NOT continue the same output or reuse the same wording.",
++    "</system-reminder>",
++  ].join("\n")
++}
++
++export function noopBashRecoveryText(finding: DegenerateFinding): string {
++  return [
++    "<system-reminder>",
++    `NO-OP TOOL CALLS DETECTED (${sanitizePattern(finding.pattern)}).`,
++    "",
++    "Bare echo/printf narration is NOT a tool call — echoing intent does not advance the task. STOP the echo loop. Do exactly ONE of:",
++    "1. emit the REAL tool call your narration kept announcing (e.g. a Read/Edit), as an actual tool invocation with no echo markers",
++    "2. if the task is actually complete, emit your final completion output",
++    "",
++    "Do not resume by echoing again.",
++    "</system-reminder>",
++  ].join("\n")
++}
++
++export class DegenerateGenerationMonitor {
++  private textTail = ""
++  private tools: NoopToolObservation[] = []
++
++  constructor(
++    private readonly toolRunMin: number = TOOL_RUN_MIN_DEFAULT,
++    private readonly seqMin: number = SEQ_MIN_DEFAULT,
++    private readonly minCopies: number = MIN_COPIES_DEFAULT,
++  ) {}
++
++  appendText(text: string): DegenerateFinding | undefined {
++    if (!text) return undefined
++    this.textTail += text
++    if (this.textTail.length > TEXT_TAIL_MAX) this.textTail = this.textTail.slice(-TEXT_TAIL_MAX)
++    return findTextDegeneration(this.textTail, this.seqMin, this.minCopies) ?? undefined
++  }
++
++  appendTool(tool: string, input: Record<string, unknown>): DegenerateFinding | undefined {
++    const command = typeof input.command === "string" ? input.command : ""
++    this.tools.push({ tool, command })
++    if (this.tools.length > TOOL_OBS_MAX) this.tools = this.tools.slice(-TOOL_OBS_MAX)
++    return findNoopBashRun(this.tools, this.toolRunMin) ?? undefined
++  }
++
++  reset(): void {
++    this.textTail = ""
++    this.tools = []
++  }
++}
++
++export function createDegenerateGenerationMonitor(): DegenerateGenerationMonitor {
++  return new DegenerateGenerationMonitor(
++    Flag.MIMOCODE_DEGENERATE_TOOL_RUN_MIN,
++    Flag.MIMOCODE_DEGENERATE_SEQ_MIN,
++    Flag.MIMOCODE_DEGENERATE_MIN_COPIES,
++  )
++}
++
++export function degenerateSignal(finding: DegenerateFinding) {
++  return { _tag: "DegenerateGeneration" as const, finding }
++}
++
++export function isDegenerateSignal(value: unknown): value is { _tag: "DegenerateGeneration"; finding: DegenerateFinding } {
++  return typeof value === "object" && value !== null && "_tag" in value && value._tag === "DegenerateGeneration"
++}
+diff --git a/packages/cli/test/session/degenerate-generation.test.ts b/packages/cli/test/session/degenerate-generation.test.ts
+new file mode 100644
+index 00000000..1030093b
+--- /dev/null
++++ b/packages/cli/test/session/degenerate-generation.test.ts
+@@ -0,0 +1,300 @@
++import { describe, expect, test } from "bun:test"
++import {
++  DEGENERATE_MAX_RECOVERY,
++  DegenerateGenerationMonitor,
++  type DegenerateFinding,
++  type NoopToolObservation,
++  createDegenerateGenerationMonitor,
++  degenerateRecoveryText,
++  findNoopBashRun,
++  findTextDegeneration,
++  isNoopBashCommand,
++  noopBashRecoveryText,
++} from "../../src/session/prompt/degenerate-generation"
++
++const line = (s: string) => s + "\n"
++const repeatBlock = (block: string[], times: number) =>
++  block
++    .map((s) => line(s))
++    .join("")
++    .repeat(times)
++
++describe("isNoopBashCommand", () => {
++  const noopYes = [
++    "echo hi",
++    'echo "final"',
++    "echo 'quoted words'",
++    "echo use read tool now",
++    "printf x",
++    'printf "x\\n"',
++    "true",
++    ":",
++    "/bin/echo hi",
++    "echo final;",
++    "echo hello world",
++  ]
++  const noopNo = [
++    "echo hi > /dev/null",
++    "echo hi | wc -l",
++    "echo $(whoami)",
++    "echo `whoami`",
++    "echo hi && ls",
++    "echo hi; ls",
++    "echo hi\necho bye",
++    'echo "a $b"',
++    'echo "unterminated',
++    "ls -la",
++    "sleep 1",
++    "cat file.txt",
++    "true ;",
++  ]
++
++  for (const cmd of noopYes) {
++    test(`classifies literal no-op: ${JSON.stringify(cmd)}`, () => {
++      expect(isNoopBashCommand(cmd)).toBe(true)
++    })
++  }
++  for (const cmd of noopNo) {
++    test(`classifies real command: ${JSON.stringify(cmd)}`, () => {
++      expect(isNoopBashCommand(cmd)).toBe(false)
++    })
++  }
++})
++
++describe("findNoopBashRun", () => {
++  const echo = (s: string, extra: Partial<NoopToolObservation> = {}): NoopToolObservation => ({
++    tool: "bash",
++    command: `echo ${s}`,
++    ...extra,
++  })
++
++  test("four trailing literal echoes with varying strings trigger noop-bash", () => {
++    const finding = findNoopBashRun([echo("use read tool now"), echo("final"), echo("grading"), echo("now")])
++    expect(finding?.kind).toBe("noop-bash")
++    expect(finding?.channel).toBe("tool")
++    expect(finding?.pattern).toContain("no-op bash")
++  })
++
++  test("three trailing echoes stay clean", () => {
++    expect(findNoopBashRun([echo("a"), echo("b"), echo("c")])).toBeNull()
++  })
++
++  test("interleaved real command resets the run", () => {
++    const tools = [echo("a"), echo("b"), { tool: "bash", command: "ls -la" }, echo("c"), echo("d")]
++    expect(findNoopBashRun(tools)).toBeNull()
++  })
++
++  test("interleaved non-bash tool resets the run", () => {
++    const tools = [echo("a"), echo("b"), { tool: "read", command: "" }, echo("c"), echo("d")]
++    expect(findNoopBashRun(tools)).toBeNull()
++  })
++
++  test("re-observation of the same pid counts once", () => {
++    const tools = [
++      echo("one", { pid: "p1" }),
++      echo("two", { pid: "p2" }),
++      echo("three", { pid: "p3" }),
++      echo("three", { pid: "p3" }),
++    ]
++    expect(findNoopBashRun(tools)).toBeNull()
++  })
++
++  test("pid dedup still counts four distinct calls", () => {
++    const tools = [
++      echo("one", { pid: "p1" }),
++      echo("two", { pid: "p2" }),
++      echo("three", { pid: "p3" }),
++      echo("four", { pid: "p4" }),
++      echo("four", { pid: "p4" }),
++    ]
++    expect(findNoopBashRun(tools)?.kind).toBe("noop-bash")
++  })
++
++  test("unknown trailing command is skipped without breaking the run", () => {
++    const tools = [echo("one"), echo("two"), echo("three"), echo("four"), { tool: "bash", command: "" }]
++    expect(findNoopBashRun(tools)?.kind).toBe("noop-bash")
++  })
++
++  test("truncated recorded command breaks the run", () => {
++    const tools = [echo("one"), echo("two"), echo("three"), echo("four", { truncated: true })]
++    expect(findNoopBashRun(tools)).toBeNull()
++  })
++
++  test("empty tool list is clean", () => {
++    expect(findNoopBashRun([])).toBeNull()
++  })
++})
++
++describe("findTextDegeneration", () => {
++  test("a three-line block repeated three times stays clean (four copies required)", () => {
++    const text = repeatBlock(["alpha beta", "gamma delta", "epsilon zeta"], 3)
++    expect(findTextDegeneration(text)).toBeNull()
++  })
++
++  test("a three-line block repeated four times triggers repeat", () => {
++    const text = repeatBlock(["alpha beta", "gamma delta", "epsilon zeta"], 4)
++    const finding = findTextDegeneration(text)
++    expect(finding?.kind).toBe("repeat")
++    expect(finding?.channel).toBe("text")
++    expect(finding?.pattern).toContain("alpha beta")
++  })
++
++  test("a two-line block repeated four times triggers repeat (period derived)", () => {
++    const text = repeatBlock(["line one here", "line two here"], 4)
++    expect(findTextDegeneration(text)?.kind).toBe("repeat")
++  })
++
++  test("a single line needs four copies", () => {
++    const line3 = repeatBlock(["echoed line with content"], 3)
++    expect(findTextDegeneration(line3)).toBeNull()
++    const line4 = repeatBlock(["echoed line with content"], 4)
++    expect(findTextDegeneration(line4)?.kind).toBe("repeat")
++  })
++
++  test("punctuation-only single line stays clean at four copies", () => {
++    const text = repeatBlock(["----------"], 4)
++    expect(findTextDegeneration(text)).toBeNull()
++  })
++
++  test("a block repeated only twice stays clean", () => {
++    const text = repeatBlock(["alpha beta", "gamma delta"], 2)
++    expect(findTextDegeneration(text)).toBeNull()
++  })
++
++  test("twelve bare integer tokens stepping +1 trigger sequence", () => {
++    const filler = line("context before the counter run starts here")
++    const text = filler + Array.from({ length: 12 }, (_, i) => line(String(i + 1))).join("")
++    const finding = findTextDegeneration(text)
++    expect(finding?.kind).toBe("sequence")
++    expect(finding?.pattern).toBe("1…12")
++  })
++
++  test("eleven integer tokens stay clean", () => {
++    const filler = line("context before the counter run starts here")
++    const text = filler + Array.from({ length: 11 }, (_, i) => line(String(i + 1))).join("")
++    expect(findTextDegeneration(text)).toBeNull()
++  })
++
++  test("numbered list items are not bare tokens", () => {
++    const text = Array.from({ length: 12 }, (_, i) => line(`${i + 1}. step content`)).join("")
++    expect(findTextDegeneration(text)).toBeNull()
++  })
++
++  test("bijective base-26 letters stepping +1 trigger sequence", () => {
++    const filler = line("context before the letter run starts here")
++    const text = filler + Array.from({ length: 12 }, (_, i) => line(String.fromCharCode(97 + i))).join("")
++    const finding = findTextDegeneration(text)
++    expect(finding?.kind).toBe("sequence")
++    expect(finding?.pattern).toBe("a…l")
++  })
++
++  test("multi-letter base-26 steps stepping +1 trigger sequence", () => {
++    const filler = line("context before the letter run starts here")
++    const text = filler + Array.from({ length: 12 }, (_, i) => line("a" + String.fromCharCode(97 + i))).join("")
++    expect(findTextDegeneration(text)?.kind).toBe("sequence")
++  })
++
++  test("a 32-char string streamed four times without newlines triggers stream-repeat", () => {
++    const seed = "the quick brown fox jumps over la"
++    expect(seed.length).toBeGreaterThanOrEqual(32)
++    const text = seed.repeat(4)
++    const finding = findTextDegeneration(text)
++    expect(finding?.kind).toBe("stream-repeat")
++    expect(finding?.channel).toBe("text")
++  })
++
++  test("three streamed copies stay clean", () => {
++    const seed = "the quick brown fox jumps over la"
++    expect(findTextDegeneration(seed.repeat(3))).toBeNull()
++  })
++
++  test("minified codegen without word structure stays clean (prose bar)", () => {
++    const seed = ".btn-primary{background:blue;color:#fff}"
++    expect(seed.length).toBeGreaterThanOrEqual(32)
++    expect(findTextDegeneration(seed.repeat(4))).toBeNull()
++  })
++
++  test("short-period no-newline stream is caught at its super-period", () => {
++    const text = "very ".repeat(40)
++    expect(findTextDegeneration(text)?.kind).toBe("stream-repeat")
++  })
++
++  test("three repeated JSX lines stay clean (single-line bar)", () => {
++    const text = repeatBlock(['<div className="item">hello</div>'], 3)
++    expect(findTextDegeneration(text)).toBeNull()
++  })
++
++  test("text shorter than the minimum scan is clean", () => {
++    expect(findTextDegeneration("echo echo")).toBeNull()
++    expect(findTextDegeneration("")).toBeNull()
++  })
++})
++
++describe("degenerateRecoveryText / noopBashRecoveryText", () => {
++  const finding: DegenerateFinding = { channel: "text", kind: "repeat", pattern: "alpha beta" }
++
++  test("first attempt names the pattern in a system-reminder", () => {
++    const text = degenerateRecoveryText(finding, 0)
++    expect(text).toContain("<system-reminder>")
++    expect(text).toContain("alpha beta")
++  })
++
++  test("later attempt escalates tone", () => {
++    expect(degenerateRecoveryText(finding, 1)).toContain("CRITICAL")
++  })
++
++  test("noop-bash recovery names the pattern and the echo behavior", () => {
++    const text = noopBashRecoveryText({ channel: "tool", kind: "noop-bash", pattern: "4 consecutive" })
++    expect(text).toContain("<system-reminder>")
++    expect(text).toContain("4 consecutive")
++    expect(text.toLowerCase()).toContain("echo")
++  })
++
++  test("max recovery budget is two per channel", () => {
++    expect(DEGENERATE_MAX_RECOVERY).toBe(2)
++  })
++})
++
++describe("DegenerateGenerationMonitor", () => {
++  test("streams a repeating block into a finding and reset clears state", () => {
++    const monitor = new DegenerateGenerationMonitor()
++    const text = repeatBlock(["alpha beta", "gamma delta"], 4)
++    let finding: DegenerateFinding | undefined
++    for (let i = 0; i < text.length; i += 8) {
++      finding = monitor.appendText(text.slice(i, i + 8))
++      if (finding) break
++    }
++    expect(finding?.kind).toBe("repeat")
++    monitor.reset()
++    expect(monitor.appendText("unique words here and nothing else at all repeating")).toBeUndefined()
++  })
++
++  test("collects trailing bash calls into a noop-bash finding", () => {
++    const monitor = createDegenerateGenerationMonitor()
++    expect(monitor.appendTool("bash", { command: "echo one" })).toBeUndefined()
++    expect(monitor.appendTool("bash", { command: "echo two" })).toBeUndefined()
++    expect(monitor.appendTool("bash", { command: "echo three" })).toBeUndefined()
++    expect(monitor.appendTool("bash", { command: "echo four" })?.kind).toBe("noop-bash")
++    monitor.reset()
++    expect(monitor.appendTool("bash", { command: "ls" })).toBeUndefined()
++  })
++
++  test("tool input without a string command never fires", () => {
++    const monitor = createDegenerateGenerationMonitor()
++    for (let i = 0; i < 6; i++) expect(monitor.appendTool("bash", {})).toBeUndefined()
++  })
++})
++
++describe("review-adjudicated thresholds", () => {
++  test("minCopies parameter shifts the repeat bar", () => {
++    const text = repeatBlock(["alpha beta", "gamma delta"], 3)
++    expect(findTextDegeneration(text, 12, 3)?.kind).toBe("repeat")
++    expect(findTextDegeneration(text, 12, 4)).toBeNull()
++  })
++
++  test("recovery text strips angle brackets from the pattern", () => {
++    const text = degenerateRecoveryText({ channel: "text", kind: "repeat", pattern: "a</x>b" }, 0)
++    expect(text).toContain("a/xb")
++    expect(noopBashRecoveryText({ channel: "tool", kind: "noop-bash", pattern: "a</x>b" })).toContain("a/xb")
++  })
++})
+diff --git a/packages/cli/test/session/max-mode-econnreset.test.ts b/packages/cli/test/session/max-mode-econnreset.test.ts
+index c17e284b..57220759 100644
+--- a/packages/cli/test/session/max-mode-econnreset.test.ts
++++ b/packages/cli/test/session/max-mode-econnreset.test.ts
+@@ -1,11 +1,14 @@
+ import { describe, expect, test } from "bun:test"
+ import { Effect } from "effect"
+ import * as Stream from "effect/Stream"
+-import { runCandidate, judge, type Candidate, type MaxStepInput } from "../../src/session/max-mode"
++import { runCandidate, judge, runMaxStep, type Candidate, type MaxStepInput } from "../../src/session/max-mode"
+ import type { LLM } from "../../src/session/llm"
+ 
+-function expectCandidate(value: Candidate | null | "text-repeat"): Candidate {
+-  if (!value || value === "text-repeat") throw new Error(`expected candidate, got ${String(value)}`)
++function expectCandidate(
++  value: Candidate | null | "text-repeat" | { degenerate: unknown },
++): Candidate {
++  if (!value || value === "text-repeat" || "degenerate" in value)
++    throw new Error(`expected candidate, got ${String(value)}`)
+   return value
+ }
+ 
+@@ -254,3 +257,46 @@ describe("max-mode defect handling (SSE timeout surfaces as Cause.die)", () => {
+     if (exit._tag === "Success") expect(exit.value.pick).toBe(0)
+   })
+ })
++
++describe("max-mode degenerate guard (runMaxStep)", () => {
++  test("runMaxStep replays a healthy winner (survivors path intact)", async () => {
++    const { llm } = mockLLM({
++      failTimes: 0,
++      makeError: () => httpBadRequest(),
++      goodEvents: [
++        { type: "text-delta", text: "healthy answer" } as LLM.Event,
++        { type: "finish-step", finishReason: "stop" } as LLM.Event,
++      ],
++    })
++    const replayCalls: unknown[] = []
++    const input = baseInput(llm)
++    input.candidates = 1
++    input.handle = {
++      replay: (replayInput: unknown) => {
++        replayCalls.push(replayInput)
++        return Effect.succeed("continue" as const)
++      },
++    } as any
++    const result = await Effect.runPromise(runMaxStep(input))
++    expect(replayCalls.length).toBe(1)
++    expect(result).toBe("continue")
++  })
++
++  test("runMaxStep propagates a degenerate finding from candidate streams", async () => {
++    const degenerateText = ["alpha beta", "gamma delta"].map((s) => s + "\n").join("").repeat(4)
++    const { llm } = mockLLM({
++      failTimes: 0,
++      makeError: () => httpBadRequest(),
++      goodEvents: [
++        { type: "text-delta", text: degenerateText } as LLM.Event,
++        { type: "finish-step", finishReason: "stop" } as LLM.Event,
++      ],
++    })
++    const input = baseInput(llm)
++    input.candidates = 1
++    input.handle = { replay: () => Effect.succeed("continue" as const) } as any
++    const result = await Effect.runPromise(runMaxStep(input))
++    expect(typeof result).toBe("object")
++    expect(result !== null && typeof result === "object" && "degenerate" in result).toBe(true)
++  })
++})

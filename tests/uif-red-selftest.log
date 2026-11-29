@@ -1,0 +1,10 @@
+Traceback (most recent call last):
+  File "/Users/logan/Documents/DEV/SKILLS/vibeweaver/scripts/ui_fidelity.py", line 593, in <module>
+    sys.exit(main())
+  File "/Users/logan/Documents/DEV/SKILLS/vibeweaver/scripts/ui_fidelity.py", line 574, in main
+    return selftest()
+  File "/Users/logan/Documents/DEV/SKILLS/vibeweaver/scripts/ui_fidelity.py", line 435, in selftest
+    d, _out, aa, pts = diff_images(px, px, w, h, 0.1, False, draw=False)
+  File "/Users/logan/Documents/DEV/SKILLS/vibeweaver/scripts/ui_fidelity.py", line 164, in _not_implemented
+    raise NotImplementedError("pixelmatch port not implemented yet (RED)")
+NotImplementedError: pixelmatch port not implemented yet (RED)

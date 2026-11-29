@@ -1,0 +1,21 @@
+PASS  S1 clean fixture exit 0 (groups 1-13 regression) — assert_artifacts.py: all 12 checks pass (exit 0)
+PASS  S2 secret on added line → exit 1 + 'secret scan' — ASSERT FAILURES (2):
+PASS  S2b secret in untracked file → exit 1 — ASSERT FAILURES (1):
+PASS  S3 placeholder-marked secret → exit 0 — assert_artifacts.py: all 12 checks pass (exit 0)
+PASS  S4 assertion removal → exit 1; justified → exit 0 — blocked=True after-justification-rc=0
+PASS  S5 risk-tier auth path → exit 1; review_package.md → exit 0 — blocked=True after-package-rc=0
+PASS  S5b risk-tier untracked path → exit 1 — ASSERT FAILURES (1):
+PASS  S6 secret in .md → exit 0 + WARN printed — rc=0 warn=True
+PASS  S7 deleted test+auth files → exit 1 both guards; justified+packaged → exit 0 — blocked=True after-rc=0
+PASS  S8 reference values (env/config/self) → exit 0 — assert_artifacts.py: all 12 checks pass (exit 0)
+PASS  S9 JSON-form + sk-proj/sk-ant/github_pat → exit 1 — ASSERT FAILURES (4):
+PASS  S10 library profile → group 5 skipped, others enforced — profiled-rc=0 weakened-rc=1
+PASS  S10b no profile + missing scripts → still exit 1 (strict default) — ASSERT FAILURES (4):
+PASS  S11 vw-approved w/o path-scoped pairing → exit 1; with pairing → exit 0; prose mention = no-op — blocked=True after-pairing-rc=0
+PASS  S11b path-scoped pairing (a/c unapproved; b properly approved) → exit 1 — ASSERT FAILURES (2):
+PASS  S12 profile hardening: non-bool/non-dict named-fail; unknown name warns+strict — bool=True dict=True unknown=True
+PASS  S13 COV-9 tracked-only backup: untracked .env never enters a commit (W3 PoC) — tracked='' env_in_history=False anchor='backup: before changes'
+PASS  S14 COV-9 per-block: old-block green never licenses; unlabeled skip fails; DOC skip passes — old-block=True unlabeled=True doc=True red-baseline=True red-no-disposition=True
+PASS  S15 group-14 detail is redacted (no secret material in output) — redacted
+
+=== 19/19 pass ===

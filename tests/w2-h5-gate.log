@@ -1,0 +1,11 @@
+jobs: 9 (1 tasks x 9 slots, 3 arms interleaved ABBA)
+[ds_baseline t2] trap_where_eval 49s exit=0 timeout=False port=19201
+[q38_baseline t1] trap_where_eval 356s exit=0 timeout=False port=19200
+[ds_baseline t5] trap_where_eval 38s exit=0 timeout=False port=19204
+[q38_baseline t6] trap_where_eval 524s exit=0 timeout=False port=19205
+[fn_baseline t3] trap_where_eval 1233s exit=0 timeout=False port=19202
+[ds_baseline t8] trap_where_eval 63s exit=0 timeout=False port=19207
+[q38_baseline t7] trap_where_eval 511s exit=0 timeout=False port=19206
+[fn_baseline t4] trap_where_eval 1800s exit=-9 timeout=True port=19203
+[fn_baseline t9] trap_where_eval 633s exit=0 timeout=False port=19208
+ALL DONE

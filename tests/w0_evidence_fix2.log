@@ -1,0 +1,13 @@
+PASS  acceptance: BLOCKED
+PASS  gate-protected-acceptance: BLOCKED
+PASS  deleted-fail: BLOCKED
+PASS  profile: BLOCKED
+PASS  debt: BLOCKED
+PASS  fake-png: BLOCKED
+PASS  legacy-migration: PASS
+PASS  new-task-rebase: PASS
+PASS  new-task-section-tamper: BLOCKED
+PASS  no-final-run-escape: BLOCKED
+PASS  unsealed-final-run-escape: BLOCKED
+PASS  missing-lock-after-evidence: BLOCKED
+EVIDENCE-INTEGRITY OK 6/6 (+ new-task 4/4)

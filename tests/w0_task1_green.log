@@ -1,0 +1,16 @@
+test_bad_schema_fails (tests.test_release_manifest.ReleaseManifestTest) ... ok
+test_bytes_mismatch_fails (tests.test_release_manifest.ReleaseManifestTest) ... ok
+test_clean_tree_verifies (tests.test_release_manifest.ReleaseManifestTest) ... ok
+test_duplicate_path_fails (tests.test_release_manifest.ReleaseManifestTest) ... ok
+test_extra_file_fails (tests.test_release_manifest.ReleaseManifestTest) ... ok
+test_hash_mismatch_fails (tests.test_release_manifest.ReleaseManifestTest) ... ok
+test_malformed_digest_fails (tests.test_release_manifest.ReleaseManifestTest) ... ok
+test_manifest_shape_and_deterministic_order (tests.test_release_manifest.ReleaseManifestTest) ... ok
+test_missing_file_fails (tests.test_release_manifest.ReleaseManifestTest) ... ok
+test_path_traversal_rejected (tests.test_release_manifest.ReleaseManifestTest) ... ok
+test_payload_files_dev_layout (tests.test_release_manifest.ReleaseManifestTest) ... ok
+
+----------------------------------------------------------------------
+Ran 11 tests in 0.040s
+
+OK

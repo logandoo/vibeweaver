@@ -1,0 +1,18 @@
+OK   canonical assert_artifacts.py 8f7d371db3df
+OK   project copy       8f7d371db3df
+OK   installed          8f7d371db3df
+OK   eval snapshot      8f7d371db3df
+OK   task compliance_pricing_tier 8f7d371db3df
+OK   task compliance_refund_flow 8f7d371db3df
+OK   task compliance_password_reset 8f7d371db3df
+OK   canonical scan_secrets.py 85412844f44d
+OK   installed          85412844f44d
+OK   eval snapshot      85412844f44d
+OK   canonical plugin_compat_test.mjs b7bf632014c6
+OK   repo               b7bf632014c6
+OK   evidence w18      17 file(s) match
+OK   evidence w18sync  12 file(s) match
+OK   pin compliance_pricing_tier    8f7d371db3df
+OK   pin compliance_refund_flow     8f7d371db3df
+OK   pin compliance_password_reset  8f7d371db3df
+sync_skill.py: clean — every copy and pin agrees (exit 0)

@@ -27,7 +27,7 @@ When modifying an existing project (not building from scratch), observe these ru
 5. **Design Documents (On Demand)**:
    - **Generate when**: new feature flows, new pages, new/modified database tables, new API surfaces
    - **Skip when**: bug fixes, copy changes, style tweaks, single endpoint adjustments
-   - Documents produced: FLOW_DESIGN.html (flowcharts/sequence diagrams via mermaid.js embedded in HTML), PAGE_DESIGN.html (page elements / interaction logic), DATABASE_DESIGN.html (table structures / fields / relationships), BACKEND_DESIGN.html (backend endpoint design)
+   - Documents produced: FLOW_DESIGN.html (flowcharts/sequence diagrams via mermaid.js embedded in HTML), PAGE_DESIGN.html (the UI design spec: philosophy · palette with measured contrast · system tokens · high-fidelity screens — authored and approved BEFORE any frontend code; UI_DESIGN.md §UD1-§UD3), DATABASE_DESIGN.html (table structures / fields / relationships), BACKEND_DESIGN.html (backend endpoint design)
 6. **Feasibility Assessment**: After completing design documents, carefully review all for errors and assess feasibility. If the assessment fails, iterate: assess → revise → reassess. Then the **A5.1 Design Approval Gate** (new features / new projects only): spec self-review + ONE consolidated user confirmation before implementation. Bugfixes and minor changes are exempt — they stay autonomous.
 7. **Testing Requirements**:
    - All tasks should be tested.
@@ -55,7 +55,9 @@ The following standards apply when building a project from scratch. When modifyi
 4. Protect all endpoints with OAuth2.
 
 **Frontend Requirements:**
-1. Build the frontend with React + Vite based on PAGE_DESIGN.html.
+1. Build the frontend with React + Vite consuming the PAGE_DESIGN.html design spec
+   through its `--vw-*` tokens (§UD3 parity); interface copy carries product meaning
+   only — no explanatory or annotation text in the UI (§UD4).
 2. All pages must follow responsive design, supporting desktop, tablet, and mobile.
 
 **Publishing Requirements:**

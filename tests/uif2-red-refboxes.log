@@ -1,0 +1,12 @@
+[ui_fidelity] diff: size mismatch 40x30 vs 40x15 — refused (allow with --allow-dim-mismatch)
+[ui_fidelity] diff: 0/600 px (0.0000%) | max 1.0000% | clusters 0/0 | aa 0 | sizes 40x30 vs 40x15 | FAIL
+Traceback (most recent call last):
+  File "/Users/logan/Documents/DEV/SKILLS/vibeweaver/scripts/ui_fidelity.py", line 856, in <module>
+    sys.exit(main())
+  File "/Users/logan/Documents/DEV/SKILLS/vibeweaver/scripts/ui_fidelity.py", line 829, in main
+    return selftest()
+  File "/Users/logan/Documents/DEV/SKILLS/vibeweaver/scripts/ui_fidelity.py", line 759, in selftest
+    regions, rbg = refboxes_report(rw, rh, bytes(img), tol=24, min_area=64, gap=6)
+  File "/Users/logan/Documents/DEV/SKILLS/vibeweaver/scripts/ui_fidelity.py", line 613, in refboxes_report
+    raise NotImplementedError("refboxes not implemented yet (RED)")
+NotImplementedError: refboxes not implemented yet (RED)

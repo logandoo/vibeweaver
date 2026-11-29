@@ -1,0 +1,13 @@
+CI evidence — W18 incident fix (platform-qualified mini counts)
+run: https://github.com/logandoo/vibeweaver/actions/runs/39715163672
+headSha: 2e4711fe6034b9a4a1ba40c20d6766975815004b (= pushed fix commit)
+conclusion: success — 6/6 legs
+  verify (macos-latest, 3.12): success
+  verify (macos-latest, 3.9): success
+  verify (ubuntu-latest, 3.12): success
+  verify (ubuntu-latest, 3.9): success
+  verify (windows-latest, 3.12): success
+  verify (windows-latest, 3.9): success
+
+Per-leg claim binding (Doc claims parity step): each leg binds its platform's mini claim
+  macOS legs -> 62/62 · ubuntu legs -> 60/60 · windows legs -> 55/55 (foreign tags defer to their own leg)

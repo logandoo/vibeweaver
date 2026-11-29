@@ -58,7 +58,7 @@ Then run the existing tests/build once. **Per change-wave** (the previous task's
 | Style / copy change | None |
 | Single endpoint CRUD change | None |
 | New feature / flow | FLOW_DESIGN.html |
-| New page / major UI | PAGE_DESIGN.html |
+| New page / major UI | PAGE_DESIGN.html (the UI design spec — §UD1) |
 | New table / schema change | DATABASE_DESIGN.html |
 | New API surface | BACKEND_DESIGN.html |
 
@@ -122,7 +122,11 @@ exception.
 
 ### Step 2: Generate Design Documents
 - **FLOW_DESIGN.html** — Mermaid flowcharts & sequence diagrams
-- **PAGE_DESIGN.html** — Page elements, UI logic, form validation, modals
+- **PAGE_DESIGN.html** — the UI design spec, authored BEFORE any frontend code:
+  philosophy · palette (roles + hex + measured WCAG contrast) · system (type,
+  space, radius, elevation, motion, component states, breakpoints) · real
+  high-fidelity screens, plus the machine-readable `vw-design-tokens` block the
+  implementation consumes (UI_DESIGN.md §UD1-§UD3)
 - **DATABASE_DESIGN.html** — Table structures, fields, types, FK constraints
 
 ### Step 3: Design Review & Feasibility Check
@@ -273,11 +277,14 @@ Write session memories to the `memory/` directory (see [MEMORY_RULES.md §A7.9 (
 - [ ] (Major changes) Independent code review dispatched; Critical/Important fixed, Minor deferred (SKILL.md §A4.9). Behavior-semantic changes trigger review even in one file; `Code review: N/A` reasons must cite `git diff --stat`, not memory. Cross-endpoint backend changes: real-HTTP workflow trace on disk (`tests/workflows/*.trace.log`).
 - [ ] (Agent-config tasks) `CLAUDE.md` / `.claude/**` / skill-rule edits followed by one re-run of the project's verification suite (C2 Step 6)
 - [ ] ⏳ Unverified fix topic file written (status: ⏳ or ❌; never directly to ✅) + MEMORY.md index updated
+- [ ] Residue ledger closed at completion — `tests/residue.json` has no open `owner: agent` item; the `[Residue]` line + `Residue:` field printed (COV-14, UI_DESIGN.md §RS1-§RS3)
 - [ ] Acceptance checklist completed and passed
 
 ### New Project Only Checklist
 - [ ] FLOW_DESIGN.html created and reviewed
-- [ ] PAGE_DESIGN.html created and reviewed
+- [ ] PAGE_DESIGN.html created and reviewed BEFORE any frontend code, and its
+      `vw-design-tokens` block consumed by the implementation as `--vw-*` vars
+      (UI_DESIGN.md §UD1-§UD3)
 - [ ] DATABASE_DESIGN.html created and reviewed
 - [ ] Design feasibility assessment passed
 - [ ] BACKEND_DESIGN.html created
@@ -298,7 +305,7 @@ Write session memories to the `memory/` directory (see [MEMORY_RULES.md §A7.9 (
 - [ ] Git baseline committed before changes + baseline tests/build verified GREEN (pre-existing failures reported, not silently inherited)
 - [ ] Existing scripts used for build/start/stop
 - [ ] Existing config values preserved (credentials unchanged)
-- [ ] Design docs created only if needed (new feature/page/schema/API surface)
+- [ ] Design docs created only if needed (new feature/page/schema/API surface) — a page change gets its PAGE_DESIGN.html spec approved before frontend code, and the code consumes its `--vw-*` tokens (§UD3)
 - [ ] Changes match existing code style
 - [ ] No unrelated refactoring
 - [ ] Tests verify changes via screenshots/logs/database
@@ -412,8 +419,9 @@ below — they are the full authoritative text.
 0.5  A5.1 Design Gate A — present ≥2 researched approaches + recommendation (A5.1)
 1.   git init + initial commit
 2.   **MUST create design documents per §A5 — no skipping:** FLOW_DESIGN.html ·
-     PAGE_DESIGN.html (UI-bearing project only — backend-only project explicitly
-     skips PAGE with reason) · DATABASE_DESIGN.html (touches data only) ·
+     PAGE_DESIGN.html — the UI design spec (UI-bearing project only; backend-only
+     explicitly skips PAGE with reason) — approved BEFORE step 7 writes any
+     frontend file · DATABASE_DESIGN.html (touches data only) ·
      BACKEND_DESIGN.html (touches API only)
 3.   Design review & feasibility assessment (loop until pass)
 4.   BACKEND_DESIGN.html
@@ -422,7 +430,8 @@ below — they are the full authoritative text.
      opt into `[source_budget] mode="enforce"`; the build template always runs
      the installed checker, defaulting to shadow when no policy exists.
 6.   Backend implementation
-7.   Frontend implementation
+7.   Frontend implementation — consumes the PAGE_DESIGN.html tokens (§UD3 parity);
+     interface copy ships no explanatory or annotation text (§UD4)
 8.   Scripts: project_build.sh / start.sh / stop.sh / restart.sh (linux + windows)
 9.   Build: bash script/linux/project_build.sh
 10.  Start: bash script/linux/start.sh
@@ -476,7 +485,10 @@ unrelated code (see [CODING_PRINCIPLES.md](CODING_PRINCIPLES.md) Rule 3).
 Only create FLOW/PAGE/DATABASE/BACKEND_DESIGN.html for significant new
 features (§A5 table). Skip design docs for bugfixes / minor changes. When docs
 ARE created, the §A5.1 Design Approval Gate applies (Gate A approach, Gate B
-design). Everything else stays fully autonomous.
+design). A UI-bearing change: PAGE_DESIGN.html is the design spec — authored
+and approved BEFORE the first frontend file, and the implementation consumes
+its `vw-design-tokens` as `--vw-*` vars with no drift and no explanatory
+interface copy (§UD3/§UD4, R12). Everything else stays fully autonomous.
 
 #### Step 5: Git — Commit Before and After + Verify Clean Baseline
 ```bash

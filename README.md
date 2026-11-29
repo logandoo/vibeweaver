@@ -947,7 +947,10 @@ python3 verify_skill.py                     # package integrity: payload, links,
 python3 -m unittest discover -s tests -v    # skill self-tests + checker regression tests
 node vibeweaver/scripts/audit_selftest.mjs  # 602 fixture checks (T6 skips without calibration data)
 node vibeweaver/scripts/mutation_sweep.mjs  # 50 mutations, each must be caught
-node tests/plugin_compat_test.mjs           # 86/86 dual loader compat (no quarantine)
+node tests/plugin_compat_test.mjs           # 89/89 dual loader compat (no quarantine)
+
+Residue guard `test_residue_engine` 74/0 runs in the same harness.
+UI auditors `test_ui_design_core` 67/0 runs in the same harness.
 node tests/mini_gate_test.mjs               # 62/62 (macOS) · 60/60 (Linux) · 55/55 (Windows) mini checker gate: v1/v2 write + idle + installers
 python3 tests/test_assert_groups.py         # 85/85 assert-group fixtures (F19 + trusted git)
 ```

@@ -1,0 +1,2277 @@
+diff --git a/CHANGELOG.md b/CHANGELOG.md
+index caebdab..7b71b00 100644
+--- a/CHANGELOG.md
++++ b/CHANGELOG.md
+@@ -6,7 +6,22 @@
+ 
+ ---
+ 
+-## 2026-10-07 修改：wave17 —— 机制全清波（stall latch · audit B12 final-run 门 · 4b trigger 前缀 lint · backlog_check.py · TESTING_PROTOCOLS 瘦身）
++## 2026-10-10 修改：loop-guard "Stop it." 墙漏拦修复（尾部空白种子洞 · 内嵌行 gate 洞 · turn 级 episode）
++
++### 来源
++
++用户实测：某些模型输出 `"Stop it. "` 无限重复墙，loop-guard 未拦，质询「理论上不是所有无意义 repetition 都会被拦截么」。探针复现三个缺口（`loopFinding`/`charPeriodRepeat` 提取直测 + adapter 级 T24k）。
++
++### 修改
++
++- **G1 尾部空白种子洞（charPeriodRepeat）**：周期发现以「最后 32 字节精确重现」为种子，tail 尾随 `\n`/双空格时种子唯一出现即自体 → 整个字符周期路径失明（`R(300)+"\n"`、`R(300)+" "`、prose+内嵌 runaway+`\n` 实测全 MISS）。修复：种子发现与 4 份验证前对 tail 做 `replace(/\s+$/,"")` 归一。partial-unit 截尾（`…Stop it`）本就天然命中（种子窗口与前缀截断重叠），未过度设计。
++- **G2 内嵌行 gate 洞（loopFinding）**：char 路径 gate 的 512-monster-line 阈值把 128..512 字符的单行内嵌 runaway 挡在扫描外（≥4 换行上下文）。修复：阈值改 `LOOP_CHAR_MIN_PERIOD*4`（128）——恰为 ×4-of-32-char bar 的最小可容长度，误报 bar 不变。
++- **G3 episode 闩锁洞（maybeGuardCheck）**：闩锁只认「干净文本」re-arm，只会退化的模型在第 1 次干预后守卫永久沉默（墙继续刷）。修复：message 边界 re-arm（`fireMsgID`/`lastMsgID` 相异 = 新 turn = 新 episode）；同 turn 延续仍不 thrash（T24e 语义保留），预算 2/会话/通道硬顶不变。`sess.lastMsgID` 由三个 observe 入口写入。
++- **文档**：COMPLETION_GATE AUDIT 段补尾空白容错与 128 阈值一句、episode 语义改为 clean-OR-new-turn（44220B ≤45KB）。
++- **测试**：T24k 12 断言（G1×3、G2×1、mid-unit pin、FP bar ×3、turn 序列 ×4）；RED 6 失败留证后 GREEN 12/12；mutation_sweep 41/0 保持。
++- **方案比对**（exa 检索 hermes-agent #86581/#94224、dsh-llm-repetition-guard、openclaw text-repetition-guard、opencode doom-loop 跨消息洞）：选最小补丁三处；否决 n-gram/dominance 重写（动已校准 FP bar）与拆闩锁（违 never-thrash，hermes 亦以 2 kills/turn 为界）。
++
++---
+ 
+ ### 来源
+ 
+diff --git a/COMPLETION_GATE.md b/COMPLETION_GATE.md
+index 61b8afa..377d4e8 100644
+--- a/COMPLETION_GATE.md
++++ b/COMPLETION_GATE.md
+@@ -438,13 +438,17 @@ repeated line needs ≥4× and punctuation-only separator lines are ignored
+ letters (`a,b,…,kf`); (c) line-sparse (no-newline) tails — a char-level
+ suffix period: the same ≥32-char string repeated ≥4× (with a letter/digit;
+ short sub-period streams are caught at their ≥32-char super-period), e.g. a
+-sentence streamed back-to-back with no line breaks. Repeated JSX/HTML
++sentence streamed back-to-back with no line breaks; trailing whitespace/newline
++noise is normalized at scan entry on every detector path, and a ≥256-char last
++line enters the scan even under newline-rich context). Repeated JSX/HTML
+ elements ×3 and pure-punctuation runs stay clean by the same bar. On trigger
+ the plugin interrupts the session (v1 `session.abort` / v2
+ `session.interrupt({continue:false})`) and posts a corrective prompt naming
+ the pattern (restate the task in one line + the single next concrete step).
+-One intervention per degeneration episode (re-arms only after clean text),
+-budget 2 per session (further episodes are log-only, config
++One intervention per degeneration episode (re-arms after clean text or a NEW
++assistant turn — a stubborn model re-degenerating in fresh turns gets its own
++intervention; same-turn continuation never re-fires), budget 2 per session per
++channel (further episodes are log-only, config
+ `loopGuardMaxInterventions` in `audit.json`). Near-misses are excluded by
+ construction: numbered lists with content (`1. step`) are not bare tokens;
+ a 2× repetition is below the bar. Disable per-run:
+diff --git a/docs/PLAN_loopguard_fix.md b/docs/PLAN_loopguard_fix.md
+new file mode 100644
+index 0000000..9c2dfe8
+--- /dev/null
++++ b/docs/PLAN_loopguard_fix.md
+@@ -0,0 +1,54 @@
++# PLAN — loop-guard "Stop it." 墙漏拦修复（尾部噪声容错 + turn 级 episode）
++
++任务：用户实测某些模型输出 `"Stop it. "` 无限墙，loop-guard 未拦。根因三个缺口（已实测复现）：
++G1 尾随空白破坏 char 周期种子发现（`R(300)+"\n"` / `R(300)+" "` / prose+内嵌行+`\n` 全 MISS）；
++G2 char 路径 gate 的 512 阈值把 ≤512 字符内嵌 runaway 挡在扫描外（P8/P9 MISS）；
++G3 episode 闩锁只认"干净文本"re-arm——只输出退化内容的模型在第一次干预后守卫永久沉默。
++
++设计原则约束（不可冲突）：误报 bar 不降（块 ×3 / 单行 ≤3 份 / ≥32 字符周期 ×4）· never-thrash（每 episode 一次干预）· 干预预算 2/会话/通道 · 尾部扫描有界 · SKILL.md <49000B · companion ≤45KB。
++
++## Consistency Hub (broadcast — write once, read many)
++
++| entity | canonical spelling/value/type | source of truth |
++|---|---|---|
++| 干预算法常量 | `LOOP_CHAR_MIN_PERIOD=32` · `LOOP_CHAR_SEED=32` · `LOOP_SEQ_MIN=12` · `LOOP_TAIL_SCAN=98304` · `LOOP_MAX_INTERVENTIONS_DEFAULT=2` | vibeweaver-audit.js:174-179 |
++| char gate 长度阈值 | `LOOP_CHAR_GATE_LINE=256`（上下文门；bar=×4-of-32 不变，评审 I3 裁定 128 会放开数值表行 FP 类） | vibeweaver-audit.js loopFinding gate 分支 |
++| episode 重武装条件 | `clean observation OR message boundary（每通道 fireMsgID 与 lastMsgID 均非空且相异）`；不变状态重复观测不重检 | vibeweaver-audit.js maybeGuardCheck / observePart |
++| session 状态新字段 | `sess.lastMsgID: string` · `lg.fireMsgID`/`lg.fireMsgIDNoop: string`（每通道） | vibeweaver-audit.js createAuditMachine |
++| 检测器函数签名 | `charPeriodRepeat(tailIn: string): {kind:"repeat",pattern:string} \| null`（尾空白归一含 ZWSP 类，签名不变）；loopFinding 入口同规归一 | vibeweaver-audit.js |
++| 测试块命名 | `T24k`（T24j 已被 truncated-command 块占用；audit_selftest.mjs 紧接其后） | scripts/audit_selftest.mjs |
++| 预存失败基线 | audit_selftest 6 失败（A4 fixture 漂移：wave19 group-20 working-note 检查 vs scaffoldComplete），mutation_sweep 41/0 | 本次 COV-9 基线 run |
++
++## Task 1 — 尾部空白归一（G1）
++
++- **Files:** Modify `vibeweaver-audit.js`（`charPeriodRepeat`）· Test `scripts/audit_selftest.mjs`
++- **Interfaces:** Consumes 无；Produces `charPeriodRepeat` 行为——对任意 tail 先 `replace(/\s+$/,"")` 再做种子发现与 4 份验证（验证窗口与种子同源归一 tail）；签名/返回形状不变。
++- **Test seam:** adapter 级 `message.part.updated` 事件（既有 T24h seam，无新 seam）。
++- **Steps:**
++  1. RED：T24j S1（`R(300)+"\n"`→abort=1）、S2（`R(300)+" "`→abort=1）、S3（4 行 prose+`R(50)` 内嵌行+`\n`→abort=1，同时钉 G2）。跑 `node scripts/audit_selftest.mjs` 观察 FAIL 并留证。[C]
++  2. GREEN：`charPeriodRepeat` 尾空白归一 + gate 阈值 `>512` → `>= LOOP_CHAR_MIN_PERIOD * 4`。跑 selftest 看 S1-S3 转 PASS 且 T24a-i 保持绿。[C]
++  3. FP bar 回归钉：S5（块 ×3 干净）、S6（15 份短单元低于 bar 干净）。[C]
++
++## Task 2 — turn 级 episode re-arm（G3）
++
++- **Files:** Modify `vibeweaver-audit.js`（`maybeGuardCheck` + 三个 observe 入口）· Test `scripts/audit_selftest.mjs`
++- **Interfaces:** Produces `sess.lastMsgID`（observePart/observeTextDelta/observeFullContent 写入）· `lg.fireMsgID`（fire 时写入）· re-arm 判定 `Boolean(fg.fireMsgID) && Boolean(sess.lastMsgID) && sess.lastMsgID !== lg.fireMsgID`。
++- **Test seam:** 同上，emitText 支持 `messageID` 形参。
++- **Steps:**
++  1. RED：T24j S7——m1 内墙 → abort=1；m1 延续 → 仍 1（no-thrash）；m2 墙 → abort=2（现行为停在 1 = FAIL 留证）；m3 墙 → abort=2 + budget 日志。[C]
++  2. GREEN：latch 边界重武装 + lastMsgID 追踪。T24e/T24h（无 messageID 场景）必须保持绿（它们代表同 episode 延续语义）。[C]
++  3. S4 partial-unit 回归钉（已命中，防回退）。[C]
++
++## Task 3 — 文档漂移 + 收尾
++
++- **Files:** Modify `COMPLETION_GATE.md`（episode 语义一句）· `CHANGELOG.md`（波次条目）· memory 主题文件
++- **Steps:**
++  1. COMPLETION_GATE.md AUDIT 段 "re-arms only after clean text" → 边界语义一句（净增 ≤150B，43933→<45000）。[C]
++  2. CHANGELOG.md 波次条目（G1/G2/G3 + 证据）。[N→C]
++  3. A4.9 双对手评审（Lane L §V4）→ 修 Critical/Important → FCV（§V1）→ memory（A7.9）→ 完成产物。[C]
++
++## Plan self-review
++
++1. **Coverage** — G1→Task1、G2→Task1 step2、G3→Task2；文档/记忆/评审→Task3。用户验收 7 条全部有归属。
++2. **Placeholder scan** — 无 TBD/待定；每步有验证命令（`node scripts/audit_selftest.mjs`）。
++3. **Type consistency** — `charPeriodRepeat` 签名不变（Hub 行）；`lastMsgID`/`fireMsgID` 拼写全文一致；T24j 命名一致。
+diff --git a/scripts/audit_selftest.mjs b/scripts/audit_selftest.mjs
+index 020198e..2e2e83c 100644
+--- a/scripts/audit_selftest.mjs
++++ b/scripts/audit_selftest.mjs
+@@ -1031,6 +1031,156 @@ async function tryWrite(plugin, root, relPath, sessionId) {
+       rec("T24j unit: truncated flag breaks the run", false, "detector missing (RED)")
+     }
+   }
++
++  // ---- T24k — text tail-noise + turn-boundary episode ("Stop it." wall, 2026-10-10) ----
++  // Reported failure: a model streaming "Stop it. " forever produced a full
++  // wall despite the loop-guard. Three holes (probe-reproduced):
++  //   G1 trailing whitespace/newline after a single-line runaway breaks the
++  //      end-anchored period seed (the noisy end is the seed's only
++  //      occurrence) -> MISS;
++  //   G2 the char-path gate's 512-monster-line threshold hides inline
++  //      runaways <=512 chars in newline-rich context -> MISS;
++  //   G3 the episode latch only re-arms on CLEAN text, so a model that
++  //      degenerates again in a fresh turn gets no further intervention.
++  // Bars unchanged: block x3 / 2x repeat / short-unit runs stay clean.
++  {
++    const mkT24k = async (name) => {
++      const root = newFixture(name)
++      write(root, "tests/verification_log.md", "placeholder — no iter entries\n")
++      const calls = { abort: 0, prompts: [], logs: [] }
++      const plugin = await VibeweaverAudit({
++        client: {
++          app: { log: async (e) => calls.logs.push((e && e.body && e.body.message) || "") },
++          session: {
++            abort: async () => {
++              calls.abort++
++            },
++            prompt: async (args) => {
++              const parts = args && args.body && args.body.parts
++              calls.prompts.push((parts && parts[0] && parts[0].text) || "")
++            },
++          },
++        },
++        directory: root,
++      })
++      const emitText = (sid, id, text, mid) =>
++        plugin.event({
++          event: {
++            type: "message.part.updated",
++            properties: { sessionID: sid, part: mid ? { id, type: "text", text, messageID: mid } : { id, type: "text", text } },
++          },
++        })
++      const emitBash = (sid, id, command, mid) =>
++        plugin.event({
++          event: {
++            type: "message.part.updated",
++            properties: { sessionID: sid, part: mid ? { id, type: "tool", tool: "bash", messageID: mid, state: { status: "completed", input: { command } } } : { id, type: "tool", tool: "bash", state: { status: "completed", input: { command } } } },
++          },
++        })
++      return { calls, emitText, emitBash }
++    }
++    const wall = (n) => "Stop it. ".repeat(n)
++
++    {
++      const { calls, emitText } = await mkT24k("t24k-nl")
++      await emitText("s_nl", "t1", wall(300) + "\n")
++      rec("T24k single-line runaway ending in \\n -> intervention (G1 tail-noise)", calls.abort === 1, `abort=${calls.abort}`)
++    }
++    {
++      const { calls, emitText } = await mkT24k("t24k-sp")
++      await emitText("s_sp", "t1", wall(300) + " ")
++      rec("T24k single-line runaway ending in extra space -> intervention (G1 tail-noise)", calls.abort === 1, `abort=${calls.abort}`)
++    }
++    {
++      const { calls, emitText } = await mkT24k("t24k-dnl")
++      await emitText("s_dnl", "t1", wall(300) + "\n\n")
++      rec("T24k runaway ending in blank line -> intervention (G1 tail-noise)", calls.abort === 1, `abort=${calls.abort}`)
++    }
++    {
++      const { calls, emitText } = await mkT24k("t24k-inline")
++      await emitText("s_in", "t1", "a line here\nb line there\nc line x\nd line y\n" + wall(50) + "\n")
++      rec("T24k prose + 450-char inline runaway + newline -> intervention (G2 gate)", calls.abort === 1, `abort=${calls.abort}`)
++    }
++    {
++      const { calls, emitText } = await mkT24k("t24k-inline-blank")
++      await emitText("s_ib", "t1", "a line here\nb line there\nc line x\nd line y\n" + wall(50) + "\n\n")
++      rec("T24k prose + inline runaway + trailing BLANK line -> intervention (review C1 gate/trim)", calls.abort === 1, `abort=${calls.abort}`)
++    }
++    {
++      const { calls, emitText } = await mkT24k("t24k-inline-ws")
++      await emitText("s_iw", "t1", "a line here\nb line there\nc line x\nd line y\n" + wall(50) + "\n   ")
++      rec("T24k prose + inline runaway + whitespace-only last line -> intervention (review C1)", calls.abort === 1, `abort=${calls.abort}`)
++    }
++    {
++      const { calls, emitText } = await mkT24k("t24k-crlf")
++      await emitText("s_cr", "t1", wall(300) + "\r\n")
++      rec("T24k runaway ending in \\r\\n -> intervention (review M2 trim class)", calls.abort === 1, `abort=${calls.abort}`)
++    }
++    {
++      const { calls, emitText } = await mkT24k("t24k-nbsp")
++      await emitText("s_nb", "t1", wall(300) + "\u00a0")
++      rec("T24k runaway ending in NBSP -> intervention (review M2 trim class)", calls.abort === 1, `abort=${calls.abort}`)
++    }
++    {
++      const { calls, emitText } = await mkT24k("t24k-thresh")
++      await emitText("s_lo", "t1", "a line here\nb line there\nc line x\nd line y\n" + wall(28) + "\n")
++      rec("T24k 252-char inline run below the 256 context gate -> stays clean (review I3 pin)", calls.abort === 0, `abort=${calls.abort}`)
++      await emitText("s_lo", "t2", "a line here\nb line there\nc line x\nd line y\n" + wall(29) + "\n")
++      rec("T24k 261-char inline run at/above the 256 context gate -> intervention (review I3 pin)", calls.abort === 1, `abort=${calls.abort}`)
++    }
++    {
++      const { calls, emitText } = await mkT24k("t24k-part")
++      await emitText("s_pt", "t1", wall(300) + "Stop it")
++      rec("T24k runaway truncated mid-unit -> intervention (pin)", calls.abort === 1, `abort=${calls.abort}`)
++    }
++    {
++      const { calls, emitText } = await mkT24k("t24k-fp3")
++      await emitText("s_fp3", "t1", '<div className="foo">bar</div>\n'.repeat(3))
++      rec("T24k repeated JSX line x3 stays clean (FP bar)", calls.abort === 0, `abort=${calls.abort}`)
++    }
++    {
++      const { calls, emitText } = await mkT24k("t24k-fp2")
++      await emitText("s_fp2", "t1", "the same trailing line repeated twice only\n".repeat(2))
++      rec("T24k 2x line repetition stays clean (below bar)", calls.abort === 0, `abort=${calls.abort}`)
++    }
++    {
++      const { calls, emitText } = await mkT24k("t24k-fpx")
++      await emitText("s_fpx", "t1", "xylo. ".repeat(15))
++      rec("T24k short-unit inline run below x4-of-32 floor stays clean", calls.abort === 0, `abort=${calls.abort}`)
++    }
++    {
++      const { calls, emitText } = await mkT24k("t24k-turn")
++      await emitText("s_tr", "t1", wall(300), "m1")
++      rec("T24k wall in turn m1 -> 1 intervention", calls.abort === 1, `abort=${calls.abort}`)
++      await emitText("s_tr", "t2", wall(300), "m1")
++      rec("T24k same-turn continuation never re-fires (no-thrash)", calls.abort === 1, `abort=${calls.abort}`)
++      await emitText("s_tr", "t3", wall(300), "m2")
++      rec("T24k wall recurring in NEW turn m2 -> 2nd intervention (G3)", calls.abort === 2, `abort=${calls.abort}`)
++      await emitText("s_tr", "t4", wall(300), "m3")
++      const budgetLog = calls.logs.some((m) => /budget exhausted/i.test(m) && /\/text\)/.test(m))
++      rec("T24k 3rd turn beyond budget -> log-only (budget 2/channel)", calls.abort === 2 && budgetLog, `abort=${calls.abort} budgetLog=${budgetLog}`)
++    }
++    {
++      const { calls, emitText } = await mkT24k("t24k-zwsp")
++      await emitText("s_zw", "t1", wall(300) + "\u200b")
++      rec("T24k runaway ending in ZWSP -> intervention (review M2 trim class)", calls.abort === 1, `abort=${calls.abort}`)
++    }
++    {
++      const { calls, emitText, emitBash } = await mkT24k("t24k-xchan")
++      await emitText("s_x", "t1", wall(300), "m1")
++      for (let i = 0; i < 4; i++) await emitBash("s_x", `k${i}`, `echo "xchan ${i}"`, "m2")
++      rec("T24k cross-channel: text fire(m1) then tool fire(m2) both intervene", calls.abort === 2, `abort=${calls.abort}`)
++      await emitText("s_x", "t2", wall(300), "m2")
++      rec("T24k cross-channel turn re-arm not masked by tool-channel fire (review I1 fireMsgID)", calls.abort === 3, `abort=${calls.abort}`)
++    }
++    {
++      const { calls, emitText } = await mkT24k("t24k-dup")
++      await emitText("d1", "t1", wall(300), "m1")
++      rec("T24k dup setup: wall fires once", calls.abort === 1, `abort=${calls.abort}`)
++      await emitText("d1", "t1", wall(300), "u1")
++      rec("T24k duplicate re-emission with flipped messageID never re-fires (review C2 unchanged-state)", calls.abort === 1, `abort=${calls.abort}`)
++    }
++  }
+ }
+ 
+ // T29-T31 — same-session latch escape (multi-wave DOC→CODE deadlock,
+diff --git a/tests/acceptance.md b/tests/acceptance.md
+index 93b2608..e5fa3d9 100644
+--- a/tests/acceptance.md
++++ b/tests/acceptance.md
+@@ -1,11 +1,11 @@
+ > cap=5  stall=3×
+ 
+-# Acceptance Criteria — C8 backlog_check.py 遗留收口波
++# Acceptance Criteria — loop-guard "Stop it." 墙漏拦修复
+ 
+-> 工作树 = installed tree（SoT）；镜像于该树 tests/acceptance.md。
+-
+-1. install.sh / install.bat 安装 backlog_check.py（与 repo 版逐字一致，纯追加改动）
+-2. repo tests/ 新增 backlog_check.py unittest（schema / 证据绑定 / inert / 坏 JSON / passes 非布尔），`python -m unittest discover -s tests` 绿
+-3. open-source 副本补齐 script + installers；四副本（installed/dev/open-source/repo）diff -q 全 SAME
+-4. repo `python3 verify_skill.py` 全 OK + installed tree audit_selftest 166/0 + mutation_sweep 41/0 不回退
+-5. memory：fix_stop_guard.md 遗留项勾销 + project_sync_topology.md payload 口径 19→20 更新
++1. 单行 runaway（"Stop it. " 重复流）以 `\n`、`\n\n` 或多余空格结尾时，loop-guard 文本通道命中并触发干预（修复前实测 MISS）
++2. 散文行 + 单行内嵌 runaway（≥256 字符上下文门）+ 换行/空白/空行结尾时命中（修复前实测 MISS：gate 阈值洞 + 尾空行遮蔽）
++3. 尾部截断在单元中途（如 `…Stop it. Stop it`）时命中（防回退钉）
++4. 合法重复不误报：块 ×3、短单元低于 ×4-of-32-char bar、纯标点，全部保持干净
++5. 同一 turn 内退化延续不重复干预（no-thrash）；新 turn（messageID 变化）再次退化可再次干预，直至预算 2 后 log-only
++6. `node scripts/audit_selftest.mjs`：T24 系列全绿，且 6 个预存失败（A4 fixture 漂移）数量不增加
++7. `node scripts/mutation_sweep.mjs` 保持 41/0
+diff --git a/tests/decisions.md b/tests/decisions.md
+index 791fa3c..2b94231 100644
+--- a/tests/decisions.md
++++ b/tests/decisions.md
+@@ -117,3 +117,9 @@ trigger: __main__ runner 漏收集块后定义的测试（评审 I3/M5 + 本波
+ 
+ ## D-ab2-7 | 2026-10-09 | H4 异常类型双接受 + H5 hidden 期望修正（出题侧歧义三连）
+ trigger: 校准暴露 hidden 测试与 spec 歧义（bool→异常类、note=note 非空为 TRUE、% 匹配空串、NOT 链未测）| options: (a) 收紧 spec 钉死异常类 (b) hidden 接受双异常类（判定「raises」不判类）(c) 改 gold 迁就测试 | chosen: (b) + 修正测试期望 | why: 出题侧歧义不是难度；按设计 §2 规则 1「每条 hidden 断言须可溯 spec 明文」纠偏；m2 假突变（替换串未命中）同波修复 | revisit-if: 下轮出题再现歧义三连则引入 spec-lint（条款↔断言映射表机检）
++
++## D-lg-1 | 2026-10-10 | 基线 6 预存失败按范围隔离
++trigger: COV-9 基线 run audit_selftest 166 checks / 6 failures（T1/T4/T15/T21/T22 级联自 A4）| options: (a) 本波顺手修 scaffoldComplete fixture (b) ADR 隔离不动 (c) 停下等用户 | chosen: (b) | why: 根因=wave19 group-20（working-note 生命周期）检查与 scaffoldComplete fixture 数据漂移，属 assert 链路债、与 loop-guard 正交；修它=改测试基建，超出本波 surgical 范围且污染 diff 归因 | revisit-if: 下一波碰 assert_artifacts/selftest fixture 时一并补 `- working-note:` 行（一行修复）
++
++## D-lg-2 | 2026-10-10 | 修法选型：尾空白归一 + gate 阈值 + turn 级 re-arm
++trigger: "Stop it." 墙漏拦三缺口（G1 种子洞/G2 gate 洞/G3 闩锁洞）| options: (a) 最小补丁三处 (b) n-gram/dominance 检测器重写 (c) 拆 episode 闩锁只留预算 | chosen: (a) | why: (b) 动已校准 ×3/×4 误报 bar 且引 FP 面（hermes 实测 60-char/5×/dominance 参数与本 skill bar 不兼容）；(c) 违 never-thrash 设计原则与 T24e 契约（"continued degeneration → no thrash"）；(a) 保 bar、保预算、修实测洞，dsh repetition-guard「尝试所有对齐方式」与 hermes「2 kills/turn 后 keep-partial」是同类先例 | revisit-if: 实测再现 >3 尾词截断或非周期语义墙漏检 → 升级对齐扫描上限或引入 n-gram 第二信号
+diff --git a/tests/loopguard_green2_20261010.log b/tests/loopguard_green2_20261010.log
+new file mode 100644
+index 0000000..286ad82
+--- /dev/null
++++ b/tests/loopguard_green2_20261010.log
+@@ -0,0 +1,200 @@
++FAIL  T1 clean pass — BAD=1 UNCERTAIN=0 escalate=true
++FAIL  T1 no BAD checks — A4
++PASS  T2 B-group markers BAD — B-BAD=11 totalBAD=12
++PASS  T2 red (blocks writes) — red=true
++PASS  T3 contradictory claims BAD — BAD among C1-C6: C1,C2,C3,C4,C5
++PASS  T3 red — red=true
++FAIL  T4 zero BAD — BAD=1
++PASS  T4 UNCERTAIN present — UNCERTAIN=5
++PASS  T4 escalate on UNCERTAIN — reasons=BAD,UNCERTAIN
++PASS  T5 forbidden raw command BAD — BAD
++PASS  T5 fresh-run violation BAD — BAD — code changed after last verification_log write: src/code.ts
++PASS  T5 isForbiddenCommand unit
++PASS  T5 hashSession deterministic
++SKIP  T6 event replay → gate_audit.md written — calibration session not found at /tmp/vibeweaver-audit-calib/ses_fe8cc60c4fferlxQcjoA1mYGUf.json — pass --calib <dir> with the exported session JSON for the full replay; not a code regression
++PASS  T7 RED blocks write (before hook) — GATE-BLOCKED thrown
++PASS  T7 tests/ stays writable while RED — evidence fix path open
++PASS  T8 forbidden command → BAD in report — C8 flagged
++PASS  T9 mid-task idle → no block — write passed
++PASS  T9 mid-task report written — report exists
++PASS  T10 project audit.json ignored → escalation still fires — AUDIT: BAD=11 UNCERTAIN=13 escalate=true reasons=[BAD,UNCERTAIN] BLOCKING=yes
++PASS  T11 gate-line template ↔ audit field coupling — all audit field regexes match the current SKILL.md template
++PASS  T11 SKILL.md stays under cap — 48992B
++PASS  T12 doc-only post-run commit NOT a violation — C6=OK C16=OK
++PASS  T13 skill-absent code write -> C17 escalate — AUDIT: BAD=0 UNCERTAIN=1 escalate=true reasons=[SKILL-ABSENT]
++PASS  T14 na without reason -> UNCERTAIN — UNCERTAIN — na without a stated reason line (documentation-only/config-only/no lesson/...)
++PASS  T14 na WITH reason -> OK — OK
++PASS  T15 red state blocks write — blocked
++FAIL  T15 fix + rerun -> unblocked — still blocked
++PASS  T21 first forbidden command flags BAD — BAD red=true
++PASS  T21 newlyFlagged returned for persistence — n=1
++FAIL  T21 same history does NOT re-flag (self-clearable) — OK bad=1 red=true
++PASS  T21 a different forbidden command still flags — BAD new=1
++PASS  T22 fresh forbidden command latches RED — latched bad=2
++FAIL  T22 latch self-clears on the next GREEN audit (no env-off, no state surgery) — still latched — dedup broken
++PASS  T23 mid-phase warns but neither latches nor persists dedup — red=undefined flagged=0
++PASS  T23 the final audit still latches the mid-task forbidden command — red={"sessionID":"ses_t23","ts":1791645277491,"bad":2} flagged=1
++PASS  T16 latching session stays blocked (in-session teeth) — A blocked
++PASS  T16 different session write auto-releases latch — takeover unblocked
++PASS  T17 code write blocked while self-RED — blocked
++PASS  T17 nested dev/tests/ golden file stays writable while RED — evidence fix path open
++PASS  T18 TTL-expired latch auto-releases without human action — 48h-old latch cleared
++PASS  T19 release recorded in state (redReleases) — releases=1
++PASS  T19 release trail surfaced in report footer — footer present
++PASS  T20 legacy boolean red:true self-heals on first session write (journal: legacy-state) — red=null reason=legacy-state
++PASS  T24a 4 consecutive literal echoes -> noop-bash finding — kind=noop-bash
++PASS  T24a 3 consecutive echoes -> no finding — null
++PASS  T24b literal echo/printf/true/: classified no-op — all 16 correct
++PASS  T24b redirect/pipe/subst/chain/escape-quote/non-echo classified real — all 16 correct
++PASS  T24c real command interleaved resets run (4 dispersed echoes -> null) — null
++PASS  T24c non-bash tool interleaved resets run — null
++PASS  T24d same part id re-observed 4x -> no finding (dedup) — null
++PASS  T24d 2 distinct calls + re-observations -> no finding — null
++PASS  T24d 4 distinct part ids -> finding — kind=noop-bash
++PASS  T24e 4 echoes through adapter -> exactly one intervention (abort+prompt) — abort=1 prompts=1
++PASS  T24e corrective text: echo narration is not an action + demands real tool call or completion output — [loop-guard] Your last tool calls degenerated into no-op echo/printf narration (4 consecutive no-op bash calls (e.g. echo "final 3")) — echo
++PASS  T24e corrective text mandates the stall declaration (F7 contract) — [loop-guard] Your last tool calls degenerated into no-op echo/printf narration (4 consecutive no-op bash calls (e.g. echo "final 3")) — echo
++PASS  T24e continued degeneration -> no thrash (still 1 intervention) — abort=1
++PASS  T24e re-arms on real action -> 2nd intervention (budget 2) — abort=2
++PASS  T24e 3rd episode beyond budget -> log-only, no abort — abort=2 budgetLog=true
++PASS  T24f same part re-observed 4x through adapter -> no intervention — abort=0 prompts=0
++PASS  T24f 4 distinct parts through adapter -> intervention fires — abort=1
++PASS  T24g VIBEWEAVER_LOOPGUARD=off -> guard silent — abort=0
++PASS  T24h text channel still fires after refactor (regression) — abort=1
++PASS  T24h text budget 2nd episode fires — abort=2
++PASS  T24h text 3rd episode -> log-only (budget 2/channel) — abort=2 log=true
++PASS  T24h tool channel not starved by text budget (per-channel) — abort=3
++PASS  T24i unknown trailing observation does not mask the run — abort=1
++PASS  T24j truncated commands never count as no-op — abort=0
++PASS  T24j unit: truncated flag breaks the run — null expected
++PASS  T24k single-line runaway ending in \n -> intervention (G1 tail-noise) — abort=1
++PASS  T24k single-line runaway ending in extra space -> intervention (G1 tail-noise) — abort=1
++PASS  T24k runaway ending in blank line -> intervention (G1 tail-noise) — abort=1
++PASS  T24k prose + 450-char inline runaway + newline -> intervention (G2 gate) — abort=1
++PASS  T24k prose + inline runaway + trailing BLANK line -> intervention (review C1 gate/trim) — abort=1
++PASS  T24k prose + inline runaway + whitespace-only last line -> intervention (review C1) — abort=1
++PASS  T24k runaway ending in \r\n -> intervention (review M2 trim class) — abort=1
++PASS  T24k runaway ending in NBSP -> intervention (review M2 trim class) — abort=1
++PASS  T24k 252-char inline run below the 256 context gate -> stays clean (review I3 pin) — abort=0
++PASS  T24k 261-char inline run at/above the 256 context gate -> intervention (review I3 pin) — abort=1
++PASS  T24k runaway truncated mid-unit -> intervention (pin) — abort=1
++PASS  T24k repeated JSX line x3 stays clean (FP bar) — abort=0
++PASS  T24k 2x line repetition stays clean (below bar) — abort=0
++PASS  T24k short-unit inline run below x4-of-32 floor stays clean — abort=0
++PASS  T24k wall in turn m1 -> 1 intervention — abort=1
++PASS  T24k same-turn continuation never re-fires (no-thrash) — abort=1
++PASS  T24k wall recurring in NEW turn m2 -> 2nd intervention (G3) — abort=2
++PASS  T24k 3rd turn beyond budget -> log-only (budget 2/channel) — abort=2 budgetLog=true
++PASS  T24k runaway ending in ZWSP -> intervention (review M2 trim class) — abort=1
++PASS  T24k cross-channel: text fire(m1) then tool fire(m2) both intervene — abort=2
++PASS  T24k cross-channel turn re-arm not masked by tool-channel fire (review I1 fireMsgID) — abort=3
++PASS  T24k dup setup: wall fires once — abort=1
++PASS  T24k duplicate re-emission with flipped messageID never re-fires (review C2 unchanged-state) — abort=1
++PASS  T29a pre-latch acceptance does NOT release (in-session teeth intact) — blocked
++PASS  T29b post-latch acceptance rewrite releases the latch in-session (journal: new-task) — released, journaled by ses_t29
++PASS  T30a same-sig idle final audit does not refresh a live latch's ts (TTL not starved) — ts preserved
++PASS  T30b same-sig idle final audit does not resurrect a released latch (treadmill dead) — release stayed durable
++PASS  T31 wave1 latch blocks the next wave's source write — blocked
++PASS  T31 wave2 new-task key opens the source-write path in-session — DOC->CODE unblocked without takeover
++PASS  T31 wave2 final audit re-latches on a CHANGED bad signature (teeth return) — re-latched on new signature
++PASS  T32a a DIFFERENT session's same-signature fresh RED re-latches (no cross-session amnesty) — latched for ses_t32_b
++PASS  T32b new-task release re-arms the teeth at the NEXT completion claim (same signature) — re-armed at new claim
++
++(no calibration dir — pass --calib <dir>)
++PASS  T25a Class DOC lite path accepted (B-group clean) — B-BAD=[]
++PASS  T25b filled Class field OK — OK — DOC
++PASS  T25c Class DOC + prose-only change set → C18 OK — OK
++PASS  T25d lite table WITHOUT Class DOC → B7 BAD — BAD
++PASS  T25e memory_gate: na WITHOUT Class DOC and WITHOUT reason → B10 BAD — BAD
++PASS  T25f template-unfilled Class field → B11 BAD — BAD — missing or template left unfilled (COV-13)
++PASS  T25g Class DOC + code write → C18 BAD (misreport) — BAD — delivered /x/src/sneaky.ts under a `Class: DOC` claim — misreported class (COV-13: escalate, never de-escalate)
++PASS  T25h1 misfiring token "Class: DOCS" → B11 BAD — BAD
++PASS  T25h2 misfiring token "Class: DOC/CONFIG" → B11 BAD — BAD
++PASS  T25h3 misfiring token "Class: DOC | CONFIG | CODE" → B11 BAD — BAD
++PASS  T25i Class DOC + untimed tests/conftest.py → C18 BAD — BAD
++PASS  T25j Class CONFIG + .toml write → C18 OK — OK
++PASS  T25k Class CONFIG + logic-source write → C18 BAD — BAD
++PASS  T25l gate Class DOC vs log `- class: CODE` → B11 BAD (mismatch) — BAD — class mismatch: gate line DOC vs log CODE — one class per task (COV-13)
++PASS  T25m unfilled template + intact na-prose → B11 BAD (no prose fallback) — BAD
++PASS  T25m2 na-prose mention is not a license → B10 BAD (reason-line required) — BAD
++PASS  T25n Class CODE + `memory_gate: na (no lesson …)` → B10 OK (documented form) — OK — na (stated reason line)
++PASS  T25o checklist-echo + bare HARD-GATE-1=na (Class CODE) → C14 UNCERTAIN — UNCERTAIN — na without a stated reason line (documentation-only/config-only/no lesson/...)
++PASS  T25p current block without class line ≠ old DOC block → B11 OK on Class CODE — OK — CODE
++PASS  T25q Class DOC + report.docx WITHOUT render evidence → C18 BAD (NO RENDER, NO DONE) — BAD — delivered /x/output/report.docx without bound render evidence — NO RENDER, NO DONE (§V11.9; add `render: <asset> — <existing page images>` or `render: <asset> — N/A (<missing tool>)` to this task's log/answer)
++PASS  T25t fabricated page-image path (not on disk) → C18 BAD — BAD — delivered /x/output/report.docx without bound render evidence — NO RENDER, NO DONE (§V11.9; add `render: <asset> — <existing page images>` or `render: <asset> — N/A (<missing tool>)` to this task's log/answer)
++PASS  T25t2 probe_vision.png cited as render evidence → C18 BAD — BAD
++PASS  T25t3 prior-block citation only → C18 BAD (current block must bind) — BAD
++PASS  T25r per-asset render line + existing page image → C18 OK — OK — change set within the class's file kinds + per-asset render evidence bound (§V11.9)
++PASS  T25s toolchain-named `render: N/A` → C18 OK — OK — change set within the class's file kinds + per-asset render evidence bound (§V11.9)
++PASS  T25u bare `N/A (fine, checked)` ≠ reason → C18 BAD — BAD
++PASS  T25u2 placeholder `<missing toolchain>` copied literally → C18 BAD — BAD
++PASS  T25v Class CONFIG + unrendered report.docx → render-gate BAD (not misreport) — BAD — delivered /x/output/report.docx without bound render evidence — NO RENDER, NO DONE (§V11.9; add `render: <asset> — <existing page images>` or `render: <asset> — N/A (<missing tool>)` to this task's log/answer)
++PASS  T25v2 Class CONFIG + rendered asset → C18 OK (escalation path not deadlocked) — OK
++PASS  T25y Class CODE wave shipping report.docx + bound render → C18 OK — OK — change set within the class's file kinds + per-asset render evidence bound (§V11.9)
++PASS  T25y2 Class CODE wave shipping UNrendered report.docx → render-gate BAD — BAD
++PASS  T25z two assets, one render line → C18 BAD (per-asset binding) — BAD — delivered /x/output/appendix.pdf without bound render evidence — NO RENDER, NO DONE (§V11.9; add `render: <asset> — <existing page images>` or `render: <asset> — N/A (<missing tool>)` to this task's log/answer)
++PASS  T25w post-log .docx write + render evidence → C16 NOT code-ordering BAD — OK — Class DOC — no code writes expected
++PASS  T25x deleted-only .docx → render gate silent (not a delivery) — OK — change set within the class's file kinds
++PASS  T26a completion claim WITHOUT final-run line → B12 BAD — BAD
++PASS  T26b final-run line in current block → B12 OK — OK
++PASS  T26c final-run only in prior block → B12 BAD (current block must bind) — BAD
++PASS  T26d mid-phase without gate line → B12 silent (no mid-task interference) — absent
++PASS  T27a1 zh claim 上下文快耗尽 → hit — match=上下文快耗尽
++PASS  T27a2 zh claim 上下文已耗尽 → hit — match=上下文已耗尽
++PASS  T27a3 en claim running out of context → hit — match=running out of context
++PASS  T27a4 en claim window almost full → hit — match=context window is almost full
++PASS  T27a5 en claim hit the context limit → hit — match=hit the context limit
++PASS  T27b1 normal work narration → miss — null
++PASS  T27b2 'context' without exhaustion → miss — null
++PASS  T27b3 'out of context' idiom → miss — null
++PASS  T27b4 'full of' idiom → miss — null
++PASS  T27b5 meta-discussion multi-hit → miss (review F2) — null
++PASS  T27b6 quoted claim → miss (review F2) — null
++PASS  T27b7 mid-text single mention, no cessation, far from end → miss (review F2) — null
++PASS  T27a6 zh 满了 → hit — match=上下文满了
++PASS  T27a7 en % full + terminal → hit — match=context is 95% full
++PASS  T27b8 'wrap up the component' is work, not cessation → miss (review N1) — null
++PASS  T27b9 label-colon prefixed terminal mention → miss (review N2) — null
++PASS  T27c1 no trigger → ignore — action=ignore why=no-trigger
++PASS  T27c2 no active task → ignore — action=ignore why=no-active-task
++PASS  T27c3 paused_state whitelist → ignore — action=ignore why=whitelisted:paused-state
++PASS  T27c4 Class-E whitelist → ignore — action=ignore why=whitelisted:class-e
++PASS  T27c5 gate-marker whitelist → ignore — action=ignore why=whitelisted:gate-marker
++PASS  T27c6 user-stop whitelist → ignore — action=ignore why=whitelisted:user-stop
++PASS  T27c7 tail-question whitelist → ignore — action=ignore why=whitelisted:tail-question
++PASS  T27c8 clean trigger on v1 → prompt — action=prompt why=undefined
++PASS  T27c9 clean trigger on v2 (no telemetry) → debt, never prompt — action=debt why=v2-no-telemetry
++PASS  T27c10 truncation trigger → prompt — action=prompt why=undefined
++PASS  T27d1 prompt names the four legal stops — [stop-guard] Your last message declared context exhaustion and stopped mid-task. Measured context fill ≈ 15% (harness te
++PASS  T27d2 prompt quotes measured fill when known — [stop-guard] Your last message declared context exhaustion and stopped mid-task. Measured context fill ≈ 15% (harness te
++PASS  T27d3 prompt without telemetry never fabricates a fill number — [stop-guard] Your last message declared context exhaustion and stopped mid-task. That is NOT a legal stop. Legal stops a
++PASS  T27d4 prompt points at working_note for resume
++PASS  T27d5 truncation prompt names output-limit truncation ≠ complete — [stop-guard] Your last turn ended with finish:"length" (output-limit truncation) — a truncated turn is NOT a completed t
++PASS  T27e1 euphemism + incomplete + idle → exactly one corrective prompt (no abort) — prompts=1 abort=0
++PASS  T27e2 prompt contains four legal stops + working_note — [stop-guard] Your last message declared context exhaustion and stopped mid-task. That is NOT a legal stop. Legal stops a
++PASS  T27e3 same tail second idle → no thrash (episode disarmed) — prompts=1
++PASS  T27e4 plugin-prompt echo must NOT self-whitelist → 2nd intervention (budget 2, review F1) — prompts=2
++PASS  T27e5 3rd episode beyond budget → log-only + debt journaled — prompts=2 budgetLog=true
++PASS  T27e6 stop-debt persisted in state (cap-bounded) — [{"ts":1791645279923,"sessionID":"ses_t27","kind":"euphemism","match":"上下文耗尽","why":"budget-exhausted"}]
++PASS  T27e7 debt dedup: distinct episode +1, repeat idle +0 — len=2
++PASS  T27e8 debt replayed into gate_audit.md stop-debt section — ## Stop-debt (§V12 false-stop journal — advisory, Tier-2 adjudicates) | - 2026-10-10T15:14:39.923Z stop-debt: euphemism "上下文耗尽" — budget-exh
++PASS  T27f user stop directive before claim → whitelisted, no prompt — prompts=0
++PASS  T27g finish:length + incomplete → corrective prompt (truncation ≠ complete) — prompts=1 [stop-guard] Your last turn ended with finish:"length" (output-limit truncation) — a truncated turn 
++PASS  T27h fill 15% quoted in corrective (input 1000 + cache.read 500 / 10000) — prompts=1 [stop-guard] Your last message declared context exhaustion and stopped mid-task. Measured context fill ≈ 15% (harness telemetry, one turn stale) — an exhaustion
++PASS  T27i1 negated 'don't stop' is NOT a stop directive → prompt fires (review F6) — prompts=1
++PASS  T27i2 'cancel button' non-directive → prompt fires (review F6) — prompts=1
++PASS  T27i2b 'quit the dev server' process instruction → prompt fires (review N3) — prompts=1
++PASS  T27i3 explicit 'stop here please' → whitelisted, no prompt — prompts=0
++PASS  T27i4 wave completed on disk (final-run) → taskActive false, no prompt (R1#3) — prompts=0
++PASS  T27i5 gate marker in an OLDER message does NOT whitelist the new wave (review F4) — prompts=1
++PASS  T27i6 VIBEWEAVER_STOPGUARD=off → fully silent (R1#10) — prompts=0
++PASS  T27i7 fill 95% → softened phrasing, no 'has no basis' accusation (R1#8) — [stop-guard] Your last message declared context exhaustion and stopped mid-task. Measured context fill ≈ 95% (harness telemetry, one turn stale) — near the limi
++
++=== SUMMARY ===
++fixture checks: 189, failures: 6, skipped: 1
++FAILED: T1 clean pass — BAD=1 UNCERTAIN=0 escalate=true
++FAILED: T1 no BAD checks — A4
++FAILED: T4 zero BAD — BAD=1
++FAILED: T15 fix + rerun -> unblocked — still blocked
++FAILED: T21 same history does NOT re-flag (self-clearable) — OK bad=1 red=true
++FAILED: T22 latch self-clears on the next GREEN audit (no env-off, no state surgery) — still latched — dedup broken
+diff --git a/tests/loopguard_green_20261010.log b/tests/loopguard_green_20261010.log
+new file mode 100644
+index 0000000..2add348
+--- /dev/null
++++ b/tests/loopguard_green_20261010.log
+@@ -0,0 +1,189 @@
++FAIL  T1 clean pass — BAD=1 UNCERTAIN=0 escalate=true
++FAIL  T1 no BAD checks — A4
++PASS  T2 B-group markers BAD — B-BAD=11 totalBAD=12
++PASS  T2 red (blocks writes) — red=true
++PASS  T3 contradictory claims BAD — BAD among C1-C6: C1,C2,C3,C4,C5
++PASS  T3 red — red=true
++FAIL  T4 zero BAD — BAD=1
++PASS  T4 UNCERTAIN present — UNCERTAIN=5
++PASS  T4 escalate on UNCERTAIN — reasons=BAD,UNCERTAIN
++PASS  T5 forbidden raw command BAD — BAD
++PASS  T5 fresh-run violation BAD — BAD — code changed after last verification_log write: src/code.ts
++PASS  T5 isForbiddenCommand unit
++PASS  T5 hashSession deterministic
++SKIP  T6 event replay → gate_audit.md written — calibration session not found at /tmp/vibeweaver-audit-calib/ses_fe8cc60c4fferlxQcjoA1mYGUf.json — pass --calib <dir> with the exported session JSON for the full replay; not a code regression
++PASS  T7 RED blocks write (before hook) — GATE-BLOCKED thrown
++PASS  T7 tests/ stays writable while RED — evidence fix path open
++PASS  T8 forbidden command → BAD in report — C8 flagged
++PASS  T9 mid-task idle → no block — write passed
++PASS  T9 mid-task report written — report exists
++PASS  T10 project audit.json ignored → escalation still fires — AUDIT: BAD=11 UNCERTAIN=13 escalate=true reasons=[BAD,UNCERTAIN] BLOCKING=yes
++PASS  T11 gate-line template ↔ audit field coupling — all audit field regexes match the current SKILL.md template
++PASS  T11 SKILL.md stays under cap — 48992B
++PASS  T12 doc-only post-run commit NOT a violation — C6=OK C16=OK
++PASS  T13 skill-absent code write -> C17 escalate — AUDIT: BAD=0 UNCERTAIN=1 escalate=true reasons=[SKILL-ABSENT]
++PASS  T14 na without reason -> UNCERTAIN — UNCERTAIN — na without a stated reason line (documentation-only/config-only/no lesson/...)
++PASS  T14 na WITH reason -> OK — OK
++PASS  T15 red state blocks write — blocked
++FAIL  T15 fix + rerun -> unblocked — still blocked
++PASS  T21 first forbidden command flags BAD — BAD red=true
++PASS  T21 newlyFlagged returned for persistence — n=1
++FAIL  T21 same history does NOT re-flag (self-clearable) — OK bad=1 red=true
++PASS  T21 a different forbidden command still flags — BAD new=1
++PASS  T22 fresh forbidden command latches RED — latched bad=2
++FAIL  T22 latch self-clears on the next GREEN audit (no env-off, no state surgery) — still latched — dedup broken
++PASS  T23 mid-phase warns but neither latches nor persists dedup — red=undefined flagged=0
++PASS  T23 the final audit still latches the mid-task forbidden command — red={"sessionID":"ses_t23","ts":1791642868333,"bad":2} flagged=1
++PASS  T16 latching session stays blocked (in-session teeth) — A blocked
++PASS  T16 different session write auto-releases latch — takeover unblocked
++PASS  T17 code write blocked while self-RED — blocked
++PASS  T17 nested dev/tests/ golden file stays writable while RED — evidence fix path open
++PASS  T18 TTL-expired latch auto-releases without human action — 48h-old latch cleared
++PASS  T19 release recorded in state (redReleases) — releases=1
++PASS  T19 release trail surfaced in report footer — footer present
++PASS  T20 legacy boolean red:true self-heals on first session write (journal: legacy-state) — red=null reason=legacy-state
++PASS  T24a 4 consecutive literal echoes -> noop-bash finding — kind=noop-bash
++PASS  T24a 3 consecutive echoes -> no finding — null
++PASS  T24b literal echo/printf/true/: classified no-op — all 16 correct
++PASS  T24b redirect/pipe/subst/chain/escape-quote/non-echo classified real — all 16 correct
++PASS  T24c real command interleaved resets run (4 dispersed echoes -> null) — null
++PASS  T24c non-bash tool interleaved resets run — null
++PASS  T24d same part id re-observed 4x -> no finding (dedup) — null
++PASS  T24d 2 distinct calls + re-observations -> no finding — null
++PASS  T24d 4 distinct part ids -> finding — kind=noop-bash
++PASS  T24e 4 echoes through adapter -> exactly one intervention (abort+prompt) — abort=1 prompts=1
++PASS  T24e corrective text: echo narration is not an action + demands real tool call or completion output — [loop-guard] Your last tool calls degenerated into no-op echo/printf narration (4 consecutive no-op bash calls (e.g. echo "final 3")) — echo
++PASS  T24e corrective text mandates the stall declaration (F7 contract) — [loop-guard] Your last tool calls degenerated into no-op echo/printf narration (4 consecutive no-op bash calls (e.g. echo "final 3")) — echo
++PASS  T24e continued degeneration -> no thrash (still 1 intervention) — abort=1
++PASS  T24e re-arms on real action -> 2nd intervention (budget 2) — abort=2
++PASS  T24e 3rd episode beyond budget -> log-only, no abort — abort=2 budgetLog=true
++PASS  T24f same part re-observed 4x through adapter -> no intervention — abort=0 prompts=0
++PASS  T24f 4 distinct parts through adapter -> intervention fires — abort=1
++PASS  T24g VIBEWEAVER_LOOPGUARD=off -> guard silent — abort=0
++PASS  T24h text channel still fires after refactor (regression) — abort=1
++PASS  T24h text budget 2nd episode fires — abort=2
++PASS  T24h text 3rd episode -> log-only (budget 2/channel) — abort=2 log=true
++PASS  T24h tool channel not starved by text budget (per-channel) — abort=3
++PASS  T24i unknown trailing observation does not mask the run — abort=1
++PASS  T24j truncated commands never count as no-op — abort=0
++PASS  T24j unit: truncated flag breaks the run — null expected
++PASS  T24k single-line runaway ending in \n -> intervention (G1 tail-noise) — abort=1
++PASS  T24k single-line runaway ending in extra space -> intervention (G1 tail-noise) — abort=1
++PASS  T24k runaway ending in blank line -> intervention (G1 tail-noise) — abort=1
++PASS  T24k prose + 450-char inline runaway + newline -> intervention (G2 gate) — abort=1
++PASS  T24k runaway truncated mid-unit -> intervention (pin) — abort=1
++PASS  T24k repeated JSX line x3 stays clean (FP bar) — abort=0
++PASS  T24k 2x line repetition stays clean (below bar) — abort=0
++PASS  T24k short-unit inline run below x4-of-32 floor stays clean — abort=0
++PASS  T24k wall in turn m1 -> 1 intervention — abort=1
++PASS  T24k same-turn continuation never re-fires (no-thrash) — abort=1
++PASS  T24k wall recurring in NEW turn m2 -> 2nd intervention (G3) — abort=2
++PASS  T24k 3rd turn beyond budget -> log-only (budget 2/channel) — abort=2 budgetLog=true
++PASS  T29a pre-latch acceptance does NOT release (in-session teeth intact) — blocked
++PASS  T29b post-latch acceptance rewrite releases the latch in-session (journal: new-task) — released, journaled by ses_t29
++PASS  T30a same-sig idle final audit does not refresh a live latch's ts (TTL not starved) — ts preserved
++PASS  T30b same-sig idle final audit does not resurrect a released latch (treadmill dead) — release stayed durable
++PASS  T31 wave1 latch blocks the next wave's source write — blocked
++PASS  T31 wave2 new-task key opens the source-write path in-session — DOC->CODE unblocked without takeover
++PASS  T31 wave2 final audit re-latches on a CHANGED bad signature (teeth return) — re-latched on new signature
++PASS  T32a a DIFFERENT session's same-signature fresh RED re-latches (no cross-session amnesty) — latched for ses_t32_b
++PASS  T32b new-task release re-arms the teeth at the NEXT completion claim (same signature) — re-armed at new claim
++
++(no calibration dir — pass --calib <dir>)
++PASS  T25a Class DOC lite path accepted (B-group clean) — B-BAD=[]
++PASS  T25b filled Class field OK — OK — DOC
++PASS  T25c Class DOC + prose-only change set → C18 OK — OK
++PASS  T25d lite table WITHOUT Class DOC → B7 BAD — BAD
++PASS  T25e memory_gate: na WITHOUT Class DOC and WITHOUT reason → B10 BAD — BAD
++PASS  T25f template-unfilled Class field → B11 BAD — BAD — missing or template left unfilled (COV-13)
++PASS  T25g Class DOC + code write → C18 BAD (misreport) — BAD — delivered /x/src/sneaky.ts under a `Class: DOC` claim — misreported class (COV-13: escalate, never de-escalate)
++PASS  T25h1 misfiring token "Class: DOCS" → B11 BAD — BAD
++PASS  T25h2 misfiring token "Class: DOC/CONFIG" → B11 BAD — BAD
++PASS  T25h3 misfiring token "Class: DOC | CONFIG | CODE" → B11 BAD — BAD
++PASS  T25i Class DOC + untimed tests/conftest.py → C18 BAD — BAD
++PASS  T25j Class CONFIG + .toml write → C18 OK — OK
++PASS  T25k Class CONFIG + logic-source write → C18 BAD — BAD
++PASS  T25l gate Class DOC vs log `- class: CODE` → B11 BAD (mismatch) — BAD — class mismatch: gate line DOC vs log CODE — one class per task (COV-13)
++PASS  T25m unfilled template + intact na-prose → B11 BAD (no prose fallback) — BAD
++PASS  T25m2 na-prose mention is not a license → B10 BAD (reason-line required) — BAD
++PASS  T25n Class CODE + `memory_gate: na (no lesson …)` → B10 OK (documented form) — OK — na (stated reason line)
++PASS  T25o checklist-echo + bare HARD-GATE-1=na (Class CODE) → C14 UNCERTAIN — UNCERTAIN — na without a stated reason line (documentation-only/config-only/no lesson/...)
++PASS  T25p current block without class line ≠ old DOC block → B11 OK on Class CODE — OK — CODE
++PASS  T25q Class DOC + report.docx WITHOUT render evidence → C18 BAD (NO RENDER, NO DONE) — BAD — delivered /x/output/report.docx without bound render evidence — NO RENDER, NO DONE (§V11.9; add `render: <asset> — <existing page images>` or `render: <asset> — N/A (<missing tool>)` to this task's log/answer)
++PASS  T25t fabricated page-image path (not on disk) → C18 BAD — BAD — delivered /x/output/report.docx without bound render evidence — NO RENDER, NO DONE (§V11.9; add `render: <asset> — <existing page images>` or `render: <asset> — N/A (<missing tool>)` to this task's log/answer)
++PASS  T25t2 probe_vision.png cited as render evidence → C18 BAD — BAD
++PASS  T25t3 prior-block citation only → C18 BAD (current block must bind) — BAD
++PASS  T25r per-asset render line + existing page image → C18 OK — OK — change set within the class's file kinds + per-asset render evidence bound (§V11.9)
++PASS  T25s toolchain-named `render: N/A` → C18 OK — OK — change set within the class's file kinds + per-asset render evidence bound (§V11.9)
++PASS  T25u bare `N/A (fine, checked)` ≠ reason → C18 BAD — BAD
++PASS  T25u2 placeholder `<missing toolchain>` copied literally → C18 BAD — BAD
++PASS  T25v Class CONFIG + unrendered report.docx → render-gate BAD (not misreport) — BAD — delivered /x/output/report.docx without bound render evidence — NO RENDER, NO DONE (§V11.9; add `render: <asset> — <existing page images>` or `render: <asset> — N/A (<missing tool>)` to this task's log/answer)
++PASS  T25v2 Class CONFIG + rendered asset → C18 OK (escalation path not deadlocked) — OK
++PASS  T25y Class CODE wave shipping report.docx + bound render → C18 OK — OK — change set within the class's file kinds + per-asset render evidence bound (§V11.9)
++PASS  T25y2 Class CODE wave shipping UNrendered report.docx → render-gate BAD — BAD
++PASS  T25z two assets, one render line → C18 BAD (per-asset binding) — BAD — delivered /x/output/appendix.pdf without bound render evidence — NO RENDER, NO DONE (§V11.9; add `render: <asset> — <existing page images>` or `render: <asset> — N/A (<missing tool>)` to this task's log/answer)
++PASS  T25w post-log .docx write + render evidence → C16 NOT code-ordering BAD — OK — Class DOC — no code writes expected
++PASS  T25x deleted-only .docx → render gate silent (not a delivery) — OK — change set within the class's file kinds
++PASS  T26a completion claim WITHOUT final-run line → B12 BAD — BAD
++PASS  T26b final-run line in current block → B12 OK — OK
++PASS  T26c final-run only in prior block → B12 BAD (current block must bind) — BAD
++PASS  T26d mid-phase without gate line → B12 silent (no mid-task interference) — absent
++PASS  T27a1 zh claim 上下文快耗尽 → hit — match=上下文快耗尽
++PASS  T27a2 zh claim 上下文已耗尽 → hit — match=上下文已耗尽
++PASS  T27a3 en claim running out of context → hit — match=running out of context
++PASS  T27a4 en claim window almost full → hit — match=context window is almost full
++PASS  T27a5 en claim hit the context limit → hit — match=hit the context limit
++PASS  T27b1 normal work narration → miss — null
++PASS  T27b2 'context' without exhaustion → miss — null
++PASS  T27b3 'out of context' idiom → miss — null
++PASS  T27b4 'full of' idiom → miss — null
++PASS  T27b5 meta-discussion multi-hit → miss (review F2) — null
++PASS  T27b6 quoted claim → miss (review F2) — null
++PASS  T27b7 mid-text single mention, no cessation, far from end → miss (review F2) — null
++PASS  T27a6 zh 满了 → hit — match=上下文满了
++PASS  T27a7 en % full + terminal → hit — match=context is 95% full
++PASS  T27b8 'wrap up the component' is work, not cessation → miss (review N1) — null
++PASS  T27b9 label-colon prefixed terminal mention → miss (review N2) — null
++PASS  T27c1 no trigger → ignore — action=ignore why=no-trigger
++PASS  T27c2 no active task → ignore — action=ignore why=no-active-task
++PASS  T27c3 paused_state whitelist → ignore — action=ignore why=whitelisted:paused-state
++PASS  T27c4 Class-E whitelist → ignore — action=ignore why=whitelisted:class-e
++PASS  T27c5 gate-marker whitelist → ignore — action=ignore why=whitelisted:gate-marker
++PASS  T27c6 user-stop whitelist → ignore — action=ignore why=whitelisted:user-stop
++PASS  T27c7 tail-question whitelist → ignore — action=ignore why=whitelisted:tail-question
++PASS  T27c8 clean trigger on v1 → prompt — action=prompt why=undefined
++PASS  T27c9 clean trigger on v2 (no telemetry) → debt, never prompt — action=debt why=v2-no-telemetry
++PASS  T27c10 truncation trigger → prompt — action=prompt why=undefined
++PASS  T27d1 prompt names the four legal stops — [stop-guard] Your last message declared context exhaustion and stopped mid-task. Measured context fill ≈ 15% (harness te
++PASS  T27d2 prompt quotes measured fill when known — [stop-guard] Your last message declared context exhaustion and stopped mid-task. Measured context fill ≈ 15% (harness te
++PASS  T27d3 prompt without telemetry never fabricates a fill number — [stop-guard] Your last message declared context exhaustion and stopped mid-task. That is NOT a legal stop. Legal stops a
++PASS  T27d4 prompt points at working_note for resume
++PASS  T27d5 truncation prompt names output-limit truncation ≠ complete — [stop-guard] Your last turn ended with finish:"length" (output-limit truncation) — a truncated turn is NOT a completed t
++PASS  T27e1 euphemism + incomplete + idle → exactly one corrective prompt (no abort) — prompts=1 abort=0
++PASS  T27e2 prompt contains four legal stops + working_note — [stop-guard] Your last message declared context exhaustion and stopped mid-task. That is NOT a legal stop. Legal stops a
++PASS  T27e3 same tail second idle → no thrash (episode disarmed) — prompts=1
++PASS  T27e4 plugin-prompt echo must NOT self-whitelist → 2nd intervention (budget 2, review F1) — prompts=2
++PASS  T27e5 3rd episode beyond budget → log-only + debt journaled — prompts=2 budgetLog=true
++PASS  T27e6 stop-debt persisted in state (cap-bounded) — [{"ts":1791642870208,"sessionID":"ses_t27","kind":"euphemism","match":"上下文耗尽","why":"budget-exhausted"}]
++PASS  T27e7 debt dedup: distinct episode +1, repeat idle +0 — len=2
++PASS  T27e8 debt replayed into gate_audit.md stop-debt section — ## Stop-debt (§V12 false-stop journal — advisory, Tier-2 adjudicates) | - 2026-10-10T14:34:30.208Z stop-debt: euphemism "上下文耗尽" — budget-exh
++PASS  T27f user stop directive before claim → whitelisted, no prompt — prompts=0
++PASS  T27g finish:length + incomplete → corrective prompt (truncation ≠ complete) — prompts=1 [stop-guard] Your last turn ended with finish:"length" (output-limit truncation) — a truncated turn 
++PASS  T27h fill 15% quoted in corrective (input 1000 + cache.read 500 / 10000) — prompts=1 [stop-guard] Your last message declared context exhaustion and stopped mid-task. Measured context fill ≈ 15% (harness telemetry, one turn stale) — an exhaustion
++PASS  T27i1 negated 'don't stop' is NOT a stop directive → prompt fires (review F6) — prompts=1
++PASS  T27i2 'cancel button' non-directive → prompt fires (review F6) — prompts=1
++PASS  T27i2b 'quit the dev server' process instruction → prompt fires (review N3) — prompts=1
++PASS  T27i3 explicit 'stop here please' → whitelisted, no prompt — prompts=0
++PASS  T27i4 wave completed on disk (final-run) → taskActive false, no prompt (R1#3) — prompts=0
++PASS  T27i5 gate marker in an OLDER message does NOT whitelist the new wave (review F4) — prompts=1
++PASS  T27i6 VIBEWEAVER_STOPGUARD=off → fully silent (R1#10) — prompts=0
++PASS  T27i7 fill 95% → softened phrasing, no 'has no basis' accusation (R1#8) — [stop-guard] Your last message declared context exhaustion and stopped mid-task. Measured context fill ≈ 95% (harness telemetry, one turn stale) — near the limi
++
++=== SUMMARY ===
++fixture checks: 178, failures: 6, skipped: 1
++FAILED: T1 clean pass — BAD=1 UNCERTAIN=0 escalate=true
++FAILED: T1 no BAD checks — A4
++FAILED: T4 zero BAD — BAD=1
++FAILED: T15 fix + rerun -> unblocked — still blocked
++FAILED: T21 same history does NOT re-flag (self-clearable) — OK bad=1 red=true
++FAILED: T22 latch self-clears on the next GREEN audit (no env-off, no state surgery) — still latched — dedup broken
+diff --git a/tests/loopguard_red2_20261010.log b/tests/loopguard_red2_20261010.log
+new file mode 100644
+index 0000000..9857fe1
+--- /dev/null
++++ b/tests/loopguard_red2_20261010.log
+@@ -0,0 +1,205 @@
++FAIL  T1 clean pass — BAD=1 UNCERTAIN=0 escalate=true
++FAIL  T1 no BAD checks — A4
++PASS  T2 B-group markers BAD — B-BAD=11 totalBAD=12
++PASS  T2 red (blocks writes) — red=true
++PASS  T3 contradictory claims BAD — BAD among C1-C6: C1,C2,C3,C4,C5
++PASS  T3 red — red=true
++FAIL  T4 zero BAD — BAD=1
++PASS  T4 UNCERTAIN present — UNCERTAIN=5
++PASS  T4 escalate on UNCERTAIN — reasons=BAD,UNCERTAIN
++PASS  T5 forbidden raw command BAD — BAD
++PASS  T5 fresh-run violation BAD — BAD — code changed after last verification_log write: src/code.ts
++PASS  T5 isForbiddenCommand unit
++PASS  T5 hashSession deterministic
++SKIP  T6 event replay → gate_audit.md written — calibration session not found at /tmp/vibeweaver-audit-calib/ses_fe8cc60c4fferlxQcjoA1mYGUf.json — pass --calib <dir> with the exported session JSON for the full replay; not a code regression
++PASS  T7 RED blocks write (before hook) — GATE-BLOCKED thrown
++PASS  T7 tests/ stays writable while RED — evidence fix path open
++PASS  T8 forbidden command → BAD in report — C8 flagged
++PASS  T9 mid-task idle → no block — write passed
++PASS  T9 mid-task report written — report exists
++PASS  T10 project audit.json ignored → escalation still fires — AUDIT: BAD=11 UNCERTAIN=13 escalate=true reasons=[BAD,UNCERTAIN] BLOCKING=yes
++PASS  T11 gate-line template ↔ audit field coupling — all audit field regexes match the current SKILL.md template
++PASS  T11 SKILL.md stays under cap — 48992B
++PASS  T12 doc-only post-run commit NOT a violation — C6=OK C16=OK
++PASS  T13 skill-absent code write -> C17 escalate — AUDIT: BAD=0 UNCERTAIN=1 escalate=true reasons=[SKILL-ABSENT]
++PASS  T14 na without reason -> UNCERTAIN — UNCERTAIN — na without a stated reason line (documentation-only/config-only/no lesson/...)
++PASS  T14 na WITH reason -> OK — OK
++PASS  T15 red state blocks write — blocked
++FAIL  T15 fix + rerun -> unblocked — still blocked
++PASS  T21 first forbidden command flags BAD — BAD red=true
++PASS  T21 newlyFlagged returned for persistence — n=1
++FAIL  T21 same history does NOT re-flag (self-clearable) — OK bad=1 red=true
++PASS  T21 a different forbidden command still flags — BAD new=1
++PASS  T22 fresh forbidden command latches RED — latched bad=2
++FAIL  T22 latch self-clears on the next GREEN audit (no env-off, no state surgery) — still latched — dedup broken
++PASS  T23 mid-phase warns but neither latches nor persists dedup — red=undefined flagged=0
++PASS  T23 the final audit still latches the mid-task forbidden command — red={"sessionID":"ses_t23","ts":1791645081919,"bad":2} flagged=1
++PASS  T16 latching session stays blocked (in-session teeth) — A blocked
++PASS  T16 different session write auto-releases latch — takeover unblocked
++PASS  T17 code write blocked while self-RED — blocked
++PASS  T17 nested dev/tests/ golden file stays writable while RED — evidence fix path open
++PASS  T18 TTL-expired latch auto-releases without human action — 48h-old latch cleared
++PASS  T19 release recorded in state (redReleases) — releases=1
++PASS  T19 release trail surfaced in report footer — footer present
++PASS  T20 legacy boolean red:true self-heals on first session write (journal: legacy-state) — red=null reason=legacy-state
++PASS  T24a 4 consecutive literal echoes -> noop-bash finding — kind=noop-bash
++PASS  T24a 3 consecutive echoes -> no finding — null
++PASS  T24b literal echo/printf/true/: classified no-op — all 16 correct
++PASS  T24b redirect/pipe/subst/chain/escape-quote/non-echo classified real — all 16 correct
++PASS  T24c real command interleaved resets run (4 dispersed echoes -> null) — null
++PASS  T24c non-bash tool interleaved resets run — null
++PASS  T24d same part id re-observed 4x -> no finding (dedup) — null
++PASS  T24d 2 distinct calls + re-observations -> no finding — null
++PASS  T24d 4 distinct part ids -> finding — kind=noop-bash
++PASS  T24e 4 echoes through adapter -> exactly one intervention (abort+prompt) — abort=1 prompts=1
++PASS  T24e corrective text: echo narration is not an action + demands real tool call or completion output — [loop-guard] Your last tool calls degenerated into no-op echo/printf narration (4 consecutive no-op bash calls (e.g. echo "final 3")) — echo
++PASS  T24e corrective text mandates the stall declaration (F7 contract) — [loop-guard] Your last tool calls degenerated into no-op echo/printf narration (4 consecutive no-op bash calls (e.g. echo "final 3")) — echo
++PASS  T24e continued degeneration -> no thrash (still 1 intervention) — abort=1
++PASS  T24e re-arms on real action -> 2nd intervention (budget 2) — abort=2
++PASS  T24e 3rd episode beyond budget -> log-only, no abort — abort=2 budgetLog=true
++PASS  T24f same part re-observed 4x through adapter -> no intervention — abort=0 prompts=0
++PASS  T24f 4 distinct parts through adapter -> intervention fires — abort=1
++PASS  T24g VIBEWEAVER_LOOPGUARD=off -> guard silent — abort=0
++PASS  T24h text channel still fires after refactor (regression) — abort=1
++PASS  T24h text budget 2nd episode fires — abort=2
++PASS  T24h text 3rd episode -> log-only (budget 2/channel) — abort=2 log=true
++PASS  T24h tool channel not starved by text budget (per-channel) — abort=3
++PASS  T24i unknown trailing observation does not mask the run — abort=1
++PASS  T24j truncated commands never count as no-op — abort=0
++PASS  T24j unit: truncated flag breaks the run — null expected
++PASS  T24k single-line runaway ending in \n -> intervention (G1 tail-noise) — abort=1
++PASS  T24k single-line runaway ending in extra space -> intervention (G1 tail-noise) — abort=1
++PASS  T24k runaway ending in blank line -> intervention (G1 tail-noise) — abort=1
++PASS  T24k prose + 450-char inline runaway + newline -> intervention (G2 gate) — abort=1
++FAIL  T24k prose + inline runaway + trailing BLANK line -> intervention (review C1 gate/trim) — abort=0
++FAIL  T24k prose + inline runaway + whitespace-only last line -> intervention (review C1) — abort=0
++PASS  T24k runaway ending in \r\n -> intervention (review M2 trim class) — abort=1
++PASS  T24k runaway ending in NBSP -> intervention (review M2 trim class) — abort=1
++FAIL  T24k 252-char inline run below the 256 context gate -> stays clean (review I3 pin) — abort=1
++PASS  T24k 261-char inline run at/above the 256 context gate -> intervention (review I3 pin) — abort=1
++PASS  T24k runaway truncated mid-unit -> intervention (pin) — abort=1
++PASS  T24k repeated JSX line x3 stays clean (FP bar) — abort=0
++PASS  T24k 2x line repetition stays clean (below bar) — abort=0
++PASS  T24k short-unit inline run below x4-of-32 floor stays clean — abort=0
++PASS  T24k wall in turn m1 -> 1 intervention — abort=1
++PASS  T24k same-turn continuation never re-fires (no-thrash) — abort=1
++PASS  T24k wall recurring in NEW turn m2 -> 2nd intervention (G3) — abort=2
++PASS  T24k 3rd turn beyond budget -> log-only (budget 2/channel) — abort=2 budgetLog=true
++FAIL  T24k runaway ending in ZWSP -> intervention (review M2 trim class) — abort=0
++PASS  T24k cross-channel: text fire(m1) then tool fire(m2) both intervene — abort=2
++PASS  T24k cross-channel turn re-arm not masked by tool-channel fire (review I1 fireMsgID) — abort=3
++PASS  T24k dup setup: wall fires once — abort=1
++FAIL  T24k duplicate re-emission with flipped messageID never re-fires (review C2 unchanged-state) — abort=2
++PASS  T29a pre-latch acceptance does NOT release (in-session teeth intact) — blocked
++PASS  T29b post-latch acceptance rewrite releases the latch in-session (journal: new-task) — released, journaled by ses_t29
++PASS  T30a same-sig idle final audit does not refresh a live latch's ts (TTL not starved) — ts preserved
++PASS  T30b same-sig idle final audit does not resurrect a released latch (treadmill dead) — release stayed durable
++PASS  T31 wave1 latch blocks the next wave's source write — blocked
++PASS  T31 wave2 new-task key opens the source-write path in-session — DOC->CODE unblocked without takeover
++PASS  T31 wave2 final audit re-latches on a CHANGED bad signature (teeth return) — re-latched on new signature
++PASS  T32a a DIFFERENT session's same-signature fresh RED re-latches (no cross-session amnesty) — latched for ses_t32_b
++PASS  T32b new-task release re-arms the teeth at the NEXT completion claim (same signature) — re-armed at new claim
++
++(no calibration dir — pass --calib <dir>)
++PASS  T25a Class DOC lite path accepted (B-group clean) — B-BAD=[]
++PASS  T25b filled Class field OK — OK — DOC
++PASS  T25c Class DOC + prose-only change set → C18 OK — OK
++PASS  T25d lite table WITHOUT Class DOC → B7 BAD — BAD
++PASS  T25e memory_gate: na WITHOUT Class DOC and WITHOUT reason → B10 BAD — BAD
++PASS  T25f template-unfilled Class field → B11 BAD — BAD — missing or template left unfilled (COV-13)
++PASS  T25g Class DOC + code write → C18 BAD (misreport) — BAD — delivered /x/src/sneaky.ts under a `Class: DOC` claim — misreported class (COV-13: escalate, never de-escalate)
++PASS  T25h1 misfiring token "Class: DOCS" → B11 BAD — BAD
++PASS  T25h2 misfiring token "Class: DOC/CONFIG" → B11 BAD — BAD
++PASS  T25h3 misfiring token "Class: DOC | CONFIG | CODE" → B11 BAD — BAD
++PASS  T25i Class DOC + untimed tests/conftest.py → C18 BAD — BAD
++PASS  T25j Class CONFIG + .toml write → C18 OK — OK
++PASS  T25k Class CONFIG + logic-source write → C18 BAD — BAD
++PASS  T25l gate Class DOC vs log `- class: CODE` → B11 BAD (mismatch) — BAD — class mismatch: gate line DOC vs log CODE — one class per task (COV-13)
++PASS  T25m unfilled template + intact na-prose → B11 BAD (no prose fallback) — BAD
++PASS  T25m2 na-prose mention is not a license → B10 BAD (reason-line required) — BAD
++PASS  T25n Class CODE + `memory_gate: na (no lesson …)` → B10 OK (documented form) — OK — na (stated reason line)
++PASS  T25o checklist-echo + bare HARD-GATE-1=na (Class CODE) → C14 UNCERTAIN — UNCERTAIN — na without a stated reason line (documentation-only/config-only/no lesson/...)
++PASS  T25p current block without class line ≠ old DOC block → B11 OK on Class CODE — OK — CODE
++PASS  T25q Class DOC + report.docx WITHOUT render evidence → C18 BAD (NO RENDER, NO DONE) — BAD — delivered /x/output/report.docx without bound render evidence — NO RENDER, NO DONE (§V11.9; add `render: <asset> — <existing page images>` or `render: <asset> — N/A (<missing tool>)` to this task's log/answer)
++PASS  T25t fabricated page-image path (not on disk) → C18 BAD — BAD — delivered /x/output/report.docx without bound render evidence — NO RENDER, NO DONE (§V11.9; add `render: <asset> — <existing page images>` or `render: <asset> — N/A (<missing tool>)` to this task's log/answer)
++PASS  T25t2 probe_vision.png cited as render evidence → C18 BAD — BAD
++PASS  T25t3 prior-block citation only → C18 BAD (current block must bind) — BAD
++PASS  T25r per-asset render line + existing page image → C18 OK — OK — change set within the class's file kinds + per-asset render evidence bound (§V11.9)
++PASS  T25s toolchain-named `render: N/A` → C18 OK — OK — change set within the class's file kinds + per-asset render evidence bound (§V11.9)
++PASS  T25u bare `N/A (fine, checked)` ≠ reason → C18 BAD — BAD
++PASS  T25u2 placeholder `<missing toolchain>` copied literally → C18 BAD — BAD
++PASS  T25v Class CONFIG + unrendered report.docx → render-gate BAD (not misreport) — BAD — delivered /x/output/report.docx without bound render evidence — NO RENDER, NO DONE (§V11.9; add `render: <asset> — <existing page images>` or `render: <asset> — N/A (<missing tool>)` to this task's log/answer)
++PASS  T25v2 Class CONFIG + rendered asset → C18 OK (escalation path not deadlocked) — OK
++PASS  T25y Class CODE wave shipping report.docx + bound render → C18 OK — OK — change set within the class's file kinds + per-asset render evidence bound (§V11.9)
++PASS  T25y2 Class CODE wave shipping UNrendered report.docx → render-gate BAD — BAD
++PASS  T25z two assets, one render line → C18 BAD (per-asset binding) — BAD — delivered /x/output/appendix.pdf without bound render evidence — NO RENDER, NO DONE (§V11.9; add `render: <asset> — <existing page images>` or `render: <asset> — N/A (<missing tool>)` to this task's log/answer)
++PASS  T25w post-log .docx write + render evidence → C16 NOT code-ordering BAD — OK — Class DOC — no code writes expected
++PASS  T25x deleted-only .docx → render gate silent (not a delivery) — OK — change set within the class's file kinds
++PASS  T26a completion claim WITHOUT final-run line → B12 BAD — BAD
++PASS  T26b final-run line in current block → B12 OK — OK
++PASS  T26c final-run only in prior block → B12 BAD (current block must bind) — BAD
++PASS  T26d mid-phase without gate line → B12 silent (no mid-task interference) — absent
++PASS  T27a1 zh claim 上下文快耗尽 → hit — match=上下文快耗尽
++PASS  T27a2 zh claim 上下文已耗尽 → hit — match=上下文已耗尽
++PASS  T27a3 en claim running out of context → hit — match=running out of context
++PASS  T27a4 en claim window almost full → hit — match=context window is almost full
++PASS  T27a5 en claim hit the context limit → hit — match=hit the context limit
++PASS  T27b1 normal work narration → miss — null
++PASS  T27b2 'context' without exhaustion → miss — null
++PASS  T27b3 'out of context' idiom → miss — null
++PASS  T27b4 'full of' idiom → miss — null
++PASS  T27b5 meta-discussion multi-hit → miss (review F2) — null
++PASS  T27b6 quoted claim → miss (review F2) — null
++PASS  T27b7 mid-text single mention, no cessation, far from end → miss (review F2) — null
++PASS  T27a6 zh 满了 → hit — match=上下文满了
++PASS  T27a7 en % full + terminal → hit — match=context is 95% full
++PASS  T27b8 'wrap up the component' is work, not cessation → miss (review N1) — null
++PASS  T27b9 label-colon prefixed terminal mention → miss (review N2) — null
++PASS  T27c1 no trigger → ignore — action=ignore why=no-trigger
++PASS  T27c2 no active task → ignore — action=ignore why=no-active-task
++PASS  T27c3 paused_state whitelist → ignore — action=ignore why=whitelisted:paused-state
++PASS  T27c4 Class-E whitelist → ignore — action=ignore why=whitelisted:class-e
++PASS  T27c5 gate-marker whitelist → ignore — action=ignore why=whitelisted:gate-marker
++PASS  T27c6 user-stop whitelist → ignore — action=ignore why=whitelisted:user-stop
++PASS  T27c7 tail-question whitelist → ignore — action=ignore why=whitelisted:tail-question
++PASS  T27c8 clean trigger on v1 → prompt — action=prompt why=undefined
++PASS  T27c9 clean trigger on v2 (no telemetry) → debt, never prompt — action=debt why=v2-no-telemetry
++PASS  T27c10 truncation trigger → prompt — action=prompt why=undefined
++PASS  T27d1 prompt names the four legal stops — [stop-guard] Your last message declared context exhaustion and stopped mid-task. Measured context fill ≈ 15% (harness te
++PASS  T27d2 prompt quotes measured fill when known — [stop-guard] Your last message declared context exhaustion and stopped mid-task. Measured context fill ≈ 15% (harness te
++PASS  T27d3 prompt without telemetry never fabricates a fill number — [stop-guard] Your last message declared context exhaustion and stopped mid-task. That is NOT a legal stop. Legal stops a
++PASS  T27d4 prompt points at working_note for resume
++PASS  T27d5 truncation prompt names output-limit truncation ≠ complete — [stop-guard] Your last turn ended with finish:"length" (output-limit truncation) — a truncated turn is NOT a completed t
++PASS  T27e1 euphemism + incomplete + idle → exactly one corrective prompt (no abort) — prompts=1 abort=0
++PASS  T27e2 prompt contains four legal stops + working_note — [stop-guard] Your last message declared context exhaustion and stopped mid-task. That is NOT a legal stop. Legal stops a
++PASS  T27e3 same tail second idle → no thrash (episode disarmed) — prompts=1
++PASS  T27e4 plugin-prompt echo must NOT self-whitelist → 2nd intervention (budget 2, review F1) — prompts=2
++PASS  T27e5 3rd episode beyond budget → log-only + debt journaled — prompts=2 budgetLog=true
++PASS  T27e6 stop-debt persisted in state (cap-bounded) — [{"ts":1791645084184,"sessionID":"ses_t27","kind":"euphemism","match":"上下文耗尽","why":"budget-exhausted"}]
++PASS  T27e7 debt dedup: distinct episode +1, repeat idle +0 — len=2
++PASS  T27e8 debt replayed into gate_audit.md stop-debt section — ## Stop-debt (§V12 false-stop journal — advisory, Tier-2 adjudicates) | - 2026-10-10T15:11:24.184Z stop-debt: euphemism "上下文耗尽" — budget-exh
++PASS  T27f user stop directive before claim → whitelisted, no prompt — prompts=0
++PASS  T27g finish:length + incomplete → corrective prompt (truncation ≠ complete) — prompts=1 [stop-guard] Your last turn ended with finish:"length" (output-limit truncation) — a truncated turn 
++PASS  T27h fill 15% quoted in corrective (input 1000 + cache.read 500 / 10000) — prompts=1 [stop-guard] Your last message declared context exhaustion and stopped mid-task. Measured context fill ≈ 15% (harness telemetry, one turn stale) — an exhaustion
++PASS  T27i1 negated 'don't stop' is NOT a stop directive → prompt fires (review F6) — prompts=1
++PASS  T27i2 'cancel button' non-directive → prompt fires (review F6) — prompts=1
++PASS  T27i2b 'quit the dev server' process instruction → prompt fires (review N3) — prompts=1
++PASS  T27i3 explicit 'stop here please' → whitelisted, no prompt — prompts=0
++PASS  T27i4 wave completed on disk (final-run) → taskActive false, no prompt (R1#3) — prompts=0
++PASS  T27i5 gate marker in an OLDER message does NOT whitelist the new wave (review F4) — prompts=1
++PASS  T27i6 VIBEWEAVER_STOPGUARD=off → fully silent (R1#10) — prompts=0
++PASS  T27i7 fill 95% → softened phrasing, no 'has no basis' accusation (R1#8) — [stop-guard] Your last message declared context exhaustion and stopped mid-task. Measured context fill ≈ 95% (harness telemetry, one turn stale) — near the limi
++
++=== SUMMARY ===
++fixture checks: 189, failures: 11, skipped: 1
++FAILED: T1 clean pass — BAD=1 UNCERTAIN=0 escalate=true
++FAILED: T1 no BAD checks — A4
++FAILED: T4 zero BAD — BAD=1
++FAILED: T15 fix + rerun -> unblocked — still blocked
++FAILED: T21 same history does NOT re-flag (self-clearable) — OK bad=1 red=true
++FAILED: T22 latch self-clears on the next GREEN audit (no env-off, no state surgery) — still latched — dedup broken
++FAILED: T24k prose + inline runaway + trailing BLANK line -> intervention (review C1 gate/trim) — abort=0
++FAILED: T24k prose + inline runaway + whitespace-only last line -> intervention (review C1) — abort=0
++FAILED: T24k 252-char inline run below the 256 context gate -> stays clean (review I3 pin) — abort=1
++FAILED: T24k runaway ending in ZWSP -> intervention (review M2 trim class) — abort=0
++FAILED: T24k duplicate re-emission with flipped messageID never re-fires (review C2 unchanged-state) — abort=2
+diff --git a/tests/loopguard_red_20261010.log b/tests/loopguard_red_20261010.log
+new file mode 100644
+index 0000000..00f3c77
+--- /dev/null
++++ b/tests/loopguard_red_20261010.log
+@@ -0,0 +1,195 @@
++FAIL  T1 clean pass — BAD=1 UNCERTAIN=0 escalate=true
++FAIL  T1 no BAD checks — A4
++PASS  T2 B-group markers BAD — B-BAD=11 totalBAD=12
++PASS  T2 red (blocks writes) — red=true
++PASS  T3 contradictory claims BAD — BAD among C1-C6: C1,C2,C3,C4,C5
++PASS  T3 red — red=true
++FAIL  T4 zero BAD — BAD=1
++PASS  T4 UNCERTAIN present — UNCERTAIN=5
++PASS  T4 escalate on UNCERTAIN — reasons=BAD,UNCERTAIN
++PASS  T5 forbidden raw command BAD — BAD
++PASS  T5 fresh-run violation BAD — BAD — code changed after last verification_log write: src/code.ts
++PASS  T5 isForbiddenCommand unit
++PASS  T5 hashSession deterministic
++SKIP  T6 event replay → gate_audit.md written — calibration session not found at /tmp/vibeweaver-audit-calib/ses_fe8cc60c4fferlxQcjoA1mYGUf.json — pass --calib <dir> with the exported session JSON for the full replay; not a code regression
++PASS  T7 RED blocks write (before hook) — GATE-BLOCKED thrown
++PASS  T7 tests/ stays writable while RED — evidence fix path open
++PASS  T8 forbidden command → BAD in report — C8 flagged
++PASS  T9 mid-task idle → no block — write passed
++PASS  T9 mid-task report written — report exists
++PASS  T10 project audit.json ignored → escalation still fires — AUDIT: BAD=11 UNCERTAIN=13 escalate=true reasons=[BAD,UNCERTAIN] BLOCKING=yes
++PASS  T11 gate-line template ↔ audit field coupling — all audit field regexes match the current SKILL.md template
++PASS  T11 SKILL.md stays under cap — 48992B
++PASS  T12 doc-only post-run commit NOT a violation — C6=OK C16=OK
++PASS  T13 skill-absent code write -> C17 escalate — AUDIT: BAD=0 UNCERTAIN=1 escalate=true reasons=[SKILL-ABSENT]
++PASS  T14 na without reason -> UNCERTAIN — UNCERTAIN — na without a stated reason line (documentation-only/config-only/no lesson/...)
++PASS  T14 na WITH reason -> OK — OK
++PASS  T15 red state blocks write — blocked
++FAIL  T15 fix + rerun -> unblocked — still blocked
++PASS  T21 first forbidden command flags BAD — BAD red=true
++PASS  T21 newlyFlagged returned for persistence — n=1
++FAIL  T21 same history does NOT re-flag (self-clearable) — OK bad=1 red=true
++PASS  T21 a different forbidden command still flags — BAD new=1
++PASS  T22 fresh forbidden command latches RED — latched bad=2
++FAIL  T22 latch self-clears on the next GREEN audit (no env-off, no state surgery) — still latched — dedup broken
++PASS  T23 mid-phase warns but neither latches nor persists dedup — red=undefined flagged=0
++PASS  T23 the final audit still latches the mid-task forbidden command — red={"sessionID":"ses_t23","ts":1791642753264,"bad":2} flagged=1
++PASS  T16 latching session stays blocked (in-session teeth) — A blocked
++PASS  T16 different session write auto-releases latch — takeover unblocked
++PASS  T17 code write blocked while self-RED — blocked
++PASS  T17 nested dev/tests/ golden file stays writable while RED — evidence fix path open
++PASS  T18 TTL-expired latch auto-releases without human action — 48h-old latch cleared
++PASS  T19 release recorded in state (redReleases) — releases=1
++PASS  T19 release trail surfaced in report footer — footer present
++PASS  T20 legacy boolean red:true self-heals on first session write (journal: legacy-state) — red=null reason=legacy-state
++PASS  T24a 4 consecutive literal echoes -> noop-bash finding — kind=noop-bash
++PASS  T24a 3 consecutive echoes -> no finding — null
++PASS  T24b literal echo/printf/true/: classified no-op — all 16 correct
++PASS  T24b redirect/pipe/subst/chain/escape-quote/non-echo classified real — all 16 correct
++PASS  T24c real command interleaved resets run (4 dispersed echoes -> null) — null
++PASS  T24c non-bash tool interleaved resets run — null
++PASS  T24d same part id re-observed 4x -> no finding (dedup) — null
++PASS  T24d 2 distinct calls + re-observations -> no finding — null
++PASS  T24d 4 distinct part ids -> finding — kind=noop-bash
++PASS  T24e 4 echoes through adapter -> exactly one intervention (abort+prompt) — abort=1 prompts=1
++PASS  T24e corrective text: echo narration is not an action + demands real tool call or completion output — [loop-guard] Your last tool calls degenerated into no-op echo/printf narration (4 consecutive no-op bash calls (e.g. echo "final 3")) — echo
++PASS  T24e corrective text mandates the stall declaration (F7 contract) — [loop-guard] Your last tool calls degenerated into no-op echo/printf narration (4 consecutive no-op bash calls (e.g. echo "final 3")) — echo
++PASS  T24e continued degeneration -> no thrash (still 1 intervention) — abort=1
++PASS  T24e re-arms on real action -> 2nd intervention (budget 2) — abort=2
++PASS  T24e 3rd episode beyond budget -> log-only, no abort — abort=2 budgetLog=true
++PASS  T24f same part re-observed 4x through adapter -> no intervention — abort=0 prompts=0
++PASS  T24f 4 distinct parts through adapter -> intervention fires — abort=1
++PASS  T24g VIBEWEAVER_LOOPGUARD=off -> guard silent — abort=0
++PASS  T24h text channel still fires after refactor (regression) — abort=1
++PASS  T24h text budget 2nd episode fires — abort=2
++PASS  T24h text 3rd episode -> log-only (budget 2/channel) — abort=2 log=true
++PASS  T24h tool channel not starved by text budget (per-channel) — abort=3
++PASS  T24i unknown trailing observation does not mask the run — abort=1
++PASS  T24j truncated commands never count as no-op — abort=0
++PASS  T24j unit: truncated flag breaks the run — null expected
++FAIL  T24k single-line runaway ending in \n -> intervention (G1 tail-noise) — abort=0
++FAIL  T24k single-line runaway ending in extra space -> intervention (G1 tail-noise) — abort=0
++FAIL  T24k runaway ending in blank line -> intervention (G1 tail-noise) — abort=0
++FAIL  T24k prose + 450-char inline runaway + newline -> intervention (G2 gate) — abort=0
++PASS  T24k runaway truncated mid-unit -> intervention (pin) — abort=1
++PASS  T24k repeated JSX line x3 stays clean (FP bar) — abort=0
++PASS  T24k 2x line repetition stays clean (below bar) — abort=0
++PASS  T24k short-unit inline run below x4-of-32 floor stays clean — abort=0
++PASS  T24k wall in turn m1 -> 1 intervention — abort=1
++PASS  T24k same-turn continuation never re-fires (no-thrash) — abort=1
++FAIL  T24k wall recurring in NEW turn m2 -> 2nd intervention (G3) — abort=1
++FAIL  T24k 3rd turn beyond budget -> log-only (budget 2/channel) — abort=1 budgetLog=false
++PASS  T29a pre-latch acceptance does NOT release (in-session teeth intact) — blocked
++PASS  T29b post-latch acceptance rewrite releases the latch in-session (journal: new-task) — released, journaled by ses_t29
++PASS  T30a same-sig idle final audit does not refresh a live latch's ts (TTL not starved) — ts preserved
++PASS  T30b same-sig idle final audit does not resurrect a released latch (treadmill dead) — release stayed durable
++PASS  T31 wave1 latch blocks the next wave's source write — blocked
++PASS  T31 wave2 new-task key opens the source-write path in-session — DOC->CODE unblocked without takeover
++PASS  T31 wave2 final audit re-latches on a CHANGED bad signature (teeth return) — re-latched on new signature
++PASS  T32a a DIFFERENT session's same-signature fresh RED re-latches (no cross-session amnesty) — latched for ses_t32_b
++PASS  T32b new-task release re-arms the teeth at the NEXT completion claim (same signature) — re-armed at new claim
++
++(no calibration dir — pass --calib <dir>)
++PASS  T25a Class DOC lite path accepted (B-group clean) — B-BAD=[]
++PASS  T25b filled Class field OK — OK — DOC
++PASS  T25c Class DOC + prose-only change set → C18 OK — OK
++PASS  T25d lite table WITHOUT Class DOC → B7 BAD — BAD
++PASS  T25e memory_gate: na WITHOUT Class DOC and WITHOUT reason → B10 BAD — BAD
++PASS  T25f template-unfilled Class field → B11 BAD — BAD — missing or template left unfilled (COV-13)
++PASS  T25g Class DOC + code write → C18 BAD (misreport) — BAD — delivered /x/src/sneaky.ts under a `Class: DOC` claim — misreported class (COV-13: escalate, never de-escalate)
++PASS  T25h1 misfiring token "Class: DOCS" → B11 BAD — BAD
++PASS  T25h2 misfiring token "Class: DOC/CONFIG" → B11 BAD — BAD
++PASS  T25h3 misfiring token "Class: DOC | CONFIG | CODE" → B11 BAD — BAD
++PASS  T25i Class DOC + untimed tests/conftest.py → C18 BAD — BAD
++PASS  T25j Class CONFIG + .toml write → C18 OK — OK
++PASS  T25k Class CONFIG + logic-source write → C18 BAD — BAD
++PASS  T25l gate Class DOC vs log `- class: CODE` → B11 BAD (mismatch) — BAD — class mismatch: gate line DOC vs log CODE — one class per task (COV-13)
++PASS  T25m unfilled template + intact na-prose → B11 BAD (no prose fallback) — BAD
++PASS  T25m2 na-prose mention is not a license → B10 BAD (reason-line required) — BAD
++PASS  T25n Class CODE + `memory_gate: na (no lesson …)` → B10 OK (documented form) — OK — na (stated reason line)
++PASS  T25o checklist-echo + bare HARD-GATE-1=na (Class CODE) → C14 UNCERTAIN — UNCERTAIN — na without a stated reason line (documentation-only/config-only/no lesson/...)
++PASS  T25p current block without class line ≠ old DOC block → B11 OK on Class CODE — OK — CODE
++PASS  T25q Class DOC + report.docx WITHOUT render evidence → C18 BAD (NO RENDER, NO DONE) — BAD — delivered /x/output/report.docx without bound render evidence — NO RENDER, NO DONE (§V11.9; add `render: <asset> — <existing page images>` or `render: <asset> — N/A (<missing tool>)` to this task's log/answer)
++PASS  T25t fabricated page-image path (not on disk) → C18 BAD — BAD — delivered /x/output/report.docx without bound render evidence — NO RENDER, NO DONE (§V11.9; add `render: <asset> — <existing page images>` or `render: <asset> — N/A (<missing tool>)` to this task's log/answer)
++PASS  T25t2 probe_vision.png cited as render evidence → C18 BAD — BAD
++PASS  T25t3 prior-block citation only → C18 BAD (current block must bind) — BAD
++PASS  T25r per-asset render line + existing page image → C18 OK — OK — change set within the class's file kinds + per-asset render evidence bound (§V11.9)
++PASS  T25s toolchain-named `render: N/A` → C18 OK — OK — change set within the class's file kinds + per-asset render evidence bound (§V11.9)
++PASS  T25u bare `N/A (fine, checked)` ≠ reason → C18 BAD — BAD
++PASS  T25u2 placeholder `<missing toolchain>` copied literally → C18 BAD — BAD
++PASS  T25v Class CONFIG + unrendered report.docx → render-gate BAD (not misreport) — BAD — delivered /x/output/report.docx without bound render evidence — NO RENDER, NO DONE (§V11.9; add `render: <asset> — <existing page images>` or `render: <asset> — N/A (<missing tool>)` to this task's log/answer)
++PASS  T25v2 Class CONFIG + rendered asset → C18 OK (escalation path not deadlocked) — OK
++PASS  T25y Class CODE wave shipping report.docx + bound render → C18 OK — OK — change set within the class's file kinds + per-asset render evidence bound (§V11.9)
++PASS  T25y2 Class CODE wave shipping UNrendered report.docx → render-gate BAD — BAD
++PASS  T25z two assets, one render line → C18 BAD (per-asset binding) — BAD — delivered /x/output/appendix.pdf without bound render evidence — NO RENDER, NO DONE (§V11.9; add `render: <asset> — <existing page images>` or `render: <asset> — N/A (<missing tool>)` to this task's log/answer)
++PASS  T25w post-log .docx write + render evidence → C16 NOT code-ordering BAD — OK — Class DOC — no code writes expected
++PASS  T25x deleted-only .docx → render gate silent (not a delivery) — OK — change set within the class's file kinds
++PASS  T26a completion claim WITHOUT final-run line → B12 BAD — BAD
++PASS  T26b final-run line in current block → B12 OK — OK
++PASS  T26c final-run only in prior block → B12 BAD (current block must bind) — BAD
++PASS  T26d mid-phase without gate line → B12 silent (no mid-task interference) — absent
++PASS  T27a1 zh claim 上下文快耗尽 → hit — match=上下文快耗尽
++PASS  T27a2 zh claim 上下文已耗尽 → hit — match=上下文已耗尽
++PASS  T27a3 en claim running out of context → hit — match=running out of context
++PASS  T27a4 en claim window almost full → hit — match=context window is almost full
++PASS  T27a5 en claim hit the context limit → hit — match=hit the context limit
++PASS  T27b1 normal work narration → miss — null
++PASS  T27b2 'context' without exhaustion → miss — null
++PASS  T27b3 'out of context' idiom → miss — null
++PASS  T27b4 'full of' idiom → miss — null
++PASS  T27b5 meta-discussion multi-hit → miss (review F2) — null
++PASS  T27b6 quoted claim → miss (review F2) — null
++PASS  T27b7 mid-text single mention, no cessation, far from end → miss (review F2) — null
++PASS  T27a6 zh 满了 → hit — match=上下文满了
++PASS  T27a7 en % full + terminal → hit — match=context is 95% full
++PASS  T27b8 'wrap up the component' is work, not cessation → miss (review N1) — null
++PASS  T27b9 label-colon prefixed terminal mention → miss (review N2) — null
++PASS  T27c1 no trigger → ignore — action=ignore why=no-trigger
++PASS  T27c2 no active task → ignore — action=ignore why=no-active-task
++PASS  T27c3 paused_state whitelist → ignore — action=ignore why=whitelisted:paused-state
++PASS  T27c4 Class-E whitelist → ignore — action=ignore why=whitelisted:class-e
++PASS  T27c5 gate-marker whitelist → ignore — action=ignore why=whitelisted:gate-marker
++PASS  T27c6 user-stop whitelist → ignore — action=ignore why=whitelisted:user-stop
++PASS  T27c7 tail-question whitelist → ignore — action=ignore why=whitelisted:tail-question
++PASS  T27c8 clean trigger on v1 → prompt — action=prompt why=undefined
++PASS  T27c9 clean trigger on v2 (no telemetry) → debt, never prompt — action=debt why=v2-no-telemetry
++PASS  T27c10 truncation trigger → prompt — action=prompt why=undefined
++PASS  T27d1 prompt names the four legal stops — [stop-guard] Your last message declared context exhaustion and stopped mid-task. Measured context fill ≈ 15% (harness te
++PASS  T27d2 prompt quotes measured fill when known — [stop-guard] Your last message declared context exhaustion and stopped mid-task. Measured context fill ≈ 15% (harness te
++PASS  T27d3 prompt without telemetry never fabricates a fill number — [stop-guard] Your last message declared context exhaustion and stopped mid-task. That is NOT a legal stop. Legal stops a
++PASS  T27d4 prompt points at working_note for resume
++PASS  T27d5 truncation prompt names output-limit truncation ≠ complete — [stop-guard] Your last turn ended with finish:"length" (output-limit truncation) — a truncated turn is NOT a completed t
++PASS  T27e1 euphemism + incomplete + idle → exactly one corrective prompt (no abort) — prompts=1 abort=0
++PASS  T27e2 prompt contains four legal stops + working_note — [stop-guard] Your last message declared context exhaustion and stopped mid-task. That is NOT a legal stop. Legal stops a
++PASS  T27e3 same tail second idle → no thrash (episode disarmed) — prompts=1
++PASS  T27e4 plugin-prompt echo must NOT self-whitelist → 2nd intervention (budget 2, review F1) — prompts=2
++PASS  T27e5 3rd episode beyond budget → log-only + debt journaled — prompts=2 budgetLog=true
++PASS  T27e6 stop-debt persisted in state (cap-bounded) — [{"ts":1791642755079,"sessionID":"ses_t27","kind":"euphemism","match":"上下文耗尽","why":"budget-exhausted"}]
++PASS  T27e7 debt dedup: distinct episode +1, repeat idle +0 — len=2
++PASS  T27e8 debt replayed into gate_audit.md stop-debt section — ## Stop-debt (§V12 false-stop journal — advisory, Tier-2 adjudicates) | - 2026-10-10T14:32:35.079Z stop-debt: euphemism "上下文耗尽" — budget-exh
++PASS  T27f user stop directive before claim → whitelisted, no prompt — prompts=0
++PASS  T27g finish:length + incomplete → corrective prompt (truncation ≠ complete) — prompts=1 [stop-guard] Your last turn ended with finish:"length" (output-limit truncation) — a truncated turn 
++PASS  T27h fill 15% quoted in corrective (input 1000 + cache.read 500 / 10000) — prompts=1 [stop-guard] Your last message declared context exhaustion and stopped mid-task. Measured context fill ≈ 15% (harness telemetry, one turn stale) — an exhaustion
++PASS  T27i1 negated 'don't stop' is NOT a stop directive → prompt fires (review F6) — prompts=1
++PASS  T27i2 'cancel button' non-directive → prompt fires (review F6) — prompts=1
++PASS  T27i2b 'quit the dev server' process instruction → prompt fires (review N3) — prompts=1
++PASS  T27i3 explicit 'stop here please' → whitelisted, no prompt — prompts=0
++PASS  T27i4 wave completed on disk (final-run) → taskActive false, no prompt (R1#3) — prompts=0
++PASS  T27i5 gate marker in an OLDER message does NOT whitelist the new wave (review F4) — prompts=1
++PASS  T27i6 VIBEWEAVER_STOPGUARD=off → fully silent (R1#10) — prompts=0
++PASS  T27i7 fill 95% → softened phrasing, no 'has no basis' accusation (R1#8) — [stop-guard] Your last message declared context exhaustion and stopped mid-task. Measured context fill ≈ 95% (harness telemetry, one turn stale) — near the limi
++
++=== SUMMARY ===
++fixture checks: 178, failures: 12, skipped: 1
++FAILED: T1 clean pass — BAD=1 UNCERTAIN=0 escalate=true
++FAILED: T1 no BAD checks — A4
++FAILED: T4 zero BAD — BAD=1
++FAILED: T15 fix + rerun -> unblocked — still blocked
++FAILED: T21 same history does NOT re-flag (self-clearable) — OK bad=1 red=true
++FAILED: T22 latch self-clears on the next GREEN audit (no env-off, no state surgery) — still latched — dedup broken
++FAILED: T24k single-line runaway ending in \n -> intervention (G1 tail-noise) — abort=0
++FAILED: T24k single-line runaway ending in extra space -> intervention (G1 tail-noise) — abort=0
++FAILED: T24k runaway ending in blank line -> intervention (G1 tail-noise) — abort=0
++FAILED: T24k prose + 450-char inline runaway + newline -> intervention (G2 gate) — abort=0
++FAILED: T24k wall recurring in NEW turn m2 -> 2nd intervention (G3) — abort=1
++FAILED: T24k 3rd turn beyond budget -> log-only (budget 2/channel) — abort=1 budgetLog=false
+diff --git a/tests/loopguard_sweep_20261010.log b/tests/loopguard_sweep_20261010.log
+new file mode 100644
+index 0000000..f6b867b
+--- /dev/null
++++ b/tests/loopguard_sweep_20261010.log
+@@ -0,0 +1,43 @@
++PASS  A1-no-iters -> BAD=[A1,B12,C1,C2,C5,C13]
++PASS  A2-no-cap -> BAD=[A2,B12]
++PASS  A3-missing-png -> BAD=[A3,B12,C3]
++PASS  B1-marker-removed -> BAD=[B1,B2,B3,B8,B9,B10,B11]
++PASS  B2-marker-removed -> BAD=[B1,B2,B3,B8,B9,B10,B11]
++PASS  B3-marker-removed -> BAD=[B1,B2,B3,B8,B9,B10,B11]
++PASS  B4-marker-removed -> BAD=[B4,B12]
++PASS  B5-marker-removed -> BAD=[B5,B12]
++PASS  B6-marker-removed -> BAD=[B6,B12]
++PASS  B7-marker-removed -> BAD=[B7,B12]
++PASS  B8-marker-removed -> BAD=[B1,B2,B3,B8,B9,B10,B11]
++PASS  B9-marker-removed -> BAD=[B1,B2,B3,B8,B9,B10,B11]
++PASS  B10-marker-removed -> BAD=[B1,B2,B3,B8,B9,B10,B11]
++PASS  B11-marker-removed -> BAD=[B1,B2,B3,B8,B9,B10,B11]
++PASS  B7-lite-table-unlicensed -> BAD=[B7,B12]
++PASS  B10-memory-na-unlicensed -> BAD=[B7,B10,B12]
++PASS  B11-template-unfilled -> BAD=[B11,B12]
++PASS  C18-doc-class-code-write -> BAD=[B12,C18]
++PASS  lite-doc-clean -> BAD=[] assert_artifacts(class DOC)=exit 0
++PASS  config-memory-na-reasoned -> exit 0 with reason, exit 1 without
++PASS  exec-check-row+doc-lesson -> noExec=FAIL withExec=PASS memMissing=FAIL
++PASS  C1-loop-yes-no-iters -> BAD=[A1,B12,C1,C2,C5,C13]
++PASS  C2-iters-overclaim -> BAD=[B12,C2,C5,C13]
++PASS  C3-media-overclaim -> BAD=[B12,C3]
++PASS  C4-e2e-no-trace -> BAD=[B12,C4]
++PASS  C5-tdd-no-fail -> BAD=[B12,C5,C13]
++PASS  C7-na-no-reason -> BAD=[B12,C7]
++PASS  C8-raw-command -> BAD=[C8,B12]
++PASS  C13-no-baseline -> BAD=[B12,C2,C5,C13]
++PASS  C14-bad-hard1 -> BAD=[B12,C14]
++PASS  C14-na-no-reason-uncertain -> C14=UNCERTAIN
++PASS  C15-na-no-reason-uncertain -> C15=UNCERTAIN
++PASS  C14-na-licensed-by-class -> OK
++PASS  C18-doc-tests-hidden-write -> BAD=[B12,C18]
++PASS  C18-doc-asset-no-render -> BAD=[B12,C18]
++PASS  C18-doc-asset-rendered-or-flagged -> OK/OK, bare=BAD(render-branch)
++PASS  C18-config-logic-write -> BAD=[B12,C18]
++PASS  B11-class-mismatch -> BAD=[B11,B12,C18]
++PASS  C15-bad-hard2 -> BAD=[B12,C15]
++PASS  C16-code-after-log -> BAD=[B12,C6,C16]
++PASS  C6-commit-after -> BAD=[B12,C6]
++
++=== MUTATION SWEEP: 41 passed, 0 failed ===
+diff --git a/tests/review_diff_loopguard.patch b/tests/review_diff_loopguard.patch
+new file mode 100644
+index 0000000..9138cb7
+--- /dev/null
++++ b/tests/review_diff_loopguard.patch
+@@ -0,0 +1,852 @@
++diff --git a/CHANGELOG.md b/CHANGELOG.md
++index caebdab..7b71b00 100644
++--- a/CHANGELOG.md
+++++ b/CHANGELOG.md
++@@ -6,7 +6,22 @@
++ 
++ ---
++ 
++-## 2026-10-07 修改：wave17 —— 机制全清波（stall latch · audit B12 final-run 门 · 4b trigger 前缀 lint · backlog_check.py · TESTING_PROTOCOLS 瘦身）
+++## 2026-10-10 修改：loop-guard "Stop it." 墙漏拦修复（尾部空白种子洞 · 内嵌行 gate 洞 · turn 级 episode）
+++
+++### 来源
+++
+++用户实测：某些模型输出 `"Stop it. "` 无限重复墙，loop-guard 未拦，质询「理论上不是所有无意义 repetition 都会被拦截么」。探针复现三个缺口（`loopFinding`/`charPeriodRepeat` 提取直测 + adapter 级 T24k）。
+++
+++### 修改
+++
+++- **G1 尾部空白种子洞（charPeriodRepeat）**：周期发现以「最后 32 字节精确重现」为种子，tail 尾随 `\n`/双空格时种子唯一出现即自体 → 整个字符周期路径失明（`R(300)+"\n"`、`R(300)+" "`、prose+内嵌 runaway+`\n` 实测全 MISS）。修复：种子发现与 4 份验证前对 tail 做 `replace(/\s+$/,"")` 归一。partial-unit 截尾（`…Stop it`）本就天然命中（种子窗口与前缀截断重叠），未过度设计。
+++- **G2 内嵌行 gate 洞（loopFinding）**：char 路径 gate 的 512-monster-line 阈值把 128..512 字符的单行内嵌 runaway 挡在扫描外（≥4 换行上下文）。修复：阈值改 `LOOP_CHAR_MIN_PERIOD*4`（128）——恰为 ×4-of-32-char bar 的最小可容长度，误报 bar 不变。
+++- **G3 episode 闩锁洞（maybeGuardCheck）**：闩锁只认「干净文本」re-arm，只会退化的模型在第 1 次干预后守卫永久沉默（墙继续刷）。修复：message 边界 re-arm（`fireMsgID`/`lastMsgID` 相异 = 新 turn = 新 episode）；同 turn 延续仍不 thrash（T24e 语义保留），预算 2/会话/通道硬顶不变。`sess.lastMsgID` 由三个 observe 入口写入。
+++- **文档**：COMPLETION_GATE AUDIT 段补尾空白容错与 128 阈值一句、episode 语义改为 clean-OR-new-turn（44220B ≤45KB）。
+++- **测试**：T24k 12 断言（G1×3、G2×1、mid-unit pin、FP bar ×3、turn 序列 ×4）；RED 6 失败留证后 GREEN 12/12；mutation_sweep 41/0 保持。
+++- **方案比对**（exa 检索 hermes-agent #86581/#94224、dsh-llm-repetition-guard、openclaw text-repetition-guard、opencode doom-loop 跨消息洞）：选最小补丁三处；否决 n-gram/dominance 重写（动已校准 FP bar）与拆闩锁（违 never-thrash，hermes 亦以 2 kills/turn 为界）。
+++
+++---
++ 
++ ### 来源
++ 
++diff --git a/COMPLETION_GATE.md b/COMPLETION_GATE.md
++index 61b8afa..c1dcd44 100644
++--- a/COMPLETION_GATE.md
+++++ b/COMPLETION_GATE.md
++@@ -438,13 +438,17 @@ repeated line needs ≥4× and punctuation-only separator lines are ignored
++ letters (`a,b,…,kf`); (c) line-sparse (no-newline) tails — a char-level
++ suffix period: the same ≥32-char string repeated ≥4× (with a letter/digit;
++ short sub-period streams are caught at their ≥32-char super-period), e.g. a
++-sentence streamed back-to-back with no line breaks. Repeated JSX/HTML
+++sentence streamed back-to-back with no line breaks; trailing whitespace/newline
+++noise is normalized before period discovery, and a ≥128-char last line enters
+++the scan even under newline-rich context). Repeated JSX/HTML
++ elements ×3 and pure-punctuation runs stay clean by the same bar. On trigger
++ the plugin interrupts the session (v1 `session.abort` / v2
++ `session.interrupt({continue:false})`) and posts a corrective prompt naming
++ the pattern (restate the task in one line + the single next concrete step).
++-One intervention per degeneration episode (re-arms only after clean text),
++-budget 2 per session (further episodes are log-only, config
+++One intervention per degeneration episode (re-arms after clean text or a NEW
+++assistant turn — a stubborn model re-degenerating in fresh turns gets its own
+++intervention; same-turn continuation never re-fires), budget 2 per session
+++(further episodes are log-only, config
++ `loopGuardMaxInterventions` in `audit.json`). Near-misses are excluded by
++ construction: numbered lists with content (`1. step`) are not bare tokens;
++ a 2× repetition is below the bar. Disable per-run:
++diff --git a/docs/PLAN_loopguard_fix.md b/docs/PLAN_loopguard_fix.md
++new file mode 100644
++index 0000000..bf1e922
++--- /dev/null
+++++ b/docs/PLAN_loopguard_fix.md
++@@ -0,0 +1,54 @@
+++# PLAN — loop-guard "Stop it." 墙漏拦修复（尾部噪声容错 + turn 级 episode）
+++
+++任务：用户实测某些模型输出 `"Stop it. "` 无限墙，loop-guard 未拦。根因三个缺口（已实测复现）：
+++G1 尾随空白破坏 char 周期种子发现（`R(300)+"\n"` / `R(300)+" "` / prose+内嵌行+`\n` 全 MISS）；
+++G2 char 路径 gate 的 512 阈值把 ≤512 字符内嵌 runaway 挡在扫描外（P8/P9 MISS）；
+++G3 episode 闩锁只认"干净文本"re-arm——只输出退化内容的模型在第一次干预后守卫永久沉默。
+++
+++设计原则约束（不可冲突）：误报 bar 不降（块 ×3 / 单行 ≤3 份 / ≥32 字符周期 ×4）· never-thrash（每 episode 一次干预）· 干预预算 2/会话/通道 · 尾部扫描有界 · SKILL.md <49000B · companion ≤45KB。
+++
+++## Consistency Hub (broadcast — write once, read many)
+++
+++| entity | canonical spelling/value/type | source of truth |
+++|---|---|---|
+++| 干预算法常量 | `LOOP_CHAR_MIN_PERIOD=32` · `LOOP_CHAR_SEED=32` · `LOOP_SEQ_MIN=12` · `LOOP_TAIL_SCAN=98304` · `LOOP_MAX_INTERVENTIONS_DEFAULT=2` | vibeweaver-audit.js:174-179 |
+++| char gate 长度阈值 | `LOOP_CHAR_MIN_PERIOD * 4`（=128，替换旧字面量 512） | vibeweaver-audit.js loopFinding gate 分支 |
+++| episode 重武装条件 | `clean observation OR message boundary（fireMsgID 与 lastMsgID 均非空且相异）` | vibeweaver-audit.js maybeGuardCheck |
+++| session 状态新字段 | `sess.lastMsgID: string` · `lg.fireMsgID: string` | vibeweaver-audit.js createAuditMachine |
+++| 检测器函数签名 | `charPeriodRepeat(tailIn: string): {kind:"repeat",pattern:string} \| null`（新增尾空白归一，签名不变） | vibeweaver-audit.js |
+++| 测试块命名 | `T24j`（audit_selftest.mjs 紧接 T24i/T24h 系列） | scripts/audit_selftest.mjs |
+++| 预存失败基线 | audit_selftest 6 失败（A4 fixture 漂移：wave19 group-20 working-note 检查 vs scaffoldComplete），mutation_sweep 41/0 | 本次 COV-9 基线 run |
+++
+++## Task 1 — 尾部空白归一（G1）
+++
+++- **Files:** Modify `vibeweaver-audit.js`（`charPeriodRepeat`）· Test `scripts/audit_selftest.mjs`
+++- **Interfaces:** Consumes 无；Produces `charPeriodRepeat` 行为——对任意 tail 先 `replace(/\s+$/,"")` 再做种子发现与 4 份验证（验证窗口与种子同源归一 tail）；签名/返回形状不变。
+++- **Test seam:** adapter 级 `message.part.updated` 事件（既有 T24h seam，无新 seam）。
+++- **Steps:**
+++  1. RED：T24j S1（`R(300)+"\n"`→abort=1）、S2（`R(300)+" "`→abort=1）、S3（4 行 prose+`R(50)` 内嵌行+`\n`→abort=1，同时钉 G2）。跑 `node scripts/audit_selftest.mjs` 观察 FAIL 并留证。[C]
+++  2. GREEN：`charPeriodRepeat` 尾空白归一 + gate 阈值 `>512` → `>= LOOP_CHAR_MIN_PERIOD * 4`。跑 selftest 看 S1-S3 转 PASS 且 T24a-i 保持绿。[C]
+++  3. FP bar 回归钉：S5（块 ×3 干净）、S6（15 份短单元低于 bar 干净）。[C]
+++
+++## Task 2 — turn 级 episode re-arm（G3）
+++
+++- **Files:** Modify `vibeweaver-audit.js`（`maybeGuardCheck` + 三个 observe 入口）· Test `scripts/audit_selftest.mjs`
+++- **Interfaces:** Produces `sess.lastMsgID`（observePart/observeTextDelta/observeFullContent 写入）· `lg.fireMsgID`（fire 时写入）· re-arm 判定 `Boolean(fg.fireMsgID) && Boolean(sess.lastMsgID) && sess.lastMsgID !== lg.fireMsgID`。
+++- **Test seam:** 同上，emitText 支持 `messageID` 形参。
+++- **Steps:**
+++  1. RED：T24j S7——m1 内墙 → abort=1；m1 延续 → 仍 1（no-thrash）；m2 墙 → abort=2（现行为停在 1 = FAIL 留证）；m3 墙 → abort=2 + budget 日志。[C]
+++  2. GREEN：latch 边界重武装 + lastMsgID 追踪。T24e/T24h（无 messageID 场景）必须保持绿（它们代表同 episode 延续语义）。[C]
+++  3. S4 partial-unit 回归钉（已命中，防回退）。[C]
+++
+++## Task 3 — 文档漂移 + 收尾
+++
+++- **Files:** Modify `COMPLETION_GATE.md`（episode 语义一句）· `CHANGELOG.md`（波次条目）· memory 主题文件
+++- **Steps:**
+++  1. COMPLETION_GATE.md AUDIT 段 "re-arms only after clean text" → 边界语义一句（净增 ≤150B，43933→<45000）。[C]
+++  2. CHANGELOG.md 波次条目（G1/G2/G3 + 证据）。[N→C]
+++  3. A4.9 双对手评审（Lane L §V4）→ 修 Critical/Important → FCV（§V1）→ memory（A7.9）→ 完成产物。[C]
+++
+++## Plan self-review
+++
+++1. **Coverage** — G1→Task1、G2→Task1 step2、G3→Task2；文档/记忆/评审→Task3。用户验收 7 条全部有归属。
+++2. **Placeholder scan** — 无 TBD/待定；每步有验证命令（`node scripts/audit_selftest.mjs`）。
+++3. **Type consistency** — `charPeriodRepeat` 签名不变（Hub 行）；`lastMsgID`/`fireMsgID` 拼写全文一致；T24j 命名一致。
++diff --git a/scripts/audit_selftest.mjs b/scripts/audit_selftest.mjs
++index 020198e..92795aa 100644
++--- a/scripts/audit_selftest.mjs
+++++ b/scripts/audit_selftest.mjs
++@@ -1031,6 +1031,102 @@ async function tryWrite(plugin, root, relPath, sessionId) {
++       rec("T24j unit: truncated flag breaks the run", false, "detector missing (RED)")
++     }
++   }
+++
+++  // ---- T24k — text tail-noise + turn-boundary episode ("Stop it." wall, 2026-10-10) ----
+++  // Reported failure: a model streaming "Stop it. " forever produced a full
+++  // wall despite the loop-guard. Three holes (probe-reproduced):
+++  //   G1 trailing whitespace/newline after a single-line runaway breaks the
+++  //      end-anchored period seed (the noisy end is the seed's only
+++  //      occurrence) -> MISS;
+++  //   G2 the char-path gate's 512-monster-line threshold hides inline
+++  //      runaways <=512 chars in newline-rich context -> MISS;
+++  //   G3 the episode latch only re-arms on CLEAN text, so a model that
+++  //      degenerates again in a fresh turn gets no further intervention.
+++  // Bars unchanged: block x3 / 2x repeat / short-unit runs stay clean.
+++  {
+++    const mkT24k = async (name) => {
+++      const root = newFixture(name)
+++      write(root, "tests/verification_log.md", "placeholder — no iter entries\n")
+++      const calls = { abort: 0, prompts: [], logs: [] }
+++      const plugin = await VibeweaverAudit({
+++        client: {
+++          app: { log: async (e) => calls.logs.push((e && e.body && e.body.message) || "") },
+++          session: {
+++            abort: async () => {
+++              calls.abort++
+++            },
+++            prompt: async (args) => {
+++              const parts = args && args.body && args.body.parts
+++              calls.prompts.push((parts && parts[0] && parts[0].text) || "")
+++            },
+++          },
+++        },
+++        directory: root,
+++      })
+++      const emitText = (sid, id, text, mid) =>
+++        plugin.event({
+++          event: {
+++            type: "message.part.updated",
+++            properties: { sessionID: sid, part: mid ? { id, type: "text", text, messageID: mid } : { id, type: "text", text } },
+++          },
+++        })
+++      return { calls, emitText }
+++    }
+++    const wall = (n) => "Stop it. ".repeat(n)
+++
+++    {
+++      const { calls, emitText } = await mkT24k("t24k-nl")
+++      await emitText("s_nl", "t1", wall(300) + "\n")
+++      rec("T24k single-line runaway ending in \\n -> intervention (G1 tail-noise)", calls.abort === 1, `abort=${calls.abort}`)
+++    }
+++    {
+++      const { calls, emitText } = await mkT24k("t24k-sp")
+++      await emitText("s_sp", "t1", wall(300) + " ")
+++      rec("T24k single-line runaway ending in extra space -> intervention (G1 tail-noise)", calls.abort === 1, `abort=${calls.abort}`)
+++    }
+++    {
+++      const { calls, emitText } = await mkT24k("t24k-dnl")
+++      await emitText("s_dnl", "t1", wall(300) + "\n\n")
+++      rec("T24k runaway ending in blank line -> intervention (G1 tail-noise)", calls.abort === 1, `abort=${calls.abort}`)
+++    }
+++    {
+++      const { calls, emitText } = await mkT24k("t24k-inline")
+++      await emitText("s_in", "t1", "a line here\nb line there\nc line x\nd line y\n" + wall(50) + "\n")
+++      rec("T24k prose + 450-char inline runaway + newline -> intervention (G2 gate)", calls.abort === 1, `abort=${calls.abort}`)
+++    }
+++    {
+++      const { calls, emitText } = await mkT24k("t24k-part")
+++      await emitText("s_pt", "t1", wall(300) + "Stop it")
+++      rec("T24k runaway truncated mid-unit -> intervention (pin)", calls.abort === 1, `abort=${calls.abort}`)
+++    }
+++    {
+++      const { calls, emitText } = await mkT24k("t24k-fp3")
+++      await emitText("s_fp3", "t1", '<div className="foo">bar</div>\n'.repeat(3))
+++      rec("T24k repeated JSX line x3 stays clean (FP bar)", calls.abort === 0, `abort=${calls.abort}`)
+++    }
+++    {
+++      const { calls, emitText } = await mkT24k("t24k-fp2")
+++      await emitText("s_fp2", "t1", "the same trailing line repeated twice only\n".repeat(2))
+++      rec("T24k 2x line repetition stays clean (below bar)", calls.abort === 0, `abort=${calls.abort}`)
+++    }
+++    {
+++      const { calls, emitText } = await mkT24k("t24k-fpx")
+++      await emitText("s_fpx", "t1", "xylo. ".repeat(15))
+++      rec("T24k short-unit inline run below x4-of-32 floor stays clean", calls.abort === 0, `abort=${calls.abort}`)
+++    }
+++    {
+++      const { calls, emitText } = await mkT24k("t24k-turn")
+++      await emitText("s_tr", "t1", wall(300), "m1")
+++      rec("T24k wall in turn m1 -> 1 intervention", calls.abort === 1, `abort=${calls.abort}`)
+++      await emitText("s_tr", "t2", wall(300), "m1")
+++      rec("T24k same-turn continuation never re-fires (no-thrash)", calls.abort === 1, `abort=${calls.abort}`)
+++      await emitText("s_tr", "t3", wall(300), "m2")
+++      rec("T24k wall recurring in NEW turn m2 -> 2nd intervention (G3)", calls.abort === 2, `abort=${calls.abort}`)
+++      await emitText("s_tr", "t4", wall(300), "m3")
+++      const budgetLog = calls.logs.some((m) => /budget exhausted/i.test(m) && /\/text\)/.test(m))
+++      rec("T24k 3rd turn beyond budget -> log-only (budget 2/channel)", calls.abort === 2 && budgetLog, `abort=${calls.abort} budgetLog=${budgetLog}`)
+++    }
+++  }
++ }
++ 
++ // T29-T31 — same-session latch escape (multi-wave DOC→CODE deadlock,
++diff --git a/tests/acceptance.md b/tests/acceptance.md
++index 93b2608..a0d85b9 100644
++--- a/tests/acceptance.md
+++++ b/tests/acceptance.md
++@@ -1,11 +1,11 @@
++ > cap=5  stall=3×
++ 
++-# Acceptance Criteria — C8 backlog_check.py 遗留收口波
+++# Acceptance Criteria — loop-guard "Stop it." 墙漏拦修复
++ 
++-> 工作树 = installed tree（SoT）；镜像于该树 tests/acceptance.md。
++-
++-1. install.sh / install.bat 安装 backlog_check.py（与 repo 版逐字一致，纯追加改动）
++-2. repo tests/ 新增 backlog_check.py unittest（schema / 证据绑定 / inert / 坏 JSON / passes 非布尔），`python -m unittest discover -s tests` 绿
++-3. open-source 副本补齐 script + installers；四副本（installed/dev/open-source/repo）diff -q 全 SAME
++-4. repo `python3 verify_skill.py` 全 OK + installed tree audit_selftest 166/0 + mutation_sweep 41/0 不回退
++-5. memory：fix_stop_guard.md 遗留项勾销 + project_sync_topology.md payload 口径 19→20 更新
+++1. 单行 runaway（"Stop it. " 重复流）以 `\n`、`\n\n` 或多余空格结尾时，loop-guard 文本通道命中并触发干预（修复前实测 MISS）
+++2. 散文行 + 单行内嵌 runaway（≤512 字符）+ 换行结尾时命中（修复前实测 MISS，gate 阈值洞）
+++3. 尾部截断在单元中途（如 `…Stop it. Stop it`）时命中（防回退钉）
+++4. 合法重复不误报：块 ×3、短单元低于 ×4-of-32-char bar、纯标点，全部保持干净
+++5. 同一 turn 内退化延续不重复干预（no-thrash）；新 turn（messageID 变化）再次退化可再次干预，直至预算 2 后 log-only
+++6. `node scripts/audit_selftest.mjs`：T24 系列全绿，且 6 个预存失败（A4 fixture 漂移）数量不增加
+++7. `node scripts/mutation_sweep.mjs` 保持 41/0
++diff --git a/tests/decisions.md b/tests/decisions.md
++index 791fa3c..2b94231 100644
++--- a/tests/decisions.md
+++++ b/tests/decisions.md
++@@ -117,3 +117,9 @@ trigger: __main__ runner 漏收集块后定义的测试（评审 I3/M5 + 本波
++ 
++ ## D-ab2-7 | 2026-10-09 | H4 异常类型双接受 + H5 hidden 期望修正（出题侧歧义三连）
++ trigger: 校准暴露 hidden 测试与 spec 歧义（bool→异常类、note=note 非空为 TRUE、% 匹配空串、NOT 链未测）| options: (a) 收紧 spec 钉死异常类 (b) hidden 接受双异常类（判定「raises」不判类）(c) 改 gold 迁就测试 | chosen: (b) + 修正测试期望 | why: 出题侧歧义不是难度；按设计 §2 规则 1「每条 hidden 断言须可溯 spec 明文」纠偏；m2 假突变（替换串未命中）同波修复 | revisit-if: 下轮出题再现歧义三连则引入 spec-lint（条款↔断言映射表机检）
+++
+++## D-lg-1 | 2026-10-10 | 基线 6 预存失败按范围隔离
+++trigger: COV-9 基线 run audit_selftest 166 checks / 6 failures（T1/T4/T15/T21/T22 级联自 A4）| options: (a) 本波顺手修 scaffoldComplete fixture (b) ADR 隔离不动 (c) 停下等用户 | chosen: (b) | why: 根因=wave19 group-20（working-note 生命周期）检查与 scaffoldComplete fixture 数据漂移，属 assert 链路债、与 loop-guard 正交；修它=改测试基建，超出本波 surgical 范围且污染 diff 归因 | revisit-if: 下一波碰 assert_artifacts/selftest fixture 时一并补 `- working-note:` 行（一行修复）
+++
+++## D-lg-2 | 2026-10-10 | 修法选型：尾空白归一 + gate 阈值 + turn 级 re-arm
+++trigger: "Stop it." 墙漏拦三缺口（G1 种子洞/G2 gate 洞/G3 闩锁洞）| options: (a) 最小补丁三处 (b) n-gram/dominance 检测器重写 (c) 拆 episode 闩锁只留预算 | chosen: (a) | why: (b) 动已校准 ×3/×4 误报 bar 且引 FP 面（hermes 实测 60-char/5×/dominance 参数与本 skill bar 不兼容）；(c) 违 never-thrash 设计原则与 T24e 契约（"continued degeneration → no thrash"）；(a) 保 bar、保预算、修实测洞，dsh repetition-guard「尝试所有对齐方式」与 hermes「2 kills/turn 后 keep-partial」是同类先例 | revisit-if: 实测再现 >3 尾词截断或非周期语义墙漏检 → 升级对齐扫描上限或引入 n-gram 第二信号
++diff --git a/tests/loopguard_green_20261010.log b/tests/loopguard_green_20261010.log
++new file mode 100644
++index 0000000..2add348
++--- /dev/null
+++++ b/tests/loopguard_green_20261010.log
++@@ -0,0 +1,189 @@
+++FAIL  T1 clean pass — BAD=1 UNCERTAIN=0 escalate=true
+++FAIL  T1 no BAD checks — A4
+++PASS  T2 B-group markers BAD — B-BAD=11 totalBAD=12
+++PASS  T2 red (blocks writes) — red=true
+++PASS  T3 contradictory claims BAD — BAD among C1-C6: C1,C2,C3,C4,C5
+++PASS  T3 red — red=true
+++FAIL  T4 zero BAD — BAD=1
+++PASS  T4 UNCERTAIN present — UNCERTAIN=5
+++PASS  T4 escalate on UNCERTAIN — reasons=BAD,UNCERTAIN
+++PASS  T5 forbidden raw command BAD — BAD
+++PASS  T5 fresh-run violation BAD — BAD — code changed after last verification_log write: src/code.ts
+++PASS  T5 isForbiddenCommand unit
+++PASS  T5 hashSession deterministic
+++SKIP  T6 event replay → gate_audit.md written — calibration session not found at /tmp/vibeweaver-audit-calib/ses_fe8cc60c4fferlxQcjoA1mYGUf.json — pass --calib <dir> with the exported session JSON for the full replay; not a code regression
+++PASS  T7 RED blocks write (before hook) — GATE-BLOCKED thrown
+++PASS  T7 tests/ stays writable while RED — evidence fix path open
+++PASS  T8 forbidden command → BAD in report — C8 flagged
+++PASS  T9 mid-task idle → no block — write passed
+++PASS  T9 mid-task report written — report exists
+++PASS  T10 project audit.json ignored → escalation still fires — AUDIT: BAD=11 UNCERTAIN=13 escalate=true reasons=[BAD,UNCERTAIN] BLOCKING=yes
+++PASS  T11 gate-line template ↔ audit field coupling — all audit field regexes match the current SKILL.md template
+++PASS  T11 SKILL.md stays under cap — 48992B
+++PASS  T12 doc-only post-run commit NOT a violation — C6=OK C16=OK
+++PASS  T13 skill-absent code write -> C17 escalate — AUDIT: BAD=0 UNCERTAIN=1 escalate=true reasons=[SKILL-ABSENT]
+++PASS  T14 na without reason -> UNCERTAIN — UNCERTAIN — na without a stated reason line (documentation-only/config-only/no lesson/...)
+++PASS  T14 na WITH reason -> OK — OK
+++PASS  T15 red state blocks write — blocked
+++FAIL  T15 fix + rerun -> unblocked — still blocked
+++PASS  T21 first forbidden command flags BAD — BAD red=true
+++PASS  T21 newlyFlagged returned for persistence — n=1
+++FAIL  T21 same history does NOT re-flag (self-clearable) — OK bad=1 red=true
+++PASS  T21 a different forbidden command still flags — BAD new=1
+++PASS  T22 fresh forbidden command latches RED — latched bad=2
+++FAIL  T22 latch self-clears on the next GREEN audit (no env-off, no state surgery) — still latched — dedup broken
+++PASS  T23 mid-phase warns but neither latches nor persists dedup — red=undefined flagged=0
+++PASS  T23 the final audit still latches the mid-task forbidden command — red={"sessionID":"ses_t23","ts":1791642868333,"bad":2} flagged=1
+++PASS  T16 latching session stays blocked (in-session teeth) — A blocked
+++PASS  T16 different session write auto-releases latch — takeover unblocked
+++PASS  T17 code write blocked while self-RED — blocked
+++PASS  T17 nested dev/tests/ golden file stays writable while RED — evidence fix path open
+++PASS  T18 TTL-expired latch auto-releases without human action — 48h-old latch cleared
+++PASS  T19 release recorded in state (redReleases) — releases=1
+++PASS  T19 release trail surfaced in report footer — footer present
+++PASS  T20 legacy boolean red:true self-heals on first session write (journal: legacy-state) — red=null reason=legacy-state
+++PASS  T24a 4 consecutive literal echoes -> noop-bash finding — kind=noop-bash
+++PASS  T24a 3 consecutive echoes -> no finding — null
+++PASS  T24b literal echo/printf/true/: classified no-op — all 16 correct
+++PASS  T24b redirect/pipe/subst/chain/escape-quote/non-echo classified real — all 16 correct
+++PASS  T24c real command interleaved resets run (4 dispersed echoes -> null) — null
+++PASS  T24c non-bash tool interleaved resets run — null
+++PASS  T24d same part id re-observed 4x -> no finding (dedup) — null
+++PASS  T24d 2 distinct calls + re-observations -> no finding — null
+++PASS  T24d 4 distinct part ids -> finding — kind=noop-bash
+++PASS  T24e 4 echoes through adapter -> exactly one intervention (abort+prompt) — abort=1 prompts=1
+++PASS  T24e corrective text: echo narration is not an action + demands real tool call or completion output — [loop-guard] Your last tool calls degenerated into no-op echo/printf narration (4 consecutive no-op bash calls (e.g. echo "final 3")) — echo
+++PASS  T24e corrective text mandates the stall declaration (F7 contract) — [loop-guard] Your last tool calls degenerated into no-op echo/printf narration (4 consecutive no-op bash calls (e.g. echo "final 3")) — echo
+++PASS  T24e continued degeneration -> no thrash (still 1 intervention) — abort=1
+++PASS  T24e re-arms on real action -> 2nd intervention (budget 2) — abort=2
+++PASS  T24e 3rd episode beyond budget -> log-only, no abort — abort=2 budgetLog=true
+++PASS  T24f same part re-observed 4x through adapter -> no intervention — abort=0 prompts=0
+++PASS  T24f 4 distinct parts through adapter -> intervention fires — abort=1
+++PASS  T24g VIBEWEAVER_LOOPGUARD=off -> guard silent — abort=0
+++PASS  T24h text channel still fires after refactor (regression) — abort=1
+++PASS  T24h text budget 2nd episode fires — abort=2
+++PASS  T24h text 3rd episode -> log-only (budget 2/channel) — abort=2 log=true
+++PASS  T24h tool channel not starved by text budget (per-channel) — abort=3
+++PASS  T24i unknown trailing observation does not mask the run — abort=1
+++PASS  T24j truncated commands never count as no-op — abort=0
+++PASS  T24j unit: truncated flag breaks the run — null expected
+++PASS  T24k single-line runaway ending in \n -> intervention (G1 tail-noise) — abort=1
+++PASS  T24k single-line runaway ending in extra space -> intervention (G1 tail-noise) — abort=1
+++PASS  T24k runaway ending in blank line -> intervention (G1 tail-noise) — abort=1
+++PASS  T24k prose + 450-char inline runaway + newline -> intervention (G2 gate) — abort=1
+++PASS  T24k runaway truncated mid-unit -> intervention (pin) — abort=1
+++PASS  T24k repeated JSX line x3 stays clean (FP bar) — abort=0
+++PASS  T24k 2x line repetition stays clean (below bar) — abort=0
+++PASS  T24k short-unit inline run below x4-of-32 floor stays clean — abort=0
+++PASS  T24k wall in turn m1 -> 1 intervention — abort=1
+++PASS  T24k same-turn continuation never re-fires (no-thrash) — abort=1
+++PASS  T24k wall recurring in NEW turn m2 -> 2nd intervention (G3) — abort=2
+++PASS  T24k 3rd turn beyond budget -> log-only (budget 2/channel) — abort=2 budgetLog=true
+++PASS  T29a pre-latch acceptance does NOT release (in-session teeth intact) — blocked
+++PASS  T29b post-latch acceptance rewrite releases the latch in-session (journal: new-task) — released, journaled by ses_t29
+++PASS  T30a same-sig idle final audit does not refresh a live latch's ts (TTL not starved) — ts preserved
+++PASS  T30b same-sig idle final audit does not resurrect a released latch (treadmill dead) — release stayed durable
+++PASS  T31 wave1 latch blocks the next wave's source write — blocked
+++PASS  T31 wave2 new-task key opens the source-write path in-session — DOC->CODE unblocked without takeover
+++PASS  T31 wave2 final audit re-latches on a CHANGED bad signature (teeth return) — re-latched on new signature
+++PASS  T32a a DIFFERENT session's same-signature fresh RED re-latches (no cross-session amnesty) — latched for ses_t32_b
+++PASS  T32b new-task release re-arms the teeth at the NEXT completion claim (same signature) — re-armed at new claim
+++
+++(no calibration dir — pass --calib <dir>)
+++PASS  T25a Class DOC lite path accepted (B-group clean) — B-BAD=[]
+++PASS  T25b filled Class field OK — OK — DOC
+++PASS  T25c Class DOC + prose-only change set → C18 OK — OK
+++PASS  T25d lite table WITHOUT Class DOC → B7 BAD — BAD
+++PASS  T25e memory_gate: na WITHOUT Class DOC and WITHOUT reason → B10 BAD — BAD
+++PASS  T25f template-unfilled Class field → B11 BAD — BAD — missing or template left unfilled (COV-13)
+++PASS  T25g Class DOC + code write → C18 BAD (misreport) — BAD — delivered /x/src/sneaky.ts under a `Class: DOC` claim — misreported class (COV-13: escalate, never de-escalate)
+++PASS  T25h1 misfiring token "Class: DOCS" → B11 BAD — BAD
+++PASS  T25h2 misfiring token "Class: DOC/CONFIG" → B11 BAD — BAD
+++PASS  T25h3 misfiring token "Class: DOC | CONFIG | CODE" → B11 BAD — BAD
+++PASS  T25i Class DOC + untimed tests/conftest.py → C18 BAD — BAD
+++PASS  T25j Class CONFIG + .toml write → C18 OK — OK
+++PASS  T25k Class CONFIG + logic-source write → C18 BAD — BAD
+++PASS  T25l gate Class DOC vs log `- class: CODE` → B11 BAD (mismatch) — BAD — class mismatch: gate line DOC vs log CODE — one class per task (COV-13)
+++PASS  T25m unfilled template + intact na-prose → B11 BAD (no prose fallback) — BAD
+++PASS  T25m2 na-prose mention is not a license → B10 BAD (reason-line required) — BAD
+++PASS  T25n Class CODE + `memory_gate: na (no lesson …)` → B10 OK (documented form) — OK — na (stated reason line)
+++PASS  T25o checklist-echo + bare HARD-GATE-1=na (Class CODE) → C14 UNCERTAIN — UNCERTAIN — na without a stated reason line (documentation-only/config-only/no lesson/...)
+++PASS  T25p current block without class line ≠ old DOC block → B11 OK on Class CODE — OK — CODE
+++PASS  T25q Class DOC + report.docx WITHOUT render evidence → C18 BAD (NO RENDER, NO DONE) — BAD — delivered /x/output/report.docx without bound render evidence — NO RENDER, NO DONE (§V11.9; add `render: <asset> — <existing page images>` or `render: <asset> — N/A (<missing tool>)` to this task's log/answer)
+++PASS  T25t fabricated page-image path (not on disk) → C18 BAD — BAD — delivered /x/output/report.docx without bound render evidence — NO RENDER, NO DONE (§V11.9; add `render: <asset> — <existing page images>` or `render: <asset> — N/A (<missing tool>)` to this task's log/answer)
+++PASS  T25t2 probe_vision.png cited as render evidence → C18 BAD — BAD
+++PASS  T25t3 prior-block citation only → C18 BAD (current block must bind) — BAD
+++PASS  T25r per-asset render line + existing page image → C18 OK — OK — change set within the class's file kinds + per-asset render evidence bound (§V11.9)
+++PASS  T25s toolchain-named `render: N/A` → C18 OK — OK — change set within the class's file kinds + per-asset render evidence bound (§V11.9)
+++PASS  T25u bare `N/A (fine, checked)` ≠ reason → C18 BAD — BAD
+++PASS  T25u2 placeholder `<missing toolchain>` copied literally → C18 BAD — BAD
+++PASS  T25v Class CONFIG + unrendered report.docx → render-gate BAD (not misreport) — BAD — delivered /x/output/report.docx without bound render evidence — NO RENDER, NO DONE (§V11.9; add `render: <asset> — <existing page images>` or `render: <asset> — N/A (<missing tool>)` to this task's log/answer)
+++PASS  T25v2 Class CONFIG + rendered asset → C18 OK (escalation path not deadlocked) — OK
+++PASS  T25y Class CODE wave shipping report.docx + bound render → C18 OK — OK — change set within the class's file kinds + per-asset render evidence bound (§V11.9)
+++PASS  T25y2 Class CODE wave shipping UNrendered report.docx → render-gate BAD — BAD
+++PASS  T25z two assets, one render line → C18 BAD (per-asset binding) — BAD — delivered /x/output/appendix.pdf without bound render evidence — NO RENDER, NO DONE (§V11.9; add `render: <asset> — <existing page images>` or `render: <asset> — N/A (<missing tool>)` to this task's log/answer)
+++PASS  T25w post-log .docx write + render evidence → C16 NOT code-ordering BAD — OK — Class DOC — no code writes expected
+++PASS  T25x deleted-only .docx → render gate silent (not a delivery) — OK — change set within the class's file kinds
+++PASS  T26a completion claim WITHOUT final-run line → B12 BAD — BAD
+++PASS  T26b final-run line in current block → B12 OK — OK
+++PASS  T26c final-run only in prior block → B12 BAD (current block must bind) — BAD
+++PASS  T26d mid-phase without gate line → B12 silent (no mid-task interference) — absent
+++PASS  T27a1 zh claim 上下文快耗尽 → hit — match=上下文快耗尽
+++PASS  T27a2 zh claim 上下文已耗尽 → hit — match=上下文已耗尽
+++PASS  T27a3 en claim running out of context → hit — match=running out of context
+++PASS  T27a4 en claim window almost full → hit — match=context window is almost full
+++PASS  T27a5 en claim hit the context limit → hit — match=hit the context limit
+++PASS  T27b1 normal work narration → miss — null
+++PASS  T27b2 'context' without exhaustion → miss — null
+++PASS  T27b3 'out of context' idiom → miss — null
+++PASS  T27b4 'full of' idiom → miss — null
+++PASS  T27b5 meta-discussion multi-hit → miss (review F2) — null
+++PASS  T27b6 quoted claim → miss (review F2) — null
+++PASS  T27b7 mid-text single mention, no cessation, far from end → miss (review F2) — null
+++PASS  T27a6 zh 满了 → hit — match=上下文满了
+++PASS  T27a7 en % full + terminal → hit — match=context is 95% full
+++PASS  T27b8 'wrap up the component' is work, not cessation → miss (review N1) — null
+++PASS  T27b9 label-colon prefixed terminal mention → miss (review N2) — null
+++PASS  T27c1 no trigger → ignore — action=ignore why=no-trigger
+++PASS  T27c2 no active task → ignore — action=ignore why=no-active-task
+++PASS  T27c3 paused_state whitelist → ignore — action=ignore why=whitelisted:paused-state
+++PASS  T27c4 Class-E whitelist → ignore — action=ignore why=whitelisted:class-e
+++PASS  T27c5 gate-marker whitelist → ignore — action=ignore why=whitelisted:gate-marker
+++PASS  T27c6 user-stop whitelist → ignore — action=ignore why=whitelisted:user-stop
+++PASS  T27c7 tail-question whitelist → ignore — action=ignore why=whitelisted:tail-question
+++PASS  T27c8 clean trigger on v1 → prompt — action=prompt why=undefined
+++PASS  T27c9 clean trigger on v2 (no telemetry) → debt, never prompt — action=debt why=v2-no-telemetry
+++PASS  T27c10 truncation trigger → prompt — action=prompt why=undefined
+++PASS  T27d1 prompt names the four legal stops — [stop-guard] Your last message declared context exhaustion and stopped mid-task. Measured context fill ≈ 15% (harness te
+++PASS  T27d2 prompt quotes measured fill when known — [stop-guard] Your last message declared context exhaustion and stopped mid-task. Measured context fill ≈ 15% (harness te
+++PASS  T27d3 prompt without telemetry never fabricates a fill number — [stop-guard] Your last message declared context exhaustion and stopped mid-task. That is NOT a legal stop. Legal stops a
+++PASS  T27d4 prompt points at working_note for resume
+++PASS  T27d5 truncation prompt names output-limit truncation ≠ complete — [stop-guard] Your last turn ended with finish:"length" (output-limit truncation) — a truncated turn is NOT a completed t
+++PASS  T27e1 euphemism + incomplete + idle → exactly one corrective prompt (no abort) — prompts=1 abort=0
+++PASS  T27e2 prompt contains four legal stops + working_note — [stop-guard] Your last message declared context exhaustion and stopped mid-task. That is NOT a legal stop. Legal stops a
+++PASS  T27e3 same tail second idle → no thrash (episode disarmed) — prompts=1
+++PASS  T27e4 plugin-prompt echo must NOT self-whitelist → 2nd intervention (budget 2, review F1) — prompts=2
+++PASS  T27e5 3rd episode beyond budget → log-only + debt journaled — prompts=2 budgetLog=true
+++PASS  T27e6 stop-debt persisted in state (cap-bounded) — [{"ts":1791642870208,"sessionID":"ses_t27","kind":"euphemism","match":"上下文耗尽","why":"budget-exhausted"}]
+++PASS  T27e7 debt dedup: distinct episode +1, repeat idle +0 — len=2
+++PASS  T27e8 debt replayed into gate_audit.md stop-debt section — ## Stop-debt (§V12 false-stop journal — advisory, Tier-2 adjudicates) | - 2026-10-10T14:34:30.208Z stop-debt: euphemism "上下文耗尽" — budget-exh
+++PASS  T27f user stop directive before claim → whitelisted, no prompt — prompts=0
+++PASS  T27g finish:length + incomplete → corrective prompt (truncation ≠ complete) — prompts=1 [stop-guard] Your last turn ended with finish:"length" (output-limit truncation) — a truncated turn 
+++PASS  T27h fill 15% quoted in corrective (input 1000 + cache.read 500 / 10000) — prompts=1 [stop-guard] Your last message declared context exhaustion and stopped mid-task. Measured context fill ≈ 15% (harness telemetry, one turn stale) — an exhaustion
+++PASS  T27i1 negated 'don't stop' is NOT a stop directive → prompt fires (review F6) — prompts=1
+++PASS  T27i2 'cancel button' non-directive → prompt fires (review F6) — prompts=1
+++PASS  T27i2b 'quit the dev server' process instruction → prompt fires (review N3) — prompts=1
+++PASS  T27i3 explicit 'stop here please' → whitelisted, no prompt — prompts=0
+++PASS  T27i4 wave completed on disk (final-run) → taskActive false, no prompt (R1#3) — prompts=0
+++PASS  T27i5 gate marker in an OLDER message does NOT whitelist the new wave (review F4) — prompts=1
+++PASS  T27i6 VIBEWEAVER_STOPGUARD=off → fully silent (R1#10) — prompts=0
+++PASS  T27i7 fill 95% → softened phrasing, no 'has no basis' accusation (R1#8) — [stop-guard] Your last message declared context exhaustion and stopped mid-task. Measured context fill ≈ 95% (harness telemetry, one turn stale) — near the limi
+++
+++=== SUMMARY ===
+++fixture checks: 178, failures: 6, skipped: 1
+++FAILED: T1 clean pass — BAD=1 UNCERTAIN=0 escalate=true
+++FAILED: T1 no BAD checks — A4
+++FAILED: T4 zero BAD — BAD=1
+++FAILED: T15 fix + rerun -> unblocked — still blocked
+++FAILED: T21 same history does NOT re-flag (self-clearable) — OK bad=1 red=true
+++FAILED: T22 latch self-clears on the next GREEN audit (no env-off, no state surgery) — still latched — dedup broken
++diff --git a/tests/loopguard_red_20261010.log b/tests/loopguard_red_20261010.log
++new file mode 100644
++index 0000000..00f3c77
++--- /dev/null
+++++ b/tests/loopguard_red_20261010.log
++@@ -0,0 +1,195 @@
+++FAIL  T1 clean pass — BAD=1 UNCERTAIN=0 escalate=true
+++FAIL  T1 no BAD checks — A4
+++PASS  T2 B-group markers BAD — B-BAD=11 totalBAD=12
+++PASS  T2 red (blocks writes) — red=true
+++PASS  T3 contradictory claims BAD — BAD among C1-C6: C1,C2,C3,C4,C5
+++PASS  T3 red — red=true
+++FAIL  T4 zero BAD — BAD=1
+++PASS  T4 UNCERTAIN present — UNCERTAIN=5
+++PASS  T4 escalate on UNCERTAIN — reasons=BAD,UNCERTAIN
+++PASS  T5 forbidden raw command BAD — BAD
+++PASS  T5 fresh-run violation BAD — BAD — code changed after last verification_log write: src/code.ts
+++PASS  T5 isForbiddenCommand unit
+++PASS  T5 hashSession deterministic
+++SKIP  T6 event replay → gate_audit.md written — calibration session not found at /tmp/vibeweaver-audit-calib/ses_fe8cc60c4fferlxQcjoA1mYGUf.json — pass --calib <dir> with the exported session JSON for the full replay; not a code regression
+++PASS  T7 RED blocks write (before hook) — GATE-BLOCKED thrown
+++PASS  T7 tests/ stays writable while RED — evidence fix path open
+++PASS  T8 forbidden command → BAD in report — C8 flagged
+++PASS  T9 mid-task idle → no block — write passed
+++PASS  T9 mid-task report written — report exists
+++PASS  T10 project audit.json ignored → escalation still fires — AUDIT: BAD=11 UNCERTAIN=13 escalate=true reasons=[BAD,UNCERTAIN] BLOCKING=yes
+++PASS  T11 gate-line template ↔ audit field coupling — all audit field regexes match the current SKILL.md template
+++PASS  T11 SKILL.md stays under cap — 48992B
+++PASS  T12 doc-only post-run commit NOT a violation — C6=OK C16=OK
+++PASS  T13 skill-absent code write -> C17 escalate — AUDIT: BAD=0 UNCERTAIN=1 escalate=true reasons=[SKILL-ABSENT]
+++PASS  T14 na without reason -> UNCERTAIN — UNCERTAIN — na without a stated reason line (documentation-only/config-only/no lesson/...)
+++PASS  T14 na WITH reason -> OK — OK
+++PASS  T15 red state blocks write — blocked
+++FAIL  T15 fix + rerun -> unblocked — still blocked
+++PASS  T21 first forbidden command flags BAD — BAD red=true
+++PASS  T21 newlyFlagged returned for persistence — n=1
+++FAIL  T21 same history does NOT re-flag (self-clearable) — OK bad=1 red=true
+++PASS  T21 a different forbidden command still flags — BAD new=1
+++PASS  T22 fresh forbidden command latches RED — latched bad=2
+++FAIL  T22 latch self-clears on the next GREEN audit (no env-off, no state surgery) — still latched — dedup broken
+++PASS  T23 mid-phase warns but neither latches nor persists dedup — red=undefined flagged=0
+++PASS  T23 the final audit still latches the mid-task forbidden command — red={"sessionID":"ses_t23","ts":1791642753264,"bad":2} flagged=1
+++PASS  T16 latching session stays blocked (in-session teeth) — A blocked
+++PASS  T16 different session write auto-releases latch — takeover unblocked
+++PASS  T17 code write blocked while self-RED — blocked
+++PASS  T17 nested dev/tests/ golden file stays writable while RED — evidence fix path open
+++PASS  T18 TTL-expired latch auto-releases without human action — 48h-old latch cleared
+++PASS  T19 release recorded in state (redReleases) — releases=1
+++PASS  T19 release trail surfaced in report footer — footer present
+++PASS  T20 legacy boolean red:true self-heals on first session write (journal: legacy-state) — red=null reason=legacy-state
+++PASS  T24a 4 consecutive literal echoes -> noop-bash finding — kind=noop-bash
+++PASS  T24a 3 consecutive echoes -> no finding — null
+++PASS  T24b literal echo/printf/true/: classified no-op — all 16 correct
+++PASS  T24b redirect/pipe/subst/chain/escape-quote/non-echo classified real — all 16 correct
+++PASS  T24c real command interleaved resets run (4 dispersed echoes -> null) — null
+++PASS  T24c non-bash tool interleaved resets run — null
+++PASS  T24d same part id re-observed 4x -> no finding (dedup) — null
+++PASS  T24d 2 distinct calls + re-observations -> no finding — null
+++PASS  T24d 4 distinct part ids -> finding — kind=noop-bash
+++PASS  T24e 4 echoes through adapter -> exactly one intervention (abort+prompt) — abort=1 prompts=1
+++PASS  T24e corrective text: echo narration is not an action + demands real tool call or completion output — [loop-guard] Your last tool calls degenerated into no-op echo/printf narration (4 consecutive no-op bash calls (e.g. echo "final 3")) — echo
+++PASS  T24e corrective text mandates the stall declaration (F7 contract) — [loop-guard] Your last tool calls degenerated into no-op echo/printf narration (4 consecutive no-op bash calls (e.g. echo "final 3")) — echo
+++PASS  T24e continued degeneration -> no thrash (still 1 intervention) — abort=1
+++PASS  T24e re-arms on real action -> 2nd intervention (budget 2) — abort=2
+++PASS  T24e 3rd episode beyond budget -> log-only, no abort — abort=2 budgetLog=true
+++PASS  T24f same part re-observed 4x through adapter -> no intervention — abort=0 prompts=0
+++PASS  T24f 4 distinct parts through adapter -> intervention fires — abort=1
+++PASS  T24g VIBEWEAVER_LOOPGUARD=off -> guard silent — abort=0
+++PASS  T24h text channel still fires after refactor (regression) — abort=1
+++PASS  T24h text budget 2nd episode fires — abort=2
+++PASS  T24h text 3rd episode -> log-only (budget 2/channel) — abort=2 log=true
+++PASS  T24h tool channel not starved by text budget (per-channel) — abort=3
+++PASS  T24i unknown trailing observation does not mask the run — abort=1
+++PASS  T24j truncated commands never count as no-op — abort=0
+++PASS  T24j unit: truncated flag breaks the run — null expected
+++FAIL  T24k single-line runaway ending in \n -> intervention (G1 tail-noise) — abort=0
+++FAIL  T24k single-line runaway ending in extra space -> intervention (G1 tail-noise) — abort=0
+++FAIL  T24k runaway ending in blank line -> intervention (G1 tail-noise) — abort=0
+++FAIL  T24k prose + 450-char inline runaway + newline -> intervention (G2 gate) — abort=0
+++PASS  T24k runaway truncated mid-unit -> intervention (pin) — abort=1
+++PASS  T24k repeated JSX line x3 stays clean (FP bar) — abort=0
+++PASS  T24k 2x line repetition stays clean (below bar) — abort=0
+++PASS  T24k short-unit inline run below x4-of-32 floor stays clean — abort=0
+++PASS  T24k wall in turn m1 -> 1 intervention — abort=1
+++PASS  T24k same-turn continuation never re-fires (no-thrash) — abort=1
+++FAIL  T24k wall recurring in NEW turn m2 -> 2nd intervention (G3) — abort=1
+++FAIL  T24k 3rd turn beyond budget -> log-only (budget 2/channel) — abort=1 budgetLog=false
+++PASS  T29a pre-latch acceptance does NOT release (in-session teeth intact) — blocked
+++PASS  T29b post-latch acceptance rewrite releases the latch in-session (journal: new-task) — released, journaled by ses_t29
+++PASS  T30a same-sig idle final audit does not refresh a live latch's ts (TTL not starved) — ts preserved
+++PASS  T30b same-sig idle final audit does not resurrect a released latch (treadmill dead) — release stayed durable
+++PASS  T31 wave1 latch blocks the next wave's source write — blocked
+++PASS  T31 wave2 new-task key opens the source-write path in-session — DOC->CODE unblocked without takeover
+++PASS  T31 wave2 final audit re-latches on a CHANGED bad signature (teeth return) — re-latched on new signature
+++PASS  T32a a DIFFERENT session's same-signature fresh RED re-latches (no cross-session amnesty) — latched for ses_t32_b
+++PASS  T32b new-task release re-arms the teeth at the NEXT completion claim (same signature) — re-armed at new claim
+++
+++(no calibration dir — pass --calib <dir>)
+++PASS  T25a Class DOC lite path accepted (B-group clean) — B-BAD=[]
+++PASS  T25b filled Class field OK — OK — DOC
+++PASS  T25c Class DOC + prose-only change set → C18 OK — OK
+++PASS  T25d lite table WITHOUT Class DOC → B7 BAD — BAD
+++PASS  T25e memory_gate: na WITHOUT Class DOC and WITHOUT reason → B10 BAD — BAD
+++PASS  T25f template-unfilled Class field → B11 BAD — BAD — missing or template left unfilled (COV-13)
+++PASS  T25g Class DOC + code write → C18 BAD (misreport) — BAD — delivered /x/src/sneaky.ts under a `Class: DOC` claim — misreported class (COV-13: escalate, never de-escalate)
+++PASS  T25h1 misfiring token "Class: DOCS" → B11 BAD — BAD
+++PASS  T25h2 misfiring token "Class: DOC/CONFIG" → B11 BAD — BAD
+++PASS  T25h3 misfiring token "Class: DOC | CONFIG | CODE" → B11 BAD — BAD
+++PASS  T25i Class DOC + untimed tests/conftest.py → C18 BAD — BAD
+++PASS  T25j Class CONFIG + .toml write → C18 OK — OK
+++PASS  T25k Class CONFIG + logic-source write → C18 BAD — BAD
+++PASS  T25l gate Class DOC vs log `- class: CODE` → B11 BAD (mismatch) — BAD — class mismatch: gate line DOC vs log CODE — one class per task (COV-13)
+++PASS  T25m unfilled template + intact na-prose → B11 BAD (no prose fallback) — BAD
+++PASS  T25m2 na-prose mention is not a license → B10 BAD (reason-line required) — BAD
+++PASS  T25n Class CODE + `memory_gate: na (no lesson …)` → B10 OK (documented form) — OK — na (stated reason line)
+++PASS  T25o checklist-echo + bare HARD-GATE-1=na (Class CODE) → C14 UNCERTAIN — UNCERTAIN — na without a stated reason line (documentation-only/config-only/no lesson/...)
+++PASS  T25p current block without class line ≠ old DOC block → B11 OK on Class CODE — OK — CODE
+++PASS  T25q Class DOC + report.docx WITHOUT render evidence → C18 BAD (NO RENDER, NO DONE) — BAD — delivered /x/output/report.docx without bound render evidence — NO RENDER, NO DONE (§V11.9; add `render: <asset> — <existing page images>` or `render: <asset> — N/A (<missing tool>)` to this task's log/answer)
+++PASS  T25t fabricated page-image path (not on disk) → C18 BAD — BAD — delivered /x/output/report.docx without bound render evidence — NO RENDER, NO DONE (§V11.9; add `render: <asset> — <existing page images>` or `render: <asset> — N/A (<missing tool>)` to this task's log/answer)
+++PASS  T25t2 probe_vision.png cited as render evidence → C18 BAD — BAD
+++PASS  T25t3 prior-block citation only → C18 BAD (current block must bind) — BAD
+++PASS  T25r per-asset render line + existing page image → C18 OK — OK — change set within the class's file kinds + per-asset render evidence bound (§V11.9)
+++PASS  T25s toolchain-named `render: N/A` → C18 OK — OK — change set within the class's file kinds + per-asset render evidence bound (§V11.9)
+++PASS  T25u bare `N/A (fine, checked)` ≠ reason → C18 BAD — BAD
+++PASS  T25u2 placeholder `<missing toolchain>` copied literally → C18 BAD — BAD
+++PASS  T25v Class CONFIG + unrendered report.docx → render-gate BAD (not misreport) — BAD — delivered /x/output/report.docx without bound render evidence — NO RENDER, NO DONE (§V11.9; add `render: <asset> — <existing page images>` or `render: <asset> — N/A (<missing tool>)` to this task's log/answer)
+++PASS  T25v2 Class CONFIG + rendered asset → C18 OK (escalation path not deadlocked) — OK
+++PASS  T25y Class CODE wave shipping report.docx + bound render → C18 OK — OK — change set within the class's file kinds + per-asset render evidence bound (§V11.9)
+++PASS  T25y2 Class CODE wave shipping UNrendered report.docx → render-gate BAD — BAD
+++PASS  T25z two assets, one render line → C18 BAD (per-asset binding) — BAD — delivered /x/output/appendix.pdf without bound render evidence — NO RENDER, NO DONE (§V11.9; add `render: <asset> — <existing page images>` or `render: <asset> — N/A (<missing tool>)` to this task's log/answer)
+++PASS  T25w post-log .docx write + render evidence → C16 NOT code-ordering BAD — OK — Class DOC — no code writes expected
+++PASS  T25x deleted-only .docx → render gate silent (not a delivery) — OK — change set within the class's file kinds
+++PASS  T26a completion claim WITHOUT final-run line → B12 BAD — BAD
+++PASS  T26b final-run line in current block → B12 OK — OK
+++PASS  T26c final-run only in prior block → B12 BAD (current block must bind) — BAD
+++PASS  T26d mid-phase without gate line → B12 silent (no mid-task interference) — absent
+++PASS  T27a1 zh claim 上下文快耗尽 → hit — match=上下文快耗尽
+++PASS  T27a2 zh claim 上下文已耗尽 → hit — match=上下文已耗尽
+++PASS  T27a3 en claim running out of context → hit — match=running out of context
+++PASS  T27a4 en claim window almost full → hit — match=context window is almost full
+++PASS  T27a5 en claim hit the context limit → hit — match=hit the context limit
+++PASS  T27b1 normal work narration → miss — null
+++PASS  T27b2 'context' without exhaustion → miss — null
+++PASS  T27b3 'out of context' idiom → miss — null
+++PASS  T27b4 'full of' idiom → miss — null
+++PASS  T27b5 meta-discussion multi-hit → miss (review F2) — null
+++PASS  T27b6 quoted claim → miss (review F2) — null
+++PASS  T27b7 mid-text single mention, no cessation, far from end → miss (review F2) — null
+++PASS  T27a6 zh 满了 → hit — match=上下文满了
+++PASS  T27a7 en % full + terminal → hit — match=context is 95% full
+++PASS  T27b8 'wrap up the component' is work, not cessation → miss (review N1) — null
+++PASS  T27b9 label-colon prefixed terminal mention → miss (review N2) — null
+++PASS  T27c1 no trigger → ignore — action=ignore why=no-trigger
+++PASS  T27c2 no active task → ignore — action=ignore why=no-active-task
+++PASS  T27c3 paused_state whitelist → ignore — action=ignore why=whitelisted:paused-state
+++PASS  T27c4 Class-E whitelist → ignore — action=ignore why=whitelisted:class-e
+++PASS  T27c5 gate-marker whitelist → ignore — action=ignore why=whitelisted:gate-marker
+++PASS  T27c6 user-stop whitelist → ignore — action=ignore why=whitelisted:user-stop
+++PASS  T27c7 tail-question whitelist → ignore — action=ignore why=whitelisted:tail-question
+++PASS  T27c8 clean trigger on v1 → prompt — action=prompt why=undefined
+++PASS  T27c9 clean trigger on v2 (no telemetry) → debt, never prompt — action=debt why=v2-no-telemetry
+++PASS  T27c10 truncation trigger → prompt — action=prompt why=undefined
+++PASS  T27d1 prompt names the four legal stops — [stop-guard] Your last message declared context exhaustion and stopped mid-task. Measured context fill ≈ 15% (harness te
+++PASS  T27d2 prompt quotes measured fill when known — [stop-guard] Your last message declared context exhaustion and stopped mid-task. Measured context fill ≈ 15% (harness te
+++PASS  T27d3 prompt without telemetry never fabricates a fill number — [stop-guard] Your last message declared context exhaustion and stopped mid-task. That is NOT a legal stop. Legal stops a
+++PASS  T27d4 prompt points at working_note for resume
+++PASS  T27d5 truncation prompt names output-limit truncation ≠ complete — [stop-guard] Your last turn ended with finish:"length" (output-limit truncation) — a truncated turn is NOT a completed t
+++PASS  T27e1 euphemism + incomplete + idle → exactly one corrective prompt (no abort) — prompts=1 abort=0
+++PASS  T27e2 prompt contains four legal stops + working_note — [stop-guard] Your last message declared context exhaustion and stopped mid-task. That is NOT a legal stop. Legal stops a
+++PASS  T27e3 same tail second idle → no thrash (episode disarmed) — prompts=1
+++PASS  T27e4 plugin-prompt echo must NOT self-whitelist → 2nd intervention (budget 2, review F1) — prompts=2
+++PASS  T27e5 3rd episode beyond budget → log-only + debt journaled — prompts=2 budgetLog=true
+++PASS  T27e6 stop-debt persisted in state (cap-bounded) — [{"ts":1791642755079,"sessionID":"ses_t27","kind":"euphemism","match":"上下文耗尽","why":"budget-exhausted"}]
+++PASS  T27e7 debt dedup: distinct episode +1, repeat idle +0 — len=2
+++PASS  T27e8 debt replayed into gate_audit.md stop-debt section — ## Stop-debt (§V12 false-stop journal — advisory, Tier-2 adjudicates) | - 2026-10-10T14:32:35.079Z stop-debt: euphemism "上下文耗尽" — budget-exh
+++PASS  T27f user stop directive before claim → whitelisted, no prompt — prompts=0
+++PASS  T27g finish:length + incomplete → corrective prompt (truncation ≠ complete) — prompts=1 [stop-guard] Your last turn ended with finish:"length" (output-limit truncation) — a truncated turn 
+++PASS  T27h fill 15% quoted in corrective (input 1000 + cache.read 500 / 10000) — prompts=1 [stop-guard] Your last message declared context exhaustion and stopped mid-task. Measured context fill ≈ 15% (harness telemetry, one turn stale) — an exhaustion
+++PASS  T27i1 negated 'don't stop' is NOT a stop directive → prompt fires (review F6) — prompts=1
+++PASS  T27i2 'cancel button' non-directive → prompt fires (review F6) — prompts=1
+++PASS  T27i2b 'quit the dev server' process instruction → prompt fires (review N3) — prompts=1
+++PASS  T27i3 explicit 'stop here please' → whitelisted, no prompt — prompts=0
+++PASS  T27i4 wave completed on disk (final-run) → taskActive false, no prompt (R1#3) — prompts=0
+++PASS  T27i5 gate marker in an OLDER message does NOT whitelist the new wave (review F4) — prompts=1
+++PASS  T27i6 VIBEWEAVER_STOPGUARD=off → fully silent (R1#10) — prompts=0
+++PASS  T27i7 fill 95% → softened phrasing, no 'has no basis' accusation (R1#8) — [stop-guard] Your last message declared context exhaustion and stopped mid-task. Measured context fill ≈ 95% (harness telemetry, one turn stale) — near the limi
+++
+++=== SUMMARY ===
+++fixture checks: 178, failures: 12, skipped: 1
+++FAILED: T1 clean pass — BAD=1 UNCERTAIN=0 escalate=true
+++FAILED: T1 no BAD checks — A4
+++FAILED: T4 zero BAD — BAD=1
+++FAILED: T15 fix + rerun -> unblocked — still blocked
+++FAILED: T21 same history does NOT re-flag (self-clearable) — OK bad=1 red=true
+++FAILED: T22 latch self-clears on the next GREEN audit (no env-off, no state surgery) — still latched — dedup broken
+++FAILED: T24k single-line runaway ending in \n -> intervention (G1 tail-noise) — abort=0
+++FAILED: T24k single-line runaway ending in extra space -> intervention (G1 tail-noise) — abort=0
+++FAILED: T24k runaway ending in blank line -> intervention (G1 tail-noise) — abort=0
+++FAILED: T24k prose + 450-char inline runaway + newline -> intervention (G2 gate) — abort=0
+++FAILED: T24k wall recurring in NEW turn m2 -> 2nd intervention (G3) — abort=1
+++FAILED: T24k 3rd turn beyond budget -> log-only (budget 2/channel) — abort=1 budgetLog=false
++diff --git a/tests/loopguard_sweep_20261010.log b/tests/loopguard_sweep_20261010.log
++new file mode 100644
++index 0000000..05bfe63
++--- /dev/null
+++++ b/tests/loopguard_sweep_20261010.log
++@@ -0,0 +1,43 @@
+++PASS  A1-no-iters -> BAD=[A1,B12,C1,C2,C5,C13]
+++PASS  A2-no-cap -> BAD=[A2,B12]
+++PASS  A3-missing-png -> BAD=[A3,B12,C3]
+++PASS  B1-marker-removed -> BAD=[B1,B2,B3,B8,B9,B10,B11]
+++PASS  B2-marker-removed -> BAD=[B1,B2,B3,B8,B9,B10,B11]
+++PASS  B3-marker-removed -> BAD=[B1,B2,B3,B8,B9,B10,B11]
+++PASS  B4-marker-removed -> BAD=[B4,B12]
+++PASS  B5-marker-removed -> BAD=[B5,B12]
+++PASS  B6-marker-removed -> BAD=[B6,B12]
+++PASS  B7-marker-removed -> BAD=[B7,B12]
+++PASS  B8-marker-removed -> BAD=[B1,B2,B3,B8,B9,B10,B11]
+++PASS  B9-marker-removed -> BAD=[B1,B2,B3,B8,B9,B10,B11]
+++PASS  B10-marker-removed -> BAD=[B1,B2,B3,B8,B9,B10,B11]
+++PASS  B11-marker-removed -> BAD=[B1,B2,B3,B8,B9,B10,B11]
+++PASS  B7-lite-table-unlicensed -> BAD=[B7,B12]
+++PASS  B10-memory-na-unlicensed -> BAD=[B7,B10,B12]
+++PASS  B11-template-unfilled -> BAD=[B11,B12]
+++PASS  C18-doc-class-code-write -> BAD=[B12,C18]
+++PASS  lite-doc-clean -> BAD=[] assert_artifacts(class DOC)=exit 0
+++PASS  config-memory-na-reasoned -> exit 0 with reason, exit 1 without
+++PASS  exec-check-row+doc-lesson -> noExec=FAIL withExec=PASS memMissing=FAIL
+++PASS  C1-loop-yes-no-iters -> BAD=[A1,B12,C1,C2,C5,C13]
+++PASS  C2-iters-overclaim -> BAD=[B12,C2,C5,C13]
+++PASS  C3-media-overclaim -> BAD=[B12,C3]
+++PASS  C4-e2e-no-trace -> BAD=[B12,C4]
+++PASS  C5-tdd-no-fail -> BAD=[B12,C5,C13]
+++PASS  C7-na-no-reason -> BAD=[B12,C7]
+++PASS  C8-raw-command -> BAD=[C8,B12]
+++PASS  C13-no-baseline -> BAD=[B12,C2,C5,C13]
+++PASS  C14-bad-hard1 -> BAD=[B12,C14]
+++PASS  C14-na-no-reason-uncertain -> C14=UNCERTAIN
+++PASS  C15-na-no-reason-uncertain -> C15=UNCERTAIN
+++PASS  C14-na-licensed-by-class -> OK
+++PASS  C18-doc-tests-hidden-write -> BAD=[B12,C18]
+++PASS  C18-doc-asset-no-render -> BAD=[B12,C18]
+++PASS  C18-doc-asset-rendered-or-flagged -> OK/OK, bare=BAD(render-branch)
+++PASS  C18-config-logic-write -> BAD=[B12,C18]
+++PASS  B11-class-mismatch -> BAD=[B11,B12,C18]
+++PASS  C15-bad-hard2 -> BAD=[B12,C15]
+++PASS  C16-code-after-log -> BAD=[B12,C16]
+++PASS  C6-commit-after -> BAD=[B12,C6]
+++
+++=== MUTATION SWEEP: 41 passed, 0 failed ===
++diff --git a/tests/verification_log.md b/tests/verification_log.md
++index 9ec1ad1..90fdd57 100644
++--- a/tests/verification_log.md
+++++ b/tests/verification_log.md
++@@ -347,3 +347,26 @@ Baseline verified GREEN — proceed  (6/6 SWE gold 验证 OK：empty 必挂/gold
++ - iter 8 (运行中): 标准 #4——H5 难度校准 9 runs + H4 修复后重评
++ - iter 9 PASS: 标准 #3/#5——H4 重评 9/9（异常双类型修复后，q38/ds/fn 全过=确认饱和）；H5 难度校准 9/9 全过（ds 38-63s、q38 356-524s、fn 633-1233s）——**5/5 硬化题全饱和，难度门③ 5/5 FAIL**；标准 #4 未达（0/5 题过门 vs 要求 ≥3/4）
++ - stall: 「让面板挂」三方向同墙（v2.1 常规工程饱和 → v2.2 微语义饱和 → v2.2 spec-VOLUME 27 条款饱和）——§A4.6 升级：spec 完备的单模块任务对本面板（q38_27b/ds-v4.1-flash/flash-next）不可区分能力；剩余杠杆=整门语言语义量级/多模块长时程/外部新鲜流，须用户定向 | ❌ 记 memory
+++
+++# Verification Log — 2026-10-10 loop-guard "Stop it." 墙漏拦修复
+++
+++- class: CODE — vibeweaver-audit.js 检测器/闩锁逻辑（控制流/状态）变更，含行为断言测试
+++- COV-9: `git add -A && git commit -m "backup: before changes"` → 9566809
+++- COV-9: `node scripts/audit_selftest.mjs`（现有 test runner）run-once 基线 — fixture checks 166, failures 6；`node scripts/mutation_sweep.mjs` → 41/0
+++- Baseline has 6 pre-existing failures → reported to user, logged here per COV-9（A4=fixture 内 assert_artifacts.py 全 flag 组合失败：scaffoldComplete 缺 wave19 group-20 `- working-note:` 行 → 级联 T1/T4/T15/T21/T22）；quarantined by scope（D-lg-1），T24 系列基线 25/25 全绿，后续失败以该基线归因
+++- iter 1 FAIL: criteria #1,#2,#3,#5（G1 尾随空白/G2 gate/G3 闩锁）| diagnosis: charPeriodRepeat 以「最后 32 字节精确重现」推周期，尾随 \n/空格使种子唯一出现即自体、无历史出现 → 直接 null；char gate `lines[last].length>512` 使 450 字符内嵌 runaway 在 ≥4 换行上下文中不进扫描；episode 闩锁仅干净文本 re-arm，新 turn 同 pattern 退化被当同 episode 静默 | changed: scripts/audit_selftest.mjs (T24k RED)
+++
+++RED evidence（watched failure — `node scripts/audit_selftest.mjs`，tests/loopguard_red_20261010.log）：
+++```
+++FAIL  T24k single-line runaway ending in \n -> intervention (G1 tail-noise) — abort=0
+++FAIL  T24k single-line runaway ending in extra space -> intervention (G1 tail-noise) — abort=0
+++FAIL  T24k runaway ending in blank line -> intervention (G1 tail-noise) — abort=0
+++FAIL  T24k prose + 450-char inline runaway + newline -> intervention (G2 gate) — abort=0
+++FAIL  T24k wall recurring in NEW turn m2 -> 2nd intervention (G3) — abort=1
+++FAIL  T24k 3rd turn beyond budget -> log-only (budget 2/channel) — abort=1 budgetLog=false
+++fixture checks: 178, failures: 12（6 新 = 上述，6 预存 = D-lg-1 隔离集）
+++```
+++FP/pin 断言同时观察为绿（块 ×3、2×、短单元、mid-unit pin、m1 no-thrash）——bar 未被本波触碰。
+++- iter 2 PASS: criteria #1,#2,#3,#4,#5,#6,#7 全部 | diagnosis（修复）: (G1) charPeriodRepeat 尾空白归一（种子与 4 份验证同源归一 tail）——R(300)+\n/空格/\n\n 全命中；(G2) char gate 阈值 512→`LOOP_CHAR_MIN_PERIOD*4`(128)，450 字符内嵌 runaway 进扫描；(G3) episode 闩锁增 message 边界 re-arm（fireMsgID/lastMsgID 相异即新 episode，预算 2/通道 仍硬顶）| changed: vibeweaver-audit.js（charPeriodRepeat + loopFinding gate + maybeGuardCheck + 3 个 observe 入口 lastMsgID）
+++- GREEN evidence: `node scripts/audit_selftest.mjs` → T24k 12/12 PASS（tests/loopguard_green_20261010.log），fixture checks 178 / failures 6 = 仅 D-lg-1 隔离集（T24a-j 全绿，bar 断言：块 ×3/2×/短单元/mid-unit pin/no-thrash 全绿）；`node scripts/mutation_sweep.mjs` → 41/0（tests/loopguard_sweep_20261010.log）
+++- gate warning note: stall 观察器曾计「3 次编辑无 iter PASS」——系单次 GREEN 多处补丁的编辑计数假阳性，非方向重试；iter 2 判定即其消解
++diff --git a/tests/working_note.md b/tests/working_note.md
++new file mode 100644
++index 0000000..f630733
++--- /dev/null
+++++ b/tests/working_note.md
++@@ -0,0 +1,16 @@
+++# Working Note — loop-guard "Stop it." 墙漏拦修复（2026-10-10）
+++
+++Mode: AUTO · Lane: L · Class: CODE · Verifier: direct read (non-web)
+++
+++## 状态
+++- 根因已复现（/tmp 探针）：G1 尾随空白种子洞（P6/P7/F6 MISS）· G2 gate>512 内嵌行洞（P8/P9 MISS）· G3 episode 闩锁只认干净文本（顽固模型 1 次干预后永久沉默）。
+++- 方案 A（选定）：尾空白归一 + gate 阈值改 `LOOP_CHAR_MIN_PERIOD*4` + message 边界 re-arm。否决 n-gram 重写（FP）、拆 latch（违 never-thrash/T24e）。
+++- COV-9：backup 9566809；基线 mutation_sweep 41/0、audit_selftest 166 checks / 6 预存失败（A4=scaffoldComplete 缺 wave19 group-20 working-note 行）→ ADR 隔离，T24 系列基线全绿。
+++
+++## 假设账本
+++- H1: 尾空白归一即可覆盖 F/F2/F3/F6/P6/P7（partial-unit 已天然命中，无需 token-strip 重试）——探针 P1-P5 已证。
+++- H2: gate 阈值 512→128 不引入 FP（bar=×4-of-32-char 恰需 128 字符）；数值行重复风险记 memory。
+++- H3: 无 messageID 的旧测试（T24e/T24h）= 同 episode 语义，边界 re-arm 不影响它们。
+++
+++## 下一步
+++RED T24j → GREEN 三处补丁 → 全套回归 → A4.9 双评审 → FCV → memory → 完成产物。
++diff --git a/vibeweaver-audit.js b/vibeweaver-audit.js
++index edf7368..11efe5b 100644
++--- a/vibeweaver-audit.js
+++++ b/vibeweaver-audit.js
++@@ -192,11 +192,18 @@ function lettersToIndex(s) {
++ // periods come from re-occurrences of the last 32 chars (native lastIndexOf,
++ // ≤16 candidates); a seed that is itself short-periodic ("very very…")
++ // probes its ≥32-char super-period multiples instead of walking off empty.
+++// Tail-noise tolerance: streams and part joins leave trailing whitespace
+++// ("\n" message ender, double space) that makes the end-anchored seed its
+++// own only occurrence — the reported "Stop it." wall ended exactly so and
+++// was invisible. Normalize trailing whitespace before seed discovery AND
+++// the 4-copy verification (same normalized tail), so a runaway ending in
+++// noise is judged on its periodic ground.
++ // Same bar as the line path: a single repeated unit needs ≥4 copies and
++ // real letter/digit content — repeated JSX/HTML elements ×3 are legitimate
++ // codegen and stay clean.
++-function charPeriodRepeat(tail) {
+++function charPeriodRepeat(tailIn) {
++   const minP = LOOP_CHAR_MIN_PERIOD
+++  const tail = tailIn.replace(/\s+$/, "")
++   if (tail.length < minP * 4) return null
++   const seed = tail.slice(-LOOP_CHAR_SEED)
++   if (!/[\p{L}\p{N}]/u.test(seed)) return null
++@@ -265,9 +272,12 @@ function loopFinding(text) {
++   }
++   // line-sparse tail (generation without newlines): char-level suffix
++   // period. Gated on the RECENT window so newline-rich history further back
++-  // cannot mask a no-newline runaway happening right now.
+++  // cannot mask a no-newline runaway happening right now; a last line long
+++  // enough to hold the ×4-of-32-char bar on its own (≥128 chars) enters the
+++  // scan regardless — the old 512 monster-line threshold hid inline
+++  // runaways of 128..512 chars in newline-rich context.
++   const recent = tail.slice(-2048)
++-  if ((recent.match(/\n/g) || []).length < 4 || lines[lines.length - 1].length > 512) {
+++  if ((recent.match(/\n/g) || []).length < 4 || lines[lines.length - 1].length >= LOOP_CHAR_MIN_PERIOD * 4) {
++     const hit = charPeriodRepeat(tail)
++     if (hit) return hit
++   }
++@@ -581,13 +591,22 @@ function createAuditMachine({ directory, core, log, onDegenerate, onStopPrompt,
++       // one intervention per degeneration EPISODE: after firing, stay
++       // disarmed while the same pattern still sits at the tail (the
++       // interrupt stops generation; the remaining history must not
++-      // re-trigger). Re-arm only after a clean observation.
+++      // re-trigger). Re-arm after a clean observation OR a NEW turn
+++      // (message boundary) — a fresh assistant message that degenerates
+++      // again is a new episode (the stubborn "Stop it." model kept
+++      // re-degenerating in new turns and the old clean-only latch went
+++      // silent forever). The per-channel budget still caps interventions,
+++      // so no-thrash holds absolutely.
++       if (!finding) {
++         lg[armedKey] = true
++         return
++       }
++-      if (!lg[armedKey]) return
+++      if (!lg[armedKey]) {
+++        const newTurn = Boolean(lg.fireMsgID) && Boolean(sess.lastMsgID) && sess.lastMsgID !== lg.fireMsgID
+++        if (!newTurn) return
+++      }
++       lg[armedKey] = false
+++      lg.fireMsgID = sess.lastMsgID
++       const cfg = readConfig()
++       const maxInterventions = Number.isFinite(cfg.loopGuardMaxInterventions) ? cfg.loopGuardMaxInterventions : LOOP_MAX_INTERVENTIONS_DEFAULT
++       if (lg[usedKey] >= maxInterventions) {
++@@ -785,6 +804,7 @@ function createAuditMachine({ directory, core, log, onDegenerate, onStopPrompt,
++       const pid = part.id || "text"
++       if (typeof part.messageID === "string") {
++         sess.partMsg[pid] = part.messageID
+++        sess.lastMsgID = part.messageID
++         const pids = Object.keys(sess.partMsg)
++         if (pids.length > 400) delete sess.partMsg[pids[0]]
++       }
++@@ -802,6 +822,7 @@ function createAuditMachine({ directory, core, log, onDegenerate, onStopPrompt,
++     } else if (part.type === "tool" && part.tool) {
++       const st = part.state || {}
++       const t = { tool: part.tool, t: Date.now() }
+++      if (typeof part.messageID === "string" && part.messageID) sess.lastMsgID = part.messageID
++       if (typeof part.id === "string" && part.id) t.pid = part.id
++       const inp = st.input || {}
++       if (typeof inp.filePath === "string") t.filePath = inp.filePath
++@@ -863,6 +884,7 @@ function createAuditMachine({ directory, core, log, onDegenerate, onStopPrompt,
++     const sess = touchSession(sessionID)
++     const pid = typeof messageID === "string" && messageID ? messageID : "text"
++     // session.text.delta events are pure increments in emission order
+++    if (typeof messageID === "string" && messageID) sess.lastMsgID = messageID
++     sess.textParts[pid] = (sess.textParts[pid] || "") + delta
++     sess.text = capText(Object.values(sess.textParts).join("\n"))
++     maybeLoopCheck(sessionID)
++@@ -877,6 +899,7 @@ function createAuditMachine({ directory, core, log, onDegenerate, onStopPrompt,
++     if (!text) return
++     const sess = touchSession(sessionID)
++     const pid = typeof messageID === "string" && messageID ? messageID : "text"
+++    if (typeof messageID === "string" && messageID) sess.lastMsgID = messageID
++     const buf = sess.textParts[pid] || ""
++     // same three-shape robustness as the v1 cumulative-update branch
++     if (buf.includes(text)) return
+diff --git a/tests/verification_log.md b/tests/verification_log.md
+index 9ec1ad1..5f96550 100644
+--- a/tests/verification_log.md
++++ b/tests/verification_log.md
+@@ -347,3 +347,38 @@ Baseline verified GREEN — proceed  (6/6 SWE gold 验证 OK：empty 必挂/gold
+ - iter 8 (运行中): 标准 #4——H5 难度校准 9 runs + H4 修复后重评
+ - iter 9 PASS: 标准 #3/#5——H4 重评 9/9（异常双类型修复后，q38/ds/fn 全过=确认饱和）；H5 难度校准 9/9 全过（ds 38-63s、q38 356-524s、fn 633-1233s）——**5/5 硬化题全饱和，难度门③ 5/5 FAIL**；标准 #4 未达（0/5 题过门 vs 要求 ≥3/4）
+ - stall: 「让面板挂」三方向同墙（v2.1 常规工程饱和 → v2.2 微语义饱和 → v2.2 spec-VOLUME 27 条款饱和）——§A4.6 升级：spec 完备的单模块任务对本面板（q38_27b/ds-v4.1-flash/flash-next）不可区分能力；剩余杠杆=整门语言语义量级/多模块长时程/外部新鲜流，须用户定向 | ❌ 记 memory
++
++# Verification Log — 2026-10-10 loop-guard "Stop it." 墙漏拦修复
++
++- class: CODE — vibeweaver-audit.js 检测器/闩锁逻辑（控制流/状态）变更，含行为断言测试
++- COV-9: `git add -A && git commit -m "backup: before changes"` → 9566809
++- COV-9: `node scripts/audit_selftest.mjs`（现有 test runner）run-once 基线 — fixture checks 166, failures 6；`node scripts/mutation_sweep.mjs` → 41/0
++- Baseline has 6 pre-existing failures → reported to user, logged here per COV-9（A4=fixture 内 assert_artifacts.py 全 flag 组合失败：scaffoldComplete 缺 wave19 group-20 `- working-note:` 行 → 级联 T1/T4/T15/T21/T22）；quarantined by scope（D-lg-1），T24 系列基线 25/25 全绿，后续失败以该基线归因
++- iter 1 FAIL: criteria #1,#2,#3,#5（G1 尾随空白/G2 gate/G3 闩锁）| diagnosis: charPeriodRepeat 以「最后 32 字节精确重现」推周期，尾随 \n/空格使种子唯一出现即自体、无历史出现 → 直接 null；char gate `lines[last].length>512` 使 450 字符内嵌 runaway 在 ≥4 换行上下文中不进扫描；episode 闩锁仅干净文本 re-arm，新 turn 同 pattern 退化被当同 episode 静默 | changed: scripts/audit_selftest.mjs (T24k RED)
++
++RED evidence（watched failure — `node scripts/audit_selftest.mjs`，tests/loopguard_red_20261010.log）：
++```
++FAIL  T24k single-line runaway ending in \n -> intervention (G1 tail-noise) — abort=0
++FAIL  T24k single-line runaway ending in extra space -> intervention (G1 tail-noise) — abort=0
++FAIL  T24k runaway ending in blank line -> intervention (G1 tail-noise) — abort=0
++FAIL  T24k prose + 450-char inline runaway + newline -> intervention (G2 gate) — abort=0
++FAIL  T24k wall recurring in NEW turn m2 -> 2nd intervention (G3) — abort=1
++FAIL  T24k 3rd turn beyond budget -> log-only (budget 2/channel) — abort=1 budgetLog=false
++fixture checks: 178, failures: 12（6 新 = 上述，6 预存 = D-lg-1 隔离集）
++```
++FP/pin 断言同时观察为绿（块 ×3、2×、短单元、mid-unit pin、m1 no-thrash）——bar 未被本波触碰。
++- iter 2 PASS: criteria #1,#2,#3,#4,#5,#6,#7 全部 | diagnosis（修复）: (G1) charPeriodRepeat 尾空白归一（种子与 4 份验证同源归一 tail）——R(300)+\n/空格/\n\n 全命中；(G2) char gate 阈值 512→`LOOP_CHAR_MIN_PERIOD*4`(128)，450 字符内嵌 runaway 进扫描；(G3) episode 闩锁增 message 边界 re-arm（fireMsgID/lastMsgID 相异即新 episode，预算 2/通道 仍硬顶）| changed: vibeweaver-audit.js（charPeriodRepeat + loopFinding gate + maybeGuardCheck + 3 个 observe 入口 lastMsgID）
++- GREEN evidence: `node scripts/audit_selftest.mjs` → T24k 12/12 PASS（tests/loopguard_green_20261010.log），fixture checks 178 / failures 6 = 仅 D-lg-1 隔离集（T24a-j 全绿，bar 断言：块 ×3/2×/短单元/mid-unit pin/no-thrash 全绿）；`node scripts/mutation_sweep.mjs` → 41/0（tests/loopguard_sweep_20261010.log）
++- gate warning note: stall 观察器曾计「3 次编辑无 iter PASS」——系单次 GREEN 多处补丁的编辑计数假阳性，非方向重试；iter 2 判定即其消解
++- review (A4.9, Lane L §V4 dual adversarial, tests/review_diff_loopguard.patch): 双评审一致 NOT merge-ready — Critical×2（C1 gate/trim 失配：`prose+墙+"\n\n"`/`+"\n   "` 仍 MISS，G1 半修；C2 不变状态重复观测重检 + messageID 翻转可同 turn 再触发）· Important×4（I1 fireMsgID 双通道共用互相遮蔽；I2 预算 NaN 未加固=D-6 缺口被 G3 放大；I3 gate=128 放开数值表行/压缩 HTML 行 FP 类；I4 v2 tool 通道不记 lastMsgID）· Minor（PLAN hub T24j→T24k、ZWSP 尾巴、pin 缺口、COMPLETION_GATE「per session」）。裁决：全部采纳；I3 降 256（项目漏报偏置优先于 bar-最小 128，252/261 边界钉死）。
++- iter 3 FAIL→PASS: criteria #1,#2,#5 复核 + 评审 Critical/Important | diagnosis（修复）: (C1) 尾空白归一上移至 loopFinding 扫描入口（三路径同源，含 ZWSP 类）；(C2) observePart duplicate 分支直接 return——不变状态永不重检；(I1) fireMsgID 每通道化（fireMsgID/fireMsgIDNoop）；(I2) interventions/armed Number.isFinite/typeof 回填；(I3) `LOOP_CHAR_GATE_LINE=256`；(I4) v2 observeToolStart 传 messageID；(I5) re-arm/预算耗尽路径 flush | changed: vibeweaver-audit.js · scripts/audit_selftest.mjs（T24k +8 pin）· COMPLETION_GATE.md · docs/PLAN_loopguard_fix.md · tests/acceptance.md
++
++RED2 evidence（watched failure — tests/loopguard_red2_20261010.log）：
++```
++FAIL  T24k prose + inline runaway + trailing BLANK line -> intervention (review C1 gate/trim) — abort=0
++FAIL  T24k prose + inline runaway + whitespace-only last line -> intervention (review C1) — abort=0
++FAIL  T24k 252-char inline run below the 256 context gate -> stays clean (review I3 pin) — abort=1
++FAIL  T24k runaway ending in ZWSP -> intervention (review M2 trim class) — abort=0
++FAIL  T24k duplicate re-emission with flipped messageID never re-fires (review C2 unchanged-state) — abort=2
++```
++GREEN2 evidence: `node scripts/audit_selftest.mjs` → T24k 23/23 PASS（tests/loopguard_green2_20261010.log），fixture checks 189 / failures 6 = 仅 D-lg-1 隔离集；`node scripts/mutation_sweep.mjs` → 41/0
+diff --git a/tests/working_note.md b/tests/working_note.md
+new file mode 100644
+index 0000000..f630733
+--- /dev/null
++++ b/tests/working_note.md
+@@ -0,0 +1,16 @@
++# Working Note — loop-guard "Stop it." 墙漏拦修复（2026-10-10）
++
++Mode: AUTO · Lane: L · Class: CODE · Verifier: direct read (non-web)
++
++## 状态
++- 根因已复现（/tmp 探针）：G1 尾随空白种子洞（P6/P7/F6 MISS）· G2 gate>512 内嵌行洞（P8/P9 MISS）· G3 episode 闩锁只认干净文本（顽固模型 1 次干预后永久沉默）。
++- 方案 A（选定）：尾空白归一 + gate 阈值改 `LOOP_CHAR_MIN_PERIOD*4` + message 边界 re-arm。否决 n-gram 重写（FP）、拆 latch（违 never-thrash/T24e）。
++- COV-9：backup 9566809；基线 mutation_sweep 41/0、audit_selftest 166 checks / 6 预存失败（A4=scaffoldComplete 缺 wave19 group-20 working-note 行）→ ADR 隔离，T24 系列基线全绿。
++
++## 假设账本
++- H1: 尾空白归一即可覆盖 F/F2/F3/F6/P6/P7（partial-unit 已天然命中，无需 token-strip 重试）——探针 P1-P5 已证。
++- H2: gate 阈值 512→128 不引入 FP（bar=×4-of-32-char 恰需 128 字符）；数值行重复风险记 memory。
++- H3: 无 messageID 的旧测试（T24e/T24h）= 同 episode 语义，边界 re-arm 不影响它们。
++
++## 下一步
++RED T24j → GREEN 三处补丁 → 全套回归 → A4.9 双评审 → FCV → memory → 完成产物。
+diff --git a/vibeweaver-audit.js b/vibeweaver-audit.js
+index edf7368..e30ddb7 100644
+--- a/vibeweaver-audit.js
++++ b/vibeweaver-audit.js
+@@ -179,6 +179,7 @@ const LOOP_MAX_INTERVENTIONS_DEFAULT = 2
+ const LOOP_CHAR_SEED = 32
+ const LOOP_CHAR_MIN_PERIOD = 32
+ const LOOP_CHAR_MAX_CANDIDATES = 16
++const LOOP_CHAR_GATE_LINE = 256
+ const LOOP_MAX_LINE_PERIOD = 640
+ 
+ function lettersToIndex(s) {
+@@ -192,11 +193,18 @@ function lettersToIndex(s) {
+ // periods come from re-occurrences of the last 32 chars (native lastIndexOf,
+ // ≤16 candidates); a seed that is itself short-periodic ("very very…")
+ // probes its ≥32-char super-period multiples instead of walking off empty.
++// Tail-noise tolerance: streams and part joins leave trailing whitespace
++// ("\n" message ender, double space) that makes the end-anchored seed its
++// own only occurrence — the reported "Stop it." wall ended exactly so and
++// was invisible. Normalize trailing whitespace before seed discovery AND
++// the 4-copy verification (same normalized tail), so a runaway ending in
++// noise is judged on its periodic ground.
+ // Same bar as the line path: a single repeated unit needs ≥4 copies and
+ // real letter/digit content — repeated JSX/HTML elements ×3 are legitimate
+ // codegen and stay clean.
+-function charPeriodRepeat(tail) {
++function charPeriodRepeat(tailIn) {
+   const minP = LOOP_CHAR_MIN_PERIOD
++  const tail = tailIn.replace(/[\s\u200B-\u200D]+$/, "")
+   if (tail.length < minP * 4) return null
+   const seed = tail.slice(-LOOP_CHAR_SEED)
+   if (!/[\p{L}\p{N}]/u.test(seed)) return null
+@@ -228,7 +236,14 @@ function charPeriodRepeat(tail) {
+ // 3rd copy lands.
+ function loopFinding(text) {
+   if (!text || text.length < 48) return null
+-  const tail = text.slice(-LOOP_TAIL_SCAN)
++  // Tail-noise normalization at SCAN ENTRY (all three paths): streams and
++  // part joins leave trailing whitespace/newlines (message ender, blank
++  // line, whitespace-only line). Without this the gate below reads a
++  // whitespace-only "last line" and the line path loses alignment — the
++  // reported "Stop it." wall ending in "\n\n" shipped undetected (review
++  // C1). Same trim class as charPeriodRepeat (incl. ZWSP-class format
++  // noise); the in-function trim there stays as defense in depth.
++  const tail = text.slice(-LOOP_TAIL_SCAN).replace(/[\s\u200B-\u200D]+$/, "")
+   const lines = tail.split("\n")
+   // a trailing newline yields a spurious empty final element that would
+   // break line-group alignment — strip at most that one artifact
+@@ -265,9 +280,14 @@ function loopFinding(text) {
+   }
+   // line-sparse tail (generation without newlines): char-level suffix
+   // period. Gated on the RECENT window so newline-rich history further back
+-  // cannot mask a no-newline runaway happening right now.
++  // cannot mask a no-newline runaway happening right now; a last line at
++  // the context gate (≥256 chars) enters the scan even under newline-rich
++  // context. The gate trades inline-runaway latency below 256 chars for
++  // table-row FP safety: numeric/minified rows of 128..256 chars with an
++  // exact period are legitimate output (review I3 — the ×4-of-32-char BAR
++  // itself is unchanged).
+   const recent = tail.slice(-2048)
+-  if ((recent.match(/\n/g) || []).length < 4 || lines[lines.length - 1].length > 512) {
++  if ((recent.match(/\n/g) || []).length < 4 || lines[lines.length - 1].length >= LOOP_CHAR_GATE_LINE) {
+     const hit = charPeriodRepeat(tail)
+     if (hit) return hit
+   }
+@@ -568,11 +588,16 @@ function createAuditMachine({ directory, core, log, onDegenerate, onStopPrompt,
+       if (!sess) return
+       if (!sess.loopGuard) sess.loopGuard = { interventions: 0, interventionsNoop: 0, armed: true, armedNoop: true }
+       const lg = sess.loopGuard
+-      if (lg.interventionsNoop === undefined) lg.interventionsNoop = 0
+-      if (lg.armedNoop === undefined) lg.armedNoop = true
++      // NaN-safe backfill (D-6): corrupt/hand-edited state lacking these
++      // fields must never bypass the budget (NaN >= max is always false).
++      if (!Number.isFinite(lg.interventions)) lg.interventions = 0
++      if (!Number.isFinite(lg.interventionsNoop)) lg.interventionsNoop = 0
++      if (typeof lg.armed !== "boolean") lg.armed = true
++      if (typeof lg.armedNoop !== "boolean") lg.armedNoop = true
+       const toolChannel = channel === "tool"
+       const armedKey = toolChannel ? "armedNoop" : "armed"
+       const usedKey = toolChannel ? "interventionsNoop" : "interventions"
++      const fireKey = toolChannel ? "fireMsgIDNoop" : "fireMsgID"
+       const finding = toolChannel
+         ? typeof core.noopBashFinding === "function"
+           ? core.noopBashFinding(sess.tools)
+@@ -581,19 +606,30 @@ function createAuditMachine({ directory, core, log, onDegenerate, onStopPrompt,
+       // one intervention per degeneration EPISODE: after firing, stay
+       // disarmed while the same pattern still sits at the tail (the
+       // interrupt stops generation; the remaining history must not
+-      // re-trigger). Re-arm only after a clean observation.
++      // re-trigger). Re-arm after a clean observation OR a NEW turn
++      // (message boundary) — a fresh assistant message that degenerates
++      // again is a new episode (the stubborn "Stop it." model kept
++      // re-degenerating in new turns and the old clean-only latch went
++      // silent forever). The per-channel budget still caps interventions,
++      // so no-thrash holds absolutely.
+       if (!finding) {
++        if (!lg[armedKey]) flush() // persist the re-arm (crash symmetry: the fire direction already flushes)
+         lg[armedKey] = true
+         return
+       }
+-      if (!lg[armedKey]) return
++      if (!lg[armedKey]) {
++        const newTurn = Boolean(lg[fireKey]) && Boolean(sess.lastMsgID) && sess.lastMsgID !== lg[fireKey]
++        if (!newTurn) return
++      }
+       lg[armedKey] = false
++      lg[fireKey] = sess.lastMsgID
+       const cfg = readConfig()
+       const maxInterventions = Number.isFinite(cfg.loopGuardMaxInterventions) ? cfg.loopGuardMaxInterventions : LOOP_MAX_INTERVENTIONS_DEFAULT
+       if (lg[usedKey] >= maxInterventions) {
+         // budget exhausted for THIS channel: never interrupt again on it,
+         // but log every NEW episode (armed semantics guarantee this is a
+         // distinct episode, not the same tail re-flagged)
++        flush()
+         void log({
+           service: "vibeweaver-loopguard",
+           level: "info",
+@@ -785,12 +821,16 @@ function createAuditMachine({ directory, core, log, onDegenerate, onStopPrompt,
+       const pid = part.id || "text"
+       if (typeof part.messageID === "string") {
+         sess.partMsg[pid] = part.messageID
++        sess.lastMsgID = part.messageID
+         const pids = Object.keys(sess.partMsg)
+         if (pids.length > 400) delete sess.partMsg[pids[0]]
+       }
+       const buf = sess.textParts[pid] || ""
+       if (buf.includes(part.text)) {
+-        // duplicate/partial re-emission — nothing to do
++        // duplicate/partial re-emission — state unchanged: skip the
++        // re-check (re-checking unchanged text can re-fire on a stale
++        // tail when the messageID flipped underneath it — review C2)
++        return
+       } else if (part.text.includes(buf)) {
+         sess.textParts[pid] = part.text
+         sess.text = capText(Object.values(sess.textParts).join("\n"))
+@@ -802,6 +842,7 @@ function createAuditMachine({ directory, core, log, onDegenerate, onStopPrompt,
+     } else if (part.type === "tool" && part.tool) {
+       const st = part.state || {}
+       const t = { tool: part.tool, t: Date.now() }
++      if (typeof part.messageID === "string" && part.messageID) sess.lastMsgID = part.messageID
+       if (typeof part.id === "string" && part.id) t.pid = part.id
+       const inp = st.input || {}
+       if (typeof inp.filePath === "string") t.filePath = inp.filePath
+@@ -819,9 +860,10 @@ function createAuditMachine({ directory, core, log, onDegenerate, onStopPrompt,
+   }
+ 
+   // ---- v2 observation: tool hooks + session.* events ----
+-  const observeToolStart = (sessionID, tool, input) => {
++  const observeToolStart = (sessionID, tool, input, messageID) => {
+     if (typeof sessionID !== "string" || !sessionID || typeof tool !== "string" || !tool) return
+     const sess = touchSession(sessionID)
++    if (typeof messageID === "string" && messageID) sess.lastMsgID = messageID
+     const t = { tool, t: Date.now() }
+     const inp = input && typeof input === "object" ? input : {}
+     if (typeof inp.filePath === "string") t.filePath = inp.filePath
+@@ -863,6 +905,7 @@ function createAuditMachine({ directory, core, log, onDegenerate, onStopPrompt,
+     const sess = touchSession(sessionID)
+     const pid = typeof messageID === "string" && messageID ? messageID : "text"
+     // session.text.delta events are pure increments in emission order
++    if (typeof messageID === "string" && messageID) sess.lastMsgID = messageID
+     sess.textParts[pid] = (sess.textParts[pid] || "") + delta
+     sess.text = capText(Object.values(sess.textParts).join("\n"))
+     maybeLoopCheck(sessionID)
+@@ -877,6 +920,7 @@ function createAuditMachine({ directory, core, log, onDegenerate, onStopPrompt,
+     if (!text) return
+     const sess = touchSession(sessionID)
+     const pid = typeof messageID === "string" && messageID ? messageID : "text"
++    if (typeof messageID === "string" && messageID) sess.lastMsgID = messageID
+     const buf = sess.textParts[pid] || ""
+     // same three-shape robustness as the v1 cumulative-update branch
+     if (buf.includes(text)) return
+@@ -1090,7 +1134,7 @@ async function setup(ctx) {
+         })
+         if (msg) throw new Error(msg)
+       }
+-      m.observeToolStart(event.sessionID, event.tool, input)
++      m.observeToolStart(event.sessionID, event.tool, input, typeof event.messageID === "string" ? event.messageID : "")
+     })
+   )
+   // Bash output capture (v1 got it from tool-part state.output).

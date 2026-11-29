@@ -1,0 +1,48 @@
+# E5 — prior-wave cross references (why no effective compression / P1 never implemented)
+
+## tests/w4/CONTEXT_LIMIT_REPORT_2026-10-11.md :37-41 (SOTA improvement list — P1)
+## 3. 对你的 fn 长期使用：SOTA 改进清单（详单见 CONTEXT_SOTA_NOTES.md §5）
+
+- **P0 LEDGER 强制化**：每步 DONE 行 + 压缩后第一动作=重读 ledger/acceptance/最近 5 个改动文件（Claude Code 同款重注入；本波实证 1 次压缩内有效）。
+- **P0 skill 加「压缩后恢复清单」条款**：Compaction Cliff 显示规则一轮就丢 47%——恢复清单要写进磁盘（skill/memory），不能指望留在上下文里。
+- **P1 opencode 压缩摘要模板定制**：要求 bullets 带精确路径/标识符（opencode 支持插件替换压缩 prompt）；在子任务边界主动 /compact 而非等溢出。
+- **P2** 会话持久层与模型视图分账（OpenHands 式）；状态注入走「实测提分」筛选（VibeMemBench：11/12 记忆系统打不过无记忆基线）。
+
+
+## tests/w4/CONTEXT_SOTA_NOTES.md — head (compaction degradation evidence)
+# 上下文压缩/提取注入 SOTA 调研笔记（wave4，exa 60 搜索/73 来源）
+
+来源基线：CompAct-Bench、PAIR(2609.36526)、TRACE(2608.06503)、Compaction Cliff(2608.22752)、ARC(2607.25066)、SelfCompact(2606.23525)、MemGym(2605.20833)、AMA-Bench(2602.22769)、VibeMemBench(2609.23570)、Chroma Context-rot、Anthropic/OpenAI/Gemini CLI/OpenCode/OpenHands/LangGraph/SWE-agent/Letta 官方文档（URLs 见结尾）。
+
+## 0. 一句话结论
+
+**压缩后失败的最强实证**：Compaction Cliff——Claude Code /compact 一轮后规则保留 53%，五轮后只剩 10%（正是 fn「丢步骤」的机制画像）。
+**最有效的缓解范式（多框架趋同）**：head 锚点 + middle 摘要 + tail 原样 + **磁盘 ledger/checkpoint** + 压缩后**再注入稳定指令** + 按需精确重读。
+**最反直觉的发现**：VibeMemBench 里 11/12 现有记忆系统打不过「无记忆」基线——**瓶颈常在投递机制而非记忆内容**。
+
+
+## CHANGELOG.md wave21 (delivery mechanism — survival, not size)
+## 2026-10-12 修改：wave21 —— 确定性记忆投递（gate 插件化 working_note）
+
+### 来源
+
+「Delivery, Not Storage」（arXiv:2607.20972）：预置知识库下模型主动查阅记忆 114 轮 0 次；确定性投递在 138/138 次压缩-恢复全部送达。Graepel 认知状态账本（MIT Tech Review 2026-10-02）。两者共同结论：可靠记忆通道必须由 harness 在正确的生命周期时刻**确定性投递**，不能依赖模型自觉。验证基线：waves16-19 已有 working_note（§A7.15 账本）+ cue triggers（§A7.16 编辑时刻投递），但**压缩边界与会话启动无投递点**——长线程下账本照样丢。
+
+### 修改（vibeweaver-gate.js，单文件接线，零新依赖）
+
+- **通道实证**（先探针后实现）：1.18.35 上 `experimental.session.compacting`（output.context 追加进压缩摘要 prompt）、`session.compacted` 事件、`experimental.chat.messages.transform` 三通道全可用（实测触发 3/3/7 次）；v2 新一代 `ctx.session.hook("compaction"/"context")` 在有 session 域的宿主上守卫式注册（1.18.x 混合适配器不暴露，v1 路径承担）。
+- **三处确定性投递**：① `compacting` 钩子把 working_note（≤4KB）+ 恢复规则推进压缩 prompt 上下文（摘要带着账本走）；② `session.compacted` 事件按**会话 ID** 置 pending → 该会话的下一个 `experimental.chat.system.transform` 把 resume bundle 推入 system 数组（每次压缩恰好一次，成功投递后才消费）；③ 会话首次受门管的 write/edit 携带一行 resume 指针（每会话一次；存在→先读；活跃任务无 note→创建指引）。
+- **r1 修复（A4.9 揪出，均为实测）**：初版经 `messages.transform` 注入 `{role,content}` 消息——1.18.35 该通道实际吃 `{info,parts}[]`，注入即崩宿主（run2/4 的 UnknownError 为证）→ 改 `system.transform`（input 带 sessionID、output.system 字符串数组，无 schema 风险）；v1 事件信封是 `properties` 非 `data`（会话键控武装据此修正，补回归用例 D3e）；firstTouchCue 会话键控；删除未实证的 v2 `ctx.session.hook` 死码。
+- **遥测**：`.vibeweaver/state.json` 新增 `memoryDeliveries` 计数（compactContext/compactResume/sessionCue）——机制是否真的在跑，可数。
+- **顺带修复**：stallObserver 的状态读入 `st={ops:[]}` 重置缺陷会吞掉 state.json 其余字段（memoryDeliveries 首当其冲）——改为保留未知字段。
+- §A7.15 补「确定性投递」条款：harness 投递文件现状（必须保持 note 新鲜）；测试 +13（compat D 段 v1 钩子/v2 守卫/遥测/one-shot 语义）。
+
+## tests/w5/THREE_ARM_RETENTION_REPORT_2026-10-12.md :21-24 (13-compaction storm: retention measured, size never)
+1. **未复现丢失**：6-13 次压缩 + 单令牌指标下，**三臂全部完成、终报全部保留令牌**——包括 bare。单令牌为什么丢不了：①令牌与终局动作强相关，活跃出现在模型每一轮计划里，摘要持续携带；②源文件（working_note）全程可读，任何臂都能随时自恢复；③单一显著字符串比 Cliff 的多规则保留曲线宽容得多。
+2. **机制层确证**：C 的投递遥测 **compactContext:12 / compactResume:11 / sessionCue:1**——每次压缩都投递、无遗漏；且 **C 在 13 次压缩的极端风暴下依然每轮归位**（16 次账本重读由 resume 规则驱动，vs A 的 2 次）。B/C 均从 18k+13k skill 的恶劣压力中完整交付。
+3. **行为差异可见**：C 的恢复是**确定性**的（每次压缩后必然重读三件套）；B/A 的恢复是**机会性**的（取决于当轮是否想起/需要）。本次单令牌任务里机会性恢复恰好每次都够用——这是任务特性，不是普遍保证。
+4. **附注观察**：C 报告后陷入压缩-恢复循环（autocontinue 驱动，手动终止）——18k + 13k skill 的极端配比下报告历史本身就能触发持续压缩，属窗口配置教训（真实 32k+ 场景不会如此；但也提示：压缩循环没有自动刹车，后续可考察 post-completion 停止条件）。
+
+## memory/project_working_memory_cues.md :77-78 (cost differentiation B 9 vs C 5 compactions)
+- **wave24 决定性轮**（外部静默删源 + 插件快照）：三臂仍 10/10/10 平局，但收获——①**快照删源投递实证**（C 5 次压缩 5/5/1 零遗漏，compat D8 锁定）②**首个胁迫信号**：B（无投递、9 压）执行顺序崩坏（01-06,08,09,10,07 乱序+迟写）自查修复，C 始终顺序零跳位 ③成本分化 B 9 压 vs C 5 压（+80% churn）。
+- **量化边界**：fn 在 10 节/N≤9 压缩/10 事实下不自发丢失；失序在 N≈7-9 萌发。硬丢失需 N≥15 或 30+ 事实——边际收益递减，更有价值的后续=**乱序/修复率随 N 的曲线**（B 给出第一个点）。

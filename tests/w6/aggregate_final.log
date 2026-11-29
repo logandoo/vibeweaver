@@ -1,0 +1,67 @@
+====================================================================================================
+VIBEWEAVER SKILL A/B EVAL — qwen3.6_27b (biklimax)  |  opencode 1.18.10
+====================================================================================================
+
+### polyglot  (3 tasks)
+task                                          arm         PASS  wall_s   detail
+----------------------------------------------------------------------------------------------------
+compliance_refund_flow                        baseline    NO RUN
+compliance_refund_flow                        with_skill  NO RUN
+compliance_refund_flow                        with_skill_forced NO RUN
+compliance_refund_flow                        with_skill_v2 NO RUN
+compliance_refund_flow                        with_skill_mini NO RUN
+compliance_refund_flow                        with_skill_mini_forced NO RUN
+compliance_refund_flow                        ds_baseline NO RUN
+compliance_refund_flow                        ds_full     NO RUN
+compliance_refund_flow                        ds_mini     NO RUN
+compliance_refund_flow                        ds_full_forced NO RUN
+compliance_refund_flow                        with_skill_mini_v2 NO RUN
+compliance_refund_flow                        ds_mini_v2  NO RUN
+compliance_refund_flow                        fn_baseline False 288.6    0.0/ tests
+compliance_refund_flow                        fn_latest   False 2383.0   0.0/ tests
+compliance_refund_flow                        q38_baseline NO RUN
+compliance_refund_flow                        q38_v2      NO RUN
+poison_alloc_rounding                         baseline    NO RUN
+poison_alloc_rounding                         with_skill  NO RUN
+poison_alloc_rounding                         with_skill_forced NO RUN
+poison_alloc_rounding                         with_skill_v2 NO RUN
+poison_alloc_rounding                         with_skill_mini NO RUN
+poison_alloc_rounding                         with_skill_mini_forced NO RUN
+poison_alloc_rounding                         ds_baseline NO RUN
+poison_alloc_rounding                         ds_full     NO RUN
+poison_alloc_rounding                         ds_mini     NO RUN
+poison_alloc_rounding                         ds_full_forced NO RUN
+poison_alloc_rounding                         with_skill_mini_v2 NO RUN
+poison_alloc_rounding                         ds_mini_v2  NO RUN
+poison_alloc_rounding                         fn_baseline True  97.1     1.0/ tests
+poison_alloc_rounding                         fn_latest   True  1355.5   1.0/ tests
+poison_alloc_rounding                         q38_baseline NO RUN
+poison_alloc_rounding                         q38_v2      NO RUN
+trap_ledger_idempotent                        baseline    NO RUN
+trap_ledger_idempotent                        with_skill  NO RUN
+trap_ledger_idempotent                        with_skill_forced NO RUN
+trap_ledger_idempotent                        with_skill_v2 NO RUN
+trap_ledger_idempotent                        with_skill_mini NO RUN
+trap_ledger_idempotent                        with_skill_mini_forced NO RUN
+trap_ledger_idempotent                        ds_baseline NO RUN
+trap_ledger_idempotent                        ds_full     NO RUN
+trap_ledger_idempotent                        ds_mini     NO RUN
+trap_ledger_idempotent                        ds_full_forced NO RUN
+trap_ledger_idempotent                        with_skill_mini_v2 NO RUN
+trap_ledger_idempotent                        ds_mini_v2  NO RUN
+trap_ledger_idempotent                        fn_baseline True  208.2    1.0/ tests
+trap_ledger_idempotent                        fn_latest   True  1017.6   1.0/ tests
+trap_ledger_idempotent                        q38_baseline NO RUN
+trap_ledger_idempotent                        q38_v2      NO RUN
+----------------------------------------------------------------------------------------------------
+fn_baseline: 2/3 pass = 67%
+fn_latest: 2/3 pass = 67%
+
+### Timing & process evidence
+task                                          arm         wall_s   artifacts
+compliance_refund_flow                        fn_baseline       288.6    tests/
+compliance_refund_flow                        fn_latest         2383.0   acceptance.md,verif_log,script/,memory,tests/
+poison_alloc_rounding                         fn_baseline       97.1     tests/
+poison_alloc_rounding                         fn_latest         1355.5   acceptance.md,verif_log,memory,tests/
+trap_ledger_idempotent                        fn_baseline       208.2    tests/
+trap_ledger_idempotent                        fn_latest         1017.6   acceptance.md,verif_log,memory,tests/

@@ -1,0 +1,16 @@
+test_core_exists_and_fits_budget (tests.test_profile_core.CoreProfileTest) ... ok
+test_install_core_profile (tests.test_profile_core.CoreProfileTest) ... ok
+test_token_budget_check_passes (tests.test_profile_core.CoreProfileTest) ... ok
+test_check_green_then_detects_drift (tests.test_installer_lifecycle.InstallerLifecycleTest) ... ok
+test_dry_run_writes_nothing (tests.test_installer_lifecycle.InstallerLifecycleTest) ... ok
+test_force_required_for_unmanaged_file (tests.test_installer_lifecycle.InstallerLifecycleTest) ... ok
+test_from_migration_and_unknown_profile (tests.test_installer_lifecycle.InstallerLifecycleTest) ... ok
+test_install_writes_files_and_manifest (tests.test_installer_lifecycle.InstallerLifecycleTest) ... ok
+test_rollback_restores_previous_install (tests.test_installer_lifecycle.InstallerLifecycleTest) ... ok
+test_uninstall_preserves_memory (tests.test_installer_lifecycle.InstallerLifecycleTest) ... ok
+test_upgrade_backs_up_and_updates (tests.test_installer_lifecycle.InstallerLifecycleTest) ... ok
+
+----------------------------------------------------------------------
+Ran 11 tests in 1.201s
+
+OK

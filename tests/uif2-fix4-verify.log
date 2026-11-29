@@ -1,0 +1,6 @@
+sweep bad: 0 []
+grid default: 1 regions, truncated: False
+grid merge_cap0: regions: 0 truncated: True
+6sq max3: kept 3 of 6 truncated: True
+6sq mergecap0: kept 6 of 6 truncated: True
+salt-null exit: 2

@@ -1,0 +1,143 @@
+{
+ "version": 1,
+ "kind": "boxes",
+ "pass": false,
+ "tolerance_px": 2.0,
+ "elements": [
+  {
+   "name": "#nav",
+   "ref": [
+    0,
+    0,
+    1280,
+    64
+   ],
+   "cand": [
+    0,
+    0,
+    1280,
+    64
+   ],
+   "dx": 0,
+   "dy": 0,
+   "dw": 0,
+   "dh": 0,
+   "status": "ok",
+   "occluded_by": []
+  },
+  {
+   "name": "#hero .cta",
+   "ref": [
+    96,
+    320,
+    180,
+    48
+   ],
+   "cand": [
+    99,
+    320,
+    180,
+    54
+   ],
+   "dx": 3,
+   "dy": 0,
+   "dw": 0,
+   "dh": 6,
+   "status": "moved+resized+occluded",
+   "occluded_by": [
+    ".cookie-banner"
+   ]
+  },
+  {
+   "name": "#features .card:0",
+   "ref": [
+    96,
+    480,
+    320,
+    200
+   ],
+   "cand": null,
+   "dx": null,
+   "dy": null,
+   "dw": null,
+   "dh": null,
+   "status": "missing_in_cand",
+   "occluded_by": []
+  },
+  {
+   "name": "#features .card:1",
+   "ref": [
+    480,
+    480,
+    320,
+    200
+   ],
+   "cand": [
+    480,
+    480,
+    320,
+    200
+   ],
+   "dx": 0,
+   "dy": 0,
+   "dw": 0,
+   "dh": 0,
+   "status": "ok",
+   "occluded_by": []
+  },
+  {
+   "name": "#footer",
+   "ref": [
+    0,
+    900,
+    1280,
+    120
+   ],
+   "cand": [
+    0,
+    440,
+    1280,
+    120
+   ],
+   "dx": 0,
+   "dy": -460,
+   "dw": 0,
+   "dh": 0,
+   "status": "moved",
+   "occluded_by": []
+  },
+  {
+   "name": "#toast",
+   "ref": null,
+   "cand": [
+    1000,
+    700,
+    240,
+    60
+   ],
+   "dx": null,
+   "dy": null,
+   "dw": null,
+   "dh": null,
+   "status": "extra_in_cand",
+   "occluded_by": []
+  }
+ ],
+ "missing_in_cand": [
+  "#features .card:0"
+ ],
+ "extra_in_cand": [
+  "#toast"
+ ],
+ "overlaps": [
+  {
+   "a": "#features .card:1",
+   "b": "#footer",
+   "x": 480,
+   "y": 480,
+   "w": 320,
+   "h": 80,
+   "area": 25600
+  }
+ ]
+}

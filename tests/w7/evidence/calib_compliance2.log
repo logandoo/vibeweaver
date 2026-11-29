@@ -1,0 +1,4 @@
+jobs: 2 (1 tasks x 2 slots, 2 arms interleaved ABBA)
+[fn_baseline t1] compliance_pricing_tier 49s exit=0 timeout=False port=19200
+[fn_latest t2] compliance_pricing_tier 930s exit=0 timeout=False port=19201
+ALL DONE

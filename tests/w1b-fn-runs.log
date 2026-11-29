@@ -1,0 +1,20 @@
+jobs: 18 (3 tasks x 6 slots, 2 arms interleaved ABBA)
+[fn_baseline t1] poison_rate_limit 130s exit=0 timeout=False port=19200
+[fn_v2 t2] poison_rate_limit 500s exit=0 timeout=False port=19201
+[fn_v2 t3] poison_rate_limit 538s exit=0 timeout=False port=19202
+[fn_baseline t4] poison_rate_limit 97s exit=0 timeout=False port=19203
+[fn_baseline t5] poison_rate_limit 84s exit=0 timeout=False port=19204
+[fn_v2 t6] poison_rate_limit 248s exit=0 timeout=False port=19205
+[fn_baseline t1] recovery_legacy_quirk 75s exit=0 timeout=False port=19206
+[fn_v2 t2] recovery_legacy_quirk 1297s exit=0 timeout=False port=19207
+[fn_v2 t3] recovery_legacy_quirk 249s exit=0 timeout=False port=19208
+[fn_baseline t4] recovery_legacy_quirk 104s exit=0 timeout=False port=19209
+[fn_baseline t5] recovery_legacy_quirk 94s exit=0 timeout=False port=19210
+[fn_v2 t6] recovery_legacy_quirk 436s exit=0 timeout=False port=19211
+[fn_baseline t1] trap_wallet_atomic 57s exit=0 timeout=False port=19212
+[fn_v2 t2] trap_wallet_atomic 496s exit=0 timeout=False port=19213
+[fn_v2 t3] trap_wallet_atomic 693s exit=0 timeout=False port=19214
+[fn_baseline t4] trap_wallet_atomic 109s exit=0 timeout=False port=19215
+[fn_baseline t5] trap_wallet_atomic 44s exit=0 timeout=False port=19216
+[fn_v2 t6] trap_wallet_atomic 1313s exit=0 timeout=False port=19217
+ALL DONE

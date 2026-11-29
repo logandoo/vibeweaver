@@ -1,0 +1,15 @@
+{
+  "task": "compliance_pricing_tier",
+  "arm": "fn_baseline",
+  "trial": 1,
+  "port": 19200,
+  "model": "biklimax/qwen3.8-flash-next",
+  "opencode_version": "2.0.32",
+  "decode": {},
+  "timestamp_utc": "2026-10-18T14:16:12.661469+00:00",
+  "exit_code": 0,
+  "wall_seconds": 49.2,
+  "timed_out": false,
+  "log": "/private/var/folders/8z/h73xmj297g1995r1d9q6dc2r0000gn/T/abv2-compliance2.MeBlAN/runs/compliance_pricing_tier__fn_baseline__t1/run.log",
+  "workdir": "/private/var/folders/8z/h73xmj297g1995r1d9q6dc2r0000gn/T/abv2-compliance2.MeBlAN/runs/compliance_pricing_tier__fn_baseline__t1"
+}

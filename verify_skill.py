@@ -37,6 +37,7 @@ PAYLOAD_FILES = [
     "REFERENCE.md", "APPENDIX.md", "SCRIPT_TEMPLATES.md", "MEMORY_TEMPLATES.md", "MEMORY_RULES.md",
     "TESTING_PROTOCOLS.md", "WORKFLOWS_EXTENDED.md", "VERIFICATION_UPGRADES.md",
     "MULTI_AGENT.md",
+    "UI_DESIGN.md",
     "scripts/assert_artifacts.py", "scripts/vibeweaver-audit-core.js",
     "scripts/audit_selftest.mjs", "scripts/mutation_sweep.mjs",
     "scripts/mm_probe.py", "scripts/backlog_check.py", "scripts/scan_secrets.py",
@@ -45,13 +46,15 @@ PAYLOAD_FILES = [
     "scripts/artifact_budget.py", "scripts/repo_budget.py", "scripts/git_trust.py",
     "scripts/make_review_package.sh",
     "scripts/run_control.py", "scripts/resource_allocator.py", "scripts/integrate.py",
-    "vibeweaver-gate.js", "vibeweaver-audit.js", "install.sh", "install.bat",
+    "scripts/vibeweaver-ui-core.js", "scripts/vibeweaver-residue-core.js",
+    "vibeweaver-gate.js", "vibeweaver-audit.js", "vibeweaver-residue.js", "install.sh", "install.bat",
 ]
 INSTALLED_DOCS = [
     "SKILL.md", "COMPLETION_GATE.md", "AUDIT_PLUGIN.md", "CODING_PRINCIPLES.md", "ENGINEERING_STD.md",
     "REFERENCE.md", "APPENDIX.md", "MEMORY_TEMPLATES.md", "MEMORY_RULES.md",
     "TESTING_PROTOCOLS.md", "WORKFLOWS_EXTENDED.md", "VERIFICATION_UPGRADES.md",
     "MULTI_AGENT.md",
+    "UI_DESIGN.md",
 ]
 INSTALLED_SCRIPTS = [
     "scripts/assert_artifacts.py", "scripts/vibeweaver-audit-core.js",

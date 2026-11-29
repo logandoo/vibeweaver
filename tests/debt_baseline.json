@@ -1,0 +1,8 @@
+{
+ "largest-blob": {
+  "date": "2026-10-26",
+  "key": "reachable-blob-max",
+  "reason": "pre-existing history blob (recorded once, shrink-only ratchet)",
+  "recorded": 1071745
+ }
+}

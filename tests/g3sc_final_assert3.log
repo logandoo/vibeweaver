@@ -1,0 +1,6 @@
+profile: library — service lifecycle N/A (group 5 skipped); UI N/A; new-project gates N/A
+class: CODE — log: - class: CODE — basis: 隐藏测试是行为断言代码（tests/eval/lab/hidden/*.py）+ selfcheck 有效
+ASSERT FAILURES (3):
+  - tests/test_eval_isolation.py: differs from the sealed test baseline and no `- test-change: tests/test_eval_isolation.py — <reason>` line licenses it (C3b hash baseline)
+  - sealed evidence tests/gate_result.json hash mismatch (C3 tamper) - the file changed after scripts/evidence_seal.py sealed it; re-run the covering tests and re-seal
+  - sealed evidence is STALE (C3 freshness) - wave code changed after evidence_seal.py ran; re-run the covering tests and re-seal (missing != success)

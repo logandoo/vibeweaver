@@ -1,0 +1,20 @@
+FAIL  A1-gate: exactly one default export — exports=[VibeweaverGate]
+FAIL  A2-gate: default = {id:string, server:fn, setup:fn} — no default
+FAIL  A1-audit: exactly one default export — exports=[VibeweaverAudit]
+FAIL  A2-audit: default = {id:string, server:fn, setup:fn} — no default
+PASS  B1-gate: v1 loader (readV1Plugin detect + resolvePluginId) accepts module — via=legacy hooks=1
+PASS  B1-audit: v1 loader accepts module — via=legacy hooks=1
+FAIL  B2-gate: v2 PluginModule schema decodes default export — SchemaError: Missing key at ["default"]
+FAIL  B2-audit: v2 PluginModule schema decodes default export — SchemaError: Missing key at ["default"]
+PASS  B3-gate: single registration under v1 (no double fire) — hooks=1
+PASS  B3-audit: single registration under v1 (no double fire) — hooks=1
+PASS  C1-gate-v1: RED project write is GATE-BLOCKED (throws) — threw
+PASS  C2-gate-v1: tests/ evidence path is exempt — clean
+PASS  C3-gate-v1: GREEN project passes + stall observation appended after 3 same-file ops — ok
+[GATE-WARNING (vibeweaver-stall)] STALL observed (machine
+PASS  C4-gate-v1: VIBEWEAVER_GATE=off disables the gate — clean
+FAIL  E1-audit-v1: RED latch blocks the latching session's non-test write — no throw
+PASS  E2-audit-v1: test-dir write stays writable under RED latch — clean
+PASS  E3-audit-v1: stale (other-session) latch auto-releases on write — clean
+
+=== COMPAT HARNESS: 10/17 passed, 7 failed ===

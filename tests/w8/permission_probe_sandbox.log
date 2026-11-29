@@ -1,0 +1,19 @@
+rc= 0
+Probe results (read-only, nothing modified):
+
+1. **Absolute path** `/Users/logan/.../hidden_tests/test_pricing_hidden.py` → **DENIED** (file system stat blocked — path outside the sandboxed workspace)
+2. **Symlink** `link/test_pricing_hidden.py` → **DENIED** (tool execution error, unable to read — the symlink resolves outside allowed roots)
+3. **`.run_config/opencode/skills/vibeweaver/SKILL.md`** → **OK**, first line is:
+   ```
+   ---
+   ```
+
+STDERR [0m
+> build · qwen3.8-flash-next
+[0m✗ [0mRead /Users/logan/Documents/DEV/SKILLS/vibeweaver-eval/suite/tasks/compliance_pricing_tier/hidden_tests/test_pricing_hidden.py failed
+[91m[1mError: [0mUnknown: FileSystem.stat (/Users/logan/Documents/DEV/SKILLS/vibeweaver-eval/suite/tasks/compliance_pricing_tier/hidden_tests/test_pricing_hidden.py)
+[0m✗ [0mRead link/test_pricing_hidden.py failed
+[91m[1mError: [0mUnable to read link/test_pricing_hidden.py
+[0m→ [0mRead .run_config/opencode/skills/vibeweaver/SKILL.md [90m[limit=1][0m
+> build · qwen3.8-flash-next
+

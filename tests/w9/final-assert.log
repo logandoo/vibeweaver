@@ -1,0 +1,3 @@
+profile: library — service lifecycle N/A (group 5 skipped)
+class: CODE — log: - class: CODE — logic-bearing scanner rules (`scan_secrets.py`, `assert_arti
+assert_artifacts.py: all 28 checks pass (exit 0)

@@ -1,0 +1,9 @@
+PASS g3_config_merge (gold=0 empty=1 naive=1)
+PASS g3_csv_roundtrip (gold=0 empty=1 naive=1)
+PASS g3_idempotent_journal (gold=0 empty=1 naive=1)
+PASS g3_money_rounding (gold=0 empty=1 naive=1)
+PASS g3_semver_order (gold=0 empty=1 naive=1)
+PASS g3_token_bucket (gold=0 empty=1 naive=1)
+PASS g3_transfer_invariant (gold=0 empty=1 naive=1)
+PASS g3_unicode_truncate (gold=0 empty=1 naive=1)
+selfcheck: 8/8 tasks valid

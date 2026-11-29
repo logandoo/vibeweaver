@@ -1,0 +1,8 @@
+PASS  S5 risk-tier auth path → exit 1; review_package.md → exit 0 — blocked=True after-package-rc=0
+PASS  S5b risk-tier untracked path → exit 1 — ASSERT FAILURES (1):
+PASS  S6 secret in .md → exit 0 + WARN printed — rc=0 warn=True
+FAIL  S7 deleted test+auth files → exit 1 both guards; justified+packaged → exit 0 — blocked=False after-rc=0
+FAIL  S8 reference values (env/config/self) → exit 0 —   - secret scan: app/settings.py:3: credential-looking string on an added line — 'token = process.env.API_TOKEN' (A4.4 content gate)
+FAIL  S9 JSON-form + sk-proj/sk-ant/github_pat → exit 1 — assert_artifacts.py: all 12 checks pass (exit 0)
+
+=== 8/11 pass — FAILED: S7 deleted test+auth files → exit 1 both guards; justified+packaged → exit 0, S8 reference values (env/config/self) → exit 0, S9 JSON-form + sk-proj/sk-ant/github_pat → exit 1

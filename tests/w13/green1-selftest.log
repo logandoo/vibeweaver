@@ -1,0 +1,9 @@
+file:///Users/logan/Documents/DEV/SKILLS/vibeweaver/scripts/vibeweaver-audit-core.js:1070
+    const ev = finalRunEvidence(b12Block, { root, sinceMs: toolTimes.length ? Math.min(...toolTimes) : 0 })
+               ^
+
+ReferenceError: finalRunEvidence is not defined
+    at auditProject (file:///Users/logan/Documents/DEV/SKILLS/vibeweaver/scripts/vibeweaver-audit-core.js:1070:16)
+    at file:///Users/logan/Documents/DEV/SKILLS/vibeweaver/scripts/audit_selftest.mjs:155:17
+
+Node.js v26.12.0

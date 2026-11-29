@@ -1,0 +1,11 @@
+test_agent_binds_to_worktree_despite_stale_pwd (tests.test_eval_isolation.EvalIsolationTest) ... ok
+test_contamination_fails_closed (tests.test_eval_isolation.EvalIsolationTest) ... ok
+test_home_isolation_and_directory_arg (tests.test_eval_isolation.EvalIsolationTest) ... ok
+test_host_repo_delta_detects_out_of_sandbox_write (tests.test_eval_isolation.EvalIsolationTest) ... ok
+test_mock_agent_isolated_hidden_test_outside (tests.test_eval_isolation.EvalIsolationTest) ... ok
+test_verdict_three_valued (tests.test_eval_isolation.EvalIsolationTest) ... ok
+
+----------------------------------------------------------------------
+Ran 6 tests in 1.154s
+
+OK

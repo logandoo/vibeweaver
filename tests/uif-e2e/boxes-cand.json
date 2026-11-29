@@ -1,0 +1,7 @@
+[
+  {"name": "#nav", "x": 0, "y": 0, "w": 1280, "h": 64},
+  {"name": "#hero .cta", "x": 99, "y": 320, "w": 180, "h": 54, "occluded_by": [".cookie-banner"]},
+  {"name": "#features .card:1", "x": 480, "y": 480, "w": 320, "h": 200},
+  {"name": "#footer", "x": 0, "y": 440, "w": 1280, "h": 120},
+  {"name": "#toast", "x": 1000, "y": 700, "w": 240, "h": 60}
+]

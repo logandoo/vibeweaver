@@ -1,0 +1,29 @@
+# E2 — opencode 1.18.35 binary hook surface ($ opencode --version → 1.18.35)
+
+## experimental.* hook/tool names present in binary
+   4 experimental.resource.list
+   3 experimental.workspace.sync
+   3 experimental.workspace.remove
+   3 experimental.workspace.create
+   3 experimental.session.background
+   3 experimental.chat.system.transform
+   3 experimental.chat.messages.transform
+   2 experimental.workspace.warp
+   2 experimental.workspace.status
+   2 experimental.workspace.list
+   2 experimental.workspace.adapter.list
+   2 experimental.text.complete
+   2 experimental.session.list
+   2 experimental.session.compacting
+   2 experimental.provider.small
+   2 experimental.project
+   2 experimental.control
+   2 experimental.console.switch
+   2 experimental.console.list
+   2 experimental.console.get
+
+## text.complete call site (text-end path — return value persisted; no summary guard)
+'t",delta:c.text});return;case"text-end":if(!a.currentText)return;a.currentText.text=a.currentText.text,a.currentText.text=(yield*d.trigger("experimental.text.complete",{sessionID:a.sessionID,messageID:a.assistantMessage.id,partID:a.currentText.id},{text:a.currentText.text})).text;{let N=Date.now();a.currentText.time={start:a.currentText.time?.start??N,end:N}}if(c.providerMetadata)a.currentText.metadata=c.providerMetadata;yield*e.updatePart(a.currentText),a'
+
+## autocontinue call site:
+'atePart({...Te,id:p.ascending(),messageID:we.id,sessionID:w.sessionID})}}if(!x){let E=yield*r.getProvider(a.model.providerID);if((yield*i.trigger("experimental.compaction.autocontinue",{sessionID:w.sessionID,agent:a.agent,model:yield*r.getModel(a.model.providerID,a.model.modelID).pipe(n.orDie),provider:{source:E.source,info:E,options:E.options},message:a,ove'

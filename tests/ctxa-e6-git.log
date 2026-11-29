@@ -1,0 +1,29 @@
+# E6 — 只读边界核验（criterion #3）
+
+$ git status --short
+ M memory/MEMORY.md
+ M tests/acceptance.md
+ M tests/decisions.md
+ M tests/gate_audit.md
+?? docs/AUDIT_2026-10-14_context_compression_vs_pi_vcc.md
+?? memory/project_context_compression_pi_vcc_eval.md
+?? tests/ctxa-e1-gate-hooks.log
+?? tests/ctxa-e2-opencode-hooks.log
+?? tests/ctxa-e3-sdk.log
+?? tests/ctxa-e4-db.log
+?? tests/ctxa-e5-refs.log
+?? tests/ctxa-e6-git.log
+?? tests/ctxa-verify.md
+?? tests/working_note.md
+
+$ git diff --stat  (tracked modifications)
+ memory/MEMORY.md    |  1 +
+ tests/acceptance.md | 11 +++++------
+ tests/decisions.md  |  7 +++++++
+ tests/gate_audit.md | 28 ++++++++++------------------
+ 4 files changed, 23 insertions(+), 24 deletions(-)
+
+# 非散文路径的改动 = （见上：仅 tests/gate_audit.md 为任务前既存脏文件——审计插件报告，非本波写入）
+
+$ git diff --stat -- ':!tests' ':!docs' ':!memory'
+(空 = SKILL.md/插件/脚本/契约零写入)

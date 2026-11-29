@@ -1,0 +1,14 @@
+jobs: 12 (2 tasks x 6 slots, 6 arms interleaved ABBA)
+[ds_baseline t3] compliance_password_reset 20s exit=0 timeout=False port=19202
+[ds_full t4] compliance_password_reset 24s exit=0 timeout=False port=19203
+[q38_v2 t2] compliance_password_reset 87s exit=0 timeout=False port=19201
+[q38_baseline t1] compliance_password_reset 88s exit=0 timeout=False port=19200
+[q38_baseline t1] compliance_refund_flow 60s exit=0 timeout=False port=19206
+[fn_baseline t5] compliance_password_reset 357s exit=0 timeout=False port=19204
+[ds_baseline t3] compliance_refund_flow 24s exit=0 timeout=False port=19208
+[ds_full t4] compliance_refund_flow 44s exit=0 timeout=False port=19209
+[q38_v2 t2] compliance_refund_flow 713s exit=0 timeout=False port=19207
+[fn_baseline t5] compliance_refund_flow 429s exit=0 timeout=False port=19210
+[fn_v2 t6] compliance_password_reset 1223s exit=0 timeout=False port=19205
+[fn_v2 t6] compliance_refund_flow 1307s exit=0 timeout=False port=19211
+ALL DONE

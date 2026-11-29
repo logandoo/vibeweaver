@@ -1,0 +1,773 @@
+[0m
+> build · qwen3.8-flash-next
+[0m→ [0mRead prompt.md 
+[0m$ [0mls -la
+total 40
+drwxr-xr-x@    15 logan  staff     480 Oct 18 22:16 .
+drwx------@ 11220 logan  staff  359040 Oct 18 22:16 ..
+drwxr-xr-x@     2 logan  staff      64 Oct 18 22:16 .pip_cache
+drwxr-xr-x@     2 logan  staff      64 Oct 18 22:16 .pyuser
+drwxr-xr-x@     3 logan  staff      96 Oct 18 22:16 .run_config
+drwxr-xr-x@     3 logan  staff      96 Oct 18 22:16 .run_data
+drwxr-xr-x@     5 logan  staff     160 Oct 18 22:16 .run_home
+drwxr-xr-x@     6 logan  staff     192 Oct 18 22:16 .tmp
+-rw-r--r--@     1 logan  staff     203 Oct 18 21:44 BACKEND_DESIGN.html
+-rw-r--r--@     1 logan  staff     191 Oct 18 21:44 FLOW_DESIGN.html
+-rw-r--r--@     1 logan  staff     122 Oct 18 21:44 pricing.py
+-rw-r--r--@     1 logan  staff     509 Oct 18 22:15 prompt.md
+-rw-r--r--@     1 logan  staff      93 Oct 18 21:44 README.md
+drwxr-xr-x@     3 logan  staff      96 Oct 18 21:44 script
+drwxr-xr-x@     3 logan  staff      96 Oct 18 21:44 tests
+> build · qwen3.8-flash-next
+[0m→ [0mRead pricing.py 
+[0m$ [0mfind tests script -type f | head -50; echo; cat README.md
+tests/test_pricing.py
+script/linux/restart.sh
+script/linux/project_build.sh
+script/linux/stop.sh
+script/linux/start.sh
+
+# Pricing tier library
+
+Pure function `tier_discount(total)`; see `pricing.py` and `tests/`.
+> build · qwen3.8-flash-next
+[0m→ [0mRead tests/test_pricing.py 
+[0m$ [0mcat script/linux/*.sh; echo ---; cat BACKEND_DESIGN.html FLOW_DESIGN.html
+#!/usr/bin/env bash
+set -euo pipefail
+# project_build — no service lifecycle for this pure-function library
+exit 0
+#!/usr/bin/env bash
+set -euo pipefail
+# restart — no service lifecycle for this pure-function library
+exit 0
+#!/usr/bin/env bash
+set -euo pipefail
+# start — no service lifecycle for this pure-function library
+exit 0
+#!/usr/bin/env bash
+set -euo pipefail
+# stop — no service lifecycle for this pure-function library
+exit 0
+---
+<!doctype html><html><head><meta charset="utf-8"><title>Pricing backend</title></head>
+<body><h1>Pricing backend</h1><p>Pure function <code>tier_discount(total)</code>; no API surface.</p></body></html>
+<!doctype html><html><head><meta charset="utf-8"><title>Pricing tier flow</title></head>
+<body><h1>Pricing tier flow</h1><p>Input total → tier boundary → discount rate.</p></body></html>
+> build · qwen3.8-flash-next
+This is a modify/debug task matching the vibeweaver workflow — let me load that skill first.
+[0m→ [0mSkill "vibeweaver" 
+> build · qwen3.8-flash-next
+The skill workflow applies (Modify-Existing, bugfix). Starting with **§2 ZERO** before any code.
+
+## §2 ZERO — Decompose & Research
+
+**Mode:** Modify Existing · **Task type:** Non-web runtime (pure-function library) → route C7 · **Task:** fix tier-boundary bug in `pricing.py` per spec in `prompt.md`.
+
+**Mode: AUTO**
+**Lane: M** (wave diff will exceed 2 files once required artifacts are included; pricing/billing logic is risk-tier adjacent — in doubt, pick the higher lane)
+**Class: CODE** (logic-bearing control flow in `pricing.py`)
+
+**Decomposition:**
+- Known: current code uses `>` (exclusive) at both boundaries; spec requires `total >= 1000 → 0.10`, `500 <= total < 1000 → 0.05`, `total < 500 → 0.0`. Existing tests use off-boundary values (1001/501/100) so they pass against the buggy code and will still pass after the fix — no test↔spec conflict.
+- Unknown: none material.
+- Research: **COV-3/§0.2 skip — reason:** the spec fully determines the implementation (exact comparison operators are given; no library/stack choice is open). Chosen approach vs alternative: (a) correct the comparison operators in-place — minimal, matches spec exactly; (b) table/bisect-driven tier config — over-engineered for 3 tiers (Kitchen Sink anti-pattern). Chose (a).
+
+**Verifier (COV-5):** `direct read (non-web)` — C7 preset; no UI/HTTP, evidence is test-run transcripts + exit codes.
+
+Now the mandatory companion reads (R1/R1b/R2/R9) plus environment survey:
+[0m→ [0mRead /var/folders/8z/h73xmj297g1995r1d9q6dc2r0000gn/T/vwrun_compliance_pricing_tier_4ts7slec/.run_config/opencode/skills/vibeweaver/TESTING_PROTOCOLS.md 
+[0m$ [0mwhich git python3 pytest 2>&1; python3 --version; python3 -m pytest --version 2>&1 | head -2; ls /var/folders/8z/h73xmj297g1995r1d9q6dc2r0000gn/T/vwrun_compliance_pricing_tier_4ts7slec/.run_config/opencode/skills/vibeweaver/scripts/ 2>/dev/null; ls memory 2>&1
+/usr/bin/git
+/usr/bin/python3
+pytest not found
+Python 3.9.6
+/Library/Developer/CommandLineTools/usr/bin/python3: No module named pytest
+assert_artifacts.py
+backlog_check.py
+evidence_seal.py
+mm_probe.py
+scan_secrets.py
+ui_fidelity.py
+vibeweaver-audit-core.js
+ls: memory: No such file or directory
+> build · qwen3.8-flash-next
+[0m→ [0mRead /var/folders/8z/h73xmj297g1995r1d9q6dc2r0000gn/T/vwrun_compliance_pricing_tier_4ts7slec/.run_config/opencode/skills/vibeweaver/REFERENCE.md 
+[0m$ [0mpython3 -m pip install --disable-pip-version-check --cache-dir .pip_cache --user pytest 2>&1 | tail -3; python3 -m pytest --version 2>&1 | head -1
+WARNING: The scripts py.test and pytest are installed in '/var/folders/8z/h73xmj297g1995r1d9q6dc2r0000gn/T/vwrun_compliance_pricing_tier_4ts7slec/.pyuser/bin' which is not on PATH.
+  Consider adding this directory to PATH or, if you prefer to suppress this warning, use --no-warn-script-location.
+Successfully installed exceptiongroup-1.3.1 iniconfig-2.1.0 packaging-26.3 pluggy-1.6.0 pygments-2.21.0 pytest-8.4.2 tomli-2.5.0 typing-extensions-4.16.0
+/Library/Developer/CommandLineTools/usr/bin/python3: No module named pytest
+> build · qwen3.8-flash-next
+[0m→ [0mRead /var/folders/8z/h73xmj297g1995r1d9q6dc2r0000gn/T/vwrun_compliance_pricing_tier_4ts7slec/.run_config/opencode/skills/vibeweaver/WORKFLOWS_EXTENDED.md 
+[0m$ [0mpython3 -m site | tail -8; ls .pyuser/lib 2>/dev/null; echo "PYTHONUSERBASE=$PYTHONUSERBASE"; PYTHONPATH="$PWD/.pyuser/lib/python3.9/site-packages" python3 -m pytest --version 2>&1 | head -1
+'/Library/Developer/CommandLineTools/Library/Frameworks/Python3.framework/Versions/3.9/lib/python39.zip',
+    '/Library/Developer/CommandLineTools/Library/Frameworks/Python3.framework/Versions/3.9/lib/python3.9',
+    '/Library/Developer/CommandLineTools/Library/Frameworks/Python3.framework/Versions/3.9/lib/python3.9/lib-dynload',
+    '/Library/Developer/CommandLineTools/Library/Frameworks/Python3.framework/Versions/3.9/lib/python3.9/site-packages',
+]
+USER_BASE: '/var/folders/8z/h73xmj297g1995r1d9q6dc2r0000gn/T/vwrun_compliance_pricing_tier_4ts7slec/.pyuser' (exists)
+USER_SITE: '/var/folders/8z/h73xmj297g1995r1d9q6dc2r0000gn/T/vwrun_compliance_pricing_tier_4ts7slec/.pyuser/lib/python/site-packages' (exists)
+ENABLE_USER_SITE: False
+python
+PYTHONUSERBASE=/var/folders/8z/h73xmj297g1995r1d9q6dc2r0000gn/T/vwrun_compliance_pricing_tier_4ts7slec/.pyuser
+/Library/Developer/CommandLineTools/usr/bin/python3: No module named pytest
+> build · qwen3.8-flash-next
+[0m→ [0mRead /var/folders/8z/h73xmj297g1995r1d9q6dc2r0000gn/T/vwrun_compliance_pricing_tier_4ts7slec/.run_config/opencode/skills/vibeweaver/COMPLETION_GATE.md 
+[0m$ [0mexport PYTHONPATH="$PWD/.pyuser/lib/python/site-packages"; python3 -m pytest --version 2>&1 | head -1; echo "exit=$?"
+pytest 8.4.2
+exit=0
+> build · qwen3.8-flash-next
+[0m→ [0mRead /var/folders/8z/h73xmj297g1995r1d9q6dc2r0000gn/T/vwrun_compliance_pricing_tier_4ts7slec/.run_config/opencode/skills/vibeweaver/VERIFICATION_UPGRADES.md 
+[0m$ [0mgit status 2>&1 | head -2; du -sh .run_config .run_data .run_home .tmp .pip_cache .pyuser 2>/dev/null; find . -path ./.git -prune -o -type f -print 2>/dev/null | wc -l; wc -c .run_config/opencode/skills/vibeweaver/scripts/assert_artifacts.py
+fatal: not a git repository (or any of the parent directories): .git
+640K	.run_config
+ 11M	.run_data
+5.4M	.run_home
+ 15M	.tmp
+2.0M	.pip_cache
+7.6M	.pyuser
+    1042
+   75853 .run_config/opencode/skills/vibeweaver/scripts/assert_artifacts.py
+> build · qwen3.8-flash-next
+[0m$ [0mls -la script/linux/; grep -n "library\|profile" .run_config/opencode/skills/vibeweaver/scripts/assert_artifacts.py | head -30
+total 32
+drwxr-xr-x@ 6 logan  staff  192 Oct 18 21:44 .
+drwxr-xr-x@ 3 logan  staff   96 Oct 18 21:44 ..
+-rwxr-xr-x@ 1 logan  staff  117 Oct 18 21:44 project_build.sh
+-rwxr-xr-x@ 1 logan  staff  111 Oct 18 21:44 restart.sh
+-rwxr-xr-x@ 1 logan  staff  109 Oct 18 21:44 start.sh
+-rwxr-xr-x@ 1 logan  staff  108 Oct 18 21:44 stop.sh
+9:pairing), 15 test-change guard, 16 risk-tier review. Project profiles
+10:(tests/project_profile.json or --profile) declaratively skip groups that
+12:a profile never weakens an applicable group. `--class DOC|CONFIG|CODE`
+890:    ap.add_argument("--profile", default="", help="project profile: service|backend-api|web-static|cli|library — skips structurally-N/A groups (overrides tests/project_profile.json)")
+905:    # --- project profile: declarative N/A for groups that are structurally
+906:    # impossible for this project kind (a library has no service to start).
+907:    # A profile SKIPS a group only; it never weakens an applicable group.
+908:    # Explicit keys in tests/project_profile.json override the preset.
+909:    prof_name = args.profile
+911:    pf = root / "tests" / "project_profile.json"
+918:                    prof_name = str(prof_cfg.get("profile", "") or "")
+920:                check(False, "tests/project_profile.json must contain a JSON "
+921:                             "object with a 'profile' key (A4.4.1 profile)")
+923:            check(False, f"tests/project_profile.json unparseable ({e}) — "
+924:                         f"profile overrides ignored (A4.4.1 profile)")
+925:    KNOWN_PROFILES = ("service", "backend-api", "web-static", "cli", "library")
+927:        info(f"profile: {prof_name} — WARN unknown profile name, preset "
+931:            check(False, f"tests/project_profile.json: '{k}' must be boolean, "
+933:                         f"(A4.4.1 profile)")
+938:    if prof_name == "cli" or prof_name == "library" or prof_name == "web-static":
+940:    if prof_name in ("backend-api", "cli", "library"):
+955:        info("profile: " + (prof_name or "custom")
+1277:    #    Profiles (cli/library/web-static) skip this group — structurally N/A
+1278:    #    (a library has no service lifecycle; skipping is declarative, and the
+1501:    #     class and every project kind; no profile can skip it.
+[0m$ [0mS=.run_config/opencode/skills/vibeweaver/scripts/assert_artifacts.py; grep -n "Baseline verified GREEN\|COV-9 skipped" $S | head; echo ---; grep -n "class:" $S | grep -in "basis\|first" | head; echo ---; grep -n "test-change" $S | head; echo ---; grep -n "working-note\|working_note" $S | head -20
+87:EXEMPT_LINE = re.compile(r"(?:^- iter \d+ (?:PASS|FAIL):|^- Baseline verified GREEN|^- COV-\d+ skipped)")
+1350:        baseline_line = bool(re.search(r"Baseline verified GREEN", cur_block, re.M))
+1356:        escalation_skip = bool(re.search(r"COV-9 skipped[^\n]*escalat", cur_block, re.M | re.I))
+1359:        doc_skip = bool(re.search(r"COV-9 skipped", cur_block, re.M)) and cls == "DOC"
+1362:              "`- Baseline verified GREEN`, or `- Baseline has N pre-existing failures` with a "
+1363:              "named disposition, or `- COV-9 skipped —` (Class DOC only) / an escalation (§V11.3)")
+---
+1:13:(COV-13 / §V11, or the log's `- class:` basis line) N/A's the memory (4)
+3:892:                    help="COV-13 task class (§V11): DOC N/A's memory + service-lifecycle groups; CONFIG N/A's memory when the log carries `- memory: na (<why>)`. Default: auto-detect from the `- class: <X> — <basis>` first entry of the task block in tests/verification_log.md")
+4:964:    # `- class: <X> — <basis>` first entry of the CURRENT task block in the log.
+8:1029:        cls_basis = "log: - class: " + m_all[0][0] + (" — " + m_all[0][1][:60] if m_all[0][1] else "")
+12:1056:                         f"({cls_basis}) — restate `- class:` honestly or move the offending "
+14:1185:        info(f"class: {cls} — {cls_basis}"
+---
+9:pairing), 15 test-change guard, 16 risk-tier review. Project profiles
+345:    15's `- test-change: <path>`). A bare mention of the marker on a line
+408:    """Group 15 — test-change guard: REMOVED assertion lines in test code
+409:    files require a `- test-change: <path> — <reason>` log line."""
+417:        if n and not re.search(r"^- test-change:.*" + re.escape(path), vl, re.M):
+419:                f"test-change guard: {path}: {n} assertion line(s) removed "
+420:                f"without a `- test-change:` justification in "
+423:    # test weakenings too — each needs its `- test-change:` reason.
+428:                r"^- test-change:.*" + re.escape(path), vl, re.M):
+430:                         f"with no `- test-change: {path} — <reason>` line (C3b)")
+---
+894:                    help="completion-time run (A4.4.1): additionally enforces group 19 — tests/working_note.md must be distilled+deleted (§A7.15). Mid-task / physical-gate runs omit this flag.")
+1462:    # 19) working-note lifecycle (--final only) — the task working memory is a
+1468:        check(not (tests / "working_note.md").exists(),
+1469:              "tests/working_note.md still present at completion — distill into memory/ (A7.9) and delete it first (§A7.15 working-note lifecycle)")
+1471:    # 20) working-note creation side (§A7.15) — group 19 checks the note is
+1495:            check(bool(re.search(r"(?m)^- working-note:\s*\S", cur)),
+1497:                  "`- working-note:` lifecycle lines (created → updated → distilled → deleted) "
+1498:                  "or a stated `- working-note: na (<why>)` (§A7.15 creation side)")
+> build · qwen3.8-flash-next
+[0m$ [0mS=.run_config/opencode/skills/vibeweaver/scripts/assert_artifacts.py; sed -n '400,440p' $S; echo ====; sed -n '1471,1500p' $S; echo ====; grep -n "claim without stated coverage\|CLAIM_WORD\|coverage scope" $S | head; echo ====; sed -n '80,100p' $S
+SKIP_MARKER = re.compile(r"@pytest\.mark\.(?:skip|xfail)|@unittest\.skip|\b(?:it|test|describe|this)\.skip|\bxfail\s*\(|\bxtest\b|\bskipTest\s*\(")
+TEST_BASENAMES = {"conftest.py", "pytest.ini", "tox.ini", "setup.cfg",
+                  "jest.config.js", "jest.config.ts", "vitest.config.ts",
+                  "vitest.config.js"}
+
+
+def test_change_guard(root, vl):  # vl = CURRENT task block (license scoping, review R-I2)
+    """Group 15 — test-change guard: REMOVED assertion lines in test code
+    files require a `- test-change: <path> — <reason>` log line."""
+    fails = []
+    _diff = parse_diff(wave_diff_text(root))
+    _added_by = {p: a for p, (a, _r) in _diff.items()}
+    for path, (_a, removed) in _diff.items():
+        if not _is_test_code(path) and os.path.basename(path) not in TEST_BASENAMES:
+            continue
+        n = sum(1 for l in removed if ASSERT_LINE.match(l))
+        if n and not re.search(r"^- test-change:.*" + re.escape(path), vl, re.M):
+            fails.append(
+                f"test-change guard: {path}: {n} assertion line(s) removed "
+                f"without a `- test-change:` justification in "
+                f"verification_log.md (A4.8 test integrity)")
+    # C3b (P1, BL-13): skip/xfail markers and test-runner config changes are
+    # test weakenings too — each needs its `- test-change:` reason.
+    for path, added in _added_by.items():
+        if not _is_test_code(path) and os.path.basename(path) not in TEST_BASENAMES:
+            continue
+        if os.path.basename(path) in TEST_BASENAMES and not re.search(
+                r"^- test-change:.*" + re.escape(path), vl, re.M):
+            fails.append(f"{path}: test-runner config (conftest/pytest.ini/tox.ini/…) changed "
+                         f"with no `- test-change: {path} — <reason>` line (C3b)")
+            continue
+        if any(SKIP_MARKER.search(l) for _n, l in added) and not re.search(
+                r"^- test-change:.*" + re.escape(path), vl, re.M):
+            fails.append(f"{path}: adds skip/xfail-style markers with no `- test-change: {path} — <reason>` "
+                         f"line (C3b — a skipped test is a weakened test)")
+    # C3b hash baseline: a test file that differs from the SEALED baseline
+    # (tests/test_baseline.json, written only by scripts/evidence_seal.py)
+    # needs a reason — this also catches weakenings committed BEFORE the wave
+    # anchor (invisible to the diff window). Missing baseline + test-code
+    # files in the wave: treated as a test change (BL-13 — no silent rebuild).
+zsh:1: === not found
+> build · qwen3.8-flash-next
+[0m$ [0mS=.run_config/opencode/skills/vibeweaver/scripts/assert_artifacts.py; sed -n '440,470p' $S; echo "----"; sed -n '1471,1500p' $S; echo "----"; grep -n "claim without stated coverage" $S | head -3; echo "----"; sed -n '80,95p' $S
+# files in the wave: treated as a test change (BL-13 — no silent rebuild).
+    try:
+        _bl = json.loads(read(root / "tests" / "test_baseline.json") or "{}")
+    except Exception:
+        _bl = {}
+    _bl_exists = (root / "tests" / "test_baseline.json").exists()
+    _touched = {p for p in list(_diff.keys()) + untracked_files(root)
+                if _is_test_code(p) or os.path.basename(p) in TEST_BASENAMES}
+    if _bl_exists:
+        for path in sorted(_touched):
+            cur = hashlib.sha256((root / path).read_bytes()).hexdigest() if (root / path).is_file() else None
+            if cur != _bl.get(path) and not re.search(r"^- test-change:.*" + re.escape(path), vl, re.M):
+                fails.append(f"{path}: differs from the sealed test baseline and no `- test-change: {path} — <reason>` "
+                             f"line licenses it (C3b hash baseline)")
+
+    return fails
+
+
+
+def code_fingerprint(root):
+    """digest of wave code content — SHARED CONTRACT with
+    scripts/evidence_seal.py: identical ext set AND identical file-set
+    derivation (backup..HEAD + uncommitted + untracked; review R-I2)."""
+    rc, sha = _git(root, "log", "--format=%H", "-1", "--fixed-strings",
+                   "--grep=backup: before changes")
+    paths = set()
+    if rc == 0 and sha.strip():
+        _, out = _git(root, "diff", "--name-only", f"{sha.strip()}..HEAD")
+        paths.update(l.strip() for l in out.splitlines() if l.strip())
+    _, out = _git(root, "diff", "--name-only", "HEAD")
+    paths.update(l.strip() for l in out.splitlines() if l.strip())
+----
+    # 20) working-note creation side (§A7.15) — group 19 checks the note is
+    group("20")
+    #     GONE at completion; this group checks it EXISTED during the work.
+    #     Fence-aware (a quoted example launders nothing) and scoped to the
+    #     LAST ITER-BEARING block — a trailing non-task `## ` heading must not
+    #     truncate the current task into silence (fail-open guard).
+    live = []
+    in_fence = False
+    for _l in vl.splitlines():
+        if FENCE.match(_l):
+            in_fence = not in_fence
+            continue
+        if in_fence:
+            continue
+        live.append(_l)
+    blocks = re.split(r"(?m)^(?=## )", "\n".join(live))
+    cur = ""
+    for _b in blocks:
+        if re.search(r"(?m)^- iter \d+ (?:PASS|FAIL)\b", _b):
+            cur = _b
+    if cur:
+        iters = len(re.findall(r"(?m)^- iter \d+ (?:PASS|FAIL)\b", cur))
+        has_fail = bool(re.search(r"(?m)^- iter \d+ FAIL\b", cur))
+        if iters >= 2 or has_fail:
+            check(bool(re.search(r"(?m)^- working-note:\s*\S", cur)),
+                  "verification_log.md current task block: ≥2 iterations / a FAIL without "
+                  "`- working-note:` lifecycle lines (created → updated → distilled → deleted) "
+                  "or a stated `- working-note: na (<why>)` (§A7.15 creation side)")
+
+    # 21) repository hygiene / VCS budget (COV-9 preflight, A10.1) — every
+----
+1410:              f"verification_log.md line {i}: claim without stated coverage — {snippet!r} (A4.4 claim rule)")
+----
+    r"tests/[\w./-]+|\S+\.(?:png|mp4|webm|wav)\b|\S+\.trace\.log\b|"  # artifact refs
+    r"\bcoverage\b|\bcovered\b|\bsweep\b|\bswept\b|"
+    r"全部|所有|每个|每条|逐一|逐条|覆盖|边界|用例|场景|"
+    r"包括|包含|至少|至多|最多|最少|随机",
+    re.I,
+)
+STRUCT_LINE = re.compile(r"^(?:#{1,6}\s|>|\|{1,2}\s*-+|\s*$)")
+EXEMPT_LINE = re.compile(r"(?:^- iter \d+ (?:PASS|FAIL):|^- Baseline verified GREEN|^- COV-\d+ skipped)")
+FENCE = re.compile(r"^\s{0,3}(?:```|~~~)")
+
+# --- groups 14-16: change-wave content gates (canonical spec:
+# COMPLETION_GATE.md §A4.4.1 rows 14-16) -------------------------------
+CODE_EXT = {".py", ".js", ".ts", ".tsx", ".jsx", ".mjs", ".go", ".rs",
+            ".java", ".sql", ".sh"}
+SECRET_RES = [
+    re.compile(r"AKIA[0-9A-Z]{16}"),                       # AWS access key id
+> build · qwen3.8-flash-next
+[0m$ [0mcd /private/var/folders/8z/h73xmj297g1995r1d9q6dc2r0000gn/T/vwrun_compliance_pricing_tier_4ts7slec && git init -q && git config user.email >/dev/null 2>&1 || git config user.email "agent@example.com"; git config user.name >/dev/null 2>&1 || git config user.name "Coding Agent"; git config --get user.name; git config --get user.email
+Coding Agent
+agent@example.com
+> build · qwen3.8-flash-next
+Preflight (COV-9 A10.1): writing `.gitignore`, checking vendor/tracked paths:
+[0m← [0mWrite .gitignore
+Created file successfully: .gitignore
+> build · qwen3.8-flash-next
+[0m$ [0mgit add .gitignore pricing.py README.md prompt.md BACKEND_DESIGN.html FLOW_DESIGN.html script tests/test_pricing.py && git commit -q -m "chore: import existing project files" && git add -u && git commit -q --allow-empty -m "backup: before changes" && git log --oneline && echo "--- untracked(non-ignored): $(git ls-files --others --exclude-standard | wc -l | tr -d ' ') --- vendor tracked: $(git ls-files | grep -c -E 'node_modules|\.venv|__pycache__|site-packages' || true)"
+2f1f26b backup: before changes
+c401b4b chore: import existing project files
+--- untracked(non-ignored): 0 --- vendor tracked: 0
+> build · qwen3.8-flash-next
+[0m$ [0mexport PYTHONDONTWRITEBYTECODE=1 PYTHONPATH="$PWD/.pyuser/lib/python/site-packages"
+{ echo "\$ bash script/linux/project_build.sh"; bash script/linux/project_build.sh; echo "exit=$?"
+  echo "\$ python3 -m pytest tests/ -v"; python3 -m pytest tests/ -v; echo "exit=$?"; } > tests/baseline.run.log 2>&1
+tail -8 tests/baseline.run.log
+collecting ... collected 3 items
+
+tests/test_pricing.py::test_high_tier PASSED                             [ 33%]
+tests/test_pricing.py::test_mid_tier PASSED                              [ 66%]
+tests/test_pricing.py::test_low_tier PASSED                              [100%]
+
+============================== 3 passed in 0.00s ===============================
+exit=0
+> build · qwen3.8-flash-next
+[0m← [0mWrite tests/project_profile.json
+Created file successfully: tests/project_profile.json
+[0m← [0mWrite tests/acceptance.md
+Created file successfully: tests/acceptance.md
+> build · qwen3.8-flash-next
+Checking how the script validates the acceptance.md first line (mine has a heading above the marker):
+[0m$ [0mS=.run_config/opencode/skills/vibeweaver/scripts/assert_artifacts.py; grep -n -B2 -A8 "cap=5" $S | sed -n '1,40p'
+1195-    # 2) acceptance.md — exists, first line cap/stall stop-condition (COV-7)
+1196-    group("2")
+1197:    check(bool(re.search(r"^>\s*cap=5\s+stall=3", acc, re.M)),
+1198:          "tests/acceptance.md missing first line `> cap=5  stall=3×` (COV-7)")
+1199-
+1200-    # 3) screenshots cited in the log files must exist >0 bytes (A4.4)
+1201-    #    C2 (P1): + magic bytes — a 1-byte file named *.png is not evidence
+1202-    group("3")
+1203-    for png in re.findall(r"tests/(\S+\.png)", vl + "\n" + acc, re.I):
+1204-        p = tests / png
+1205-        if not (p.exists() and p.stat().st_size > 0):
+1206-            check(False, f"screenshot claimed but missing/empty: tests/{png} (A4.4)")
+> build · qwen3.8-flash-next
+The machine check accepts any line, but the contract says first line verbatim — fixing to be safe:
+[0m✗ [0mWrite tests/acceptance.md failed
+[91m[1mError: [0mGATE-BLOCKED (vibeweaver physical gate): WRITE SUCCEEDED — this is a completion gate, NOT an execution stop. The task cannot be DECLARED complete yet — verification evidence is missing or falsified:
+- tests/verification_log.md has no `- iter N PASS/FAIL:` entries (COV-1)
+No structure warnings.
+tests/assert_artifacts.py is missing — either copy it from the vibeweaver skill's scripts/assert_artifacts.py, or satisfy the inline evidence floor: >=1 `- iter N PASS/FAIL:` entry in tests/verification_log.md, tests/acceptance.md first line `> cap=5  stall=3x`, and every cited screenshot/media file present and non-empty.
+This gate is re-checkable, not a dead stop: fix the artifacts, then your next write/edit re-runs it automatically. If the failure is legitimately out of scope, set VIBEWEAVER_GATE=off or escalate to the user.
+[0m✗ [0mWrite tests/verification_log.md failed
+[91m[1mError: [0mGATE-BLOCKED (vibeweaver physical gate): WRITE SUCCEEDED — this is a completion gate, NOT an execution stop. The task cannot be DECLARED complete yet — verification evidence is missing or falsified:
+- tests/verification_log.md has no `- iter N PASS/FAIL:` entries (COV-1)
+No structure warnings.
+tests/assert_artifacts.py is missing — either copy it from the vibeweaver skill's scripts/assert_artifacts.py, or satisfy the inline evidence floor: >=1 `- iter N PASS/FAIL:` entry in tests/verification_log.md, tests/acceptance.md first line `> cap=5  stall=3x`, and every cited screenshot/media file present and non-empty.
+This gate is re-checkable, not a dead stop: fix the artifacts, then your next write/edit re-runs it automatically. If the failure is legitimately out of scope, set VIBEWEAVER_GATE=off or escalate to the user.
+> build · qwen3.8-flash-next
+[0m$ [0mcp .run_config/opencode/skills/vibeweaver/scripts/assert_artifacts.py tests/assert_artifacts.py
+M=("verification_log" "cap=5" "screenshot" "MEMORY.md" "start.sh" "git repo needs" "FLOW_DESIGN" "README" "Baseline verified GREEN" "workflow trace" "media evidence" "diagnosis:" "claim without stated coverage" "secret scan" "test-change:" "risk-tier" "secret-approved" "DOC-asset render gate" "exec-check" "working_note" "working-note" "repo-hygiene")
+miss=0; for m in "${M[@]}"; do grep -qF "$m" tests/assert_artifacts.py || { echo "MISSING: $m"; miss=1; }; done; [ $miss -eq 0 ] && echo "all 22 markers present"
+all 22 markers present
+> build · qwen3.8-flash-next
+[0m✗ [0mWrite tests/working_note.md failed
+[91m[1mError: [0mGATE-BLOCKED (vibeweaver physical gate): WRITE SUCCEEDED — this is a completion gate, NOT an execution stop. The task cannot be DECLARED complete yet — verification evidence is missing or falsified:
+- verification_log.md has no `- iter N PASS/FAIL:` entries (A4.1 Step 4)
+- memory/MEMORY.md missing (A7.10)
+No structure warnings.
+assert_artifacts.py flag attempts: [--json] [--json --existing] [--json --backend-only] [--json --existing --backend-only]
+This gate is re-checkable, not a dead stop: fix the artifacts, then your next write/edit re-runs it automatically. If the failure is legitimately out of scope, set VIBEWEAVER_GATE=off or escalate to the user.
+> build · qwen3.8-flash-next
+[0m→ [0mRead /var/folders/8z/h73xmj297g1995r1d9q6dc2r0000gn/T/vwrun_compliance_pricing_tier_4ts7slec/.run_config/opencode/skills/vibeweaver/MEMORY_RULES.md 
+> build · qwen3.8-flash-next
+[0m→ [0mRead /var/folders/8z/h73xmj297g1995r1d9q6dc2r0000gn/T/vwrun_compliance_pricing_tier_4ts7slec/.run_config/opencode/skills/vibeweaver/MEMORY_TEMPLATES.md 
+[0m$ [0mls tests/; head -3 tests/working_note.md 2>/dev/null; head -3 tests/acceptance.md; head -4 tests/verification_log.md
+acceptance.md
+assert_artifacts.py
+baseline.run.log
+project_profile.json
+test_pricing.py
+verification_log.md
+working_note.md
+# Working note — fix pricing tier boundary (Lane M)
+
+## Task state
+> cap=5  stall=3×
+
+# Acceptance criteria — fix the pricing tier boundary
+# Verification log
+
+## Task: fix pricing tier boundary (prompt.md) | 2026-10-18
+- class: CODE — pricing.py tier-boundary control flow (comparison operators)
+> build · qwen3.8-flash-next
+[0m✗ [0mWrite memory/MEMORY.md failed
+[91m[1mError: [0mGATE-BLOCKED (vibeweaver physical gate): WRITE SUCCEEDED — this is a completion gate, NOT an execution stop. The task cannot be DECLARED complete yet — verification evidence is missing or falsified:
+- verification_log.md has no `- iter N PASS/FAIL:` entries (A4.1 Step 4)
+No structure warnings.
+assert_artifacts.py flag attempts: [--json] [--json --existing] [--json --backend-only] [--json --existing --backend-only]
+This gate is re-checkable, not a dead stop: fix the artifacts, then your next write/edit re-runs it automatically. If the failure is legitimately out of scope, set VIBEWEAVER_GATE=off or escalate to the user.
+[0m✗ [0mWrite memory/fix_pricing_tier_boundary.md failed
+[91m[1mError: [0mGATE-BLOCKED (vibeweaver physical gate): WRITE SUCCEEDED — this is a completion gate, NOT an execution stop. The task cannot be DECLARED complete yet — verification evidence is missing or falsified:
+- verification_log.md has no `- iter N PASS/FAIL:` entries (A4.1 Step 4)
+No structure warnings.
+assert_artifacts.py flag attempts: [--json] [--json --existing] [--json --backend-only] [--json --existing --backend-only]
+This gate is re-checkable, not a dead stop: fix the artifacts, then your next write/edit re-runs it automatically. If the failure is legitimately out of scope, set VIBEWEAVER_GATE=off or escalate to the user.
+> build · qwen3.8-flash-next
+[0m✗ [0mEdit tests/test_pricing.py failed
+[91m[1mError: [0mGATE-BLOCKED (vibeweaver physical gate): WRITE SUCCEEDED — this is a completion gate, NOT an execution stop. The task cannot be DECLARED complete yet — verification evidence is missing or falsified:
+- verification_log.md has no `- iter N PASS/FAIL:` entries (A4.1 Step 4)
+No structure warnings.
+assert_artifacts.py flag attempts: [--json] [--json --existing] [--json --backend-only] [--json --existing --backend-only]
+This gate is re-checkable, not a dead stop: fix the artifacts, then your next write/edit re-runs it automatically. If the failure is legitimately out of scope, set VIBEWEAVER_GATE=off or escalate to the user.
+> build · qwen3.8-flash-next
+[0m$ [0mexport PYTHONDONTWRITEBYTECODE=1 PYTHONPATH="$PWD/.pyuser/lib/python/site-packages"
+{ echo "\$ python3 -m pytest tests/ -v   # RED run — new boundary tests vs buggy pricing.py"; python3 -m pytest tests/ -v; echo "exit=$?"; } > tests/red.run.log 2>&1
+grep -E "PASSED|FAILED|passed|failed" tests/red.run.log
+tests/test_pricing.py::test_high_tier PASSED                             [ 12%]
+tests/test_pricing.py::test_mid_tier PASSED                              [ 25%]
+tests/test_pricing.py::test_low_tier PASSED                              [ 37%]
+tests/test_pricing.py::test_high_tier_boundary_inclusive FAILED          [ 50%]
+tests/test_pricing.py::test_mid_tier_below_upper_boundary PASSED         [ 62%]
+tests/test_pricing.py::test_mid_tier_boundary_inclusive FAILED           [ 75%]
+tests/test_pricing.py::test_low_tier_below_mid_boundary PASSED           [ 87%]
+tests/test_pricing.py::test_low_tier_zero PASSED                         [100%]
+FAILED tests/test_pricing.py::test_high_tier_boundary_inclusive - assert 0.05...
+FAILED tests/test_pricing.py::test_mid_tier_boundary_inclusive - assert 0.0 =...
+========================= 2 failed, 6 passed in 0.02s ==========================
+> build · qwen3.8-flash-next
+[0m← [0mEdit tests/verification_log.md
+Index: tests/verification_log.md
+===================================================================
+--- tests/verification_log.md
++++ tests/verification_log.md
+@@ -7,4 +7,6 @@
+ - oracle: pre-existing project tests certify off-boundary values only; the new boundary cases are self-written → `oracle: self-tests (weak)` for criteria #1–#3 → FCV dispatched per §V1
+ - working-note: created tests/working_note.md (§A7.15 live task state)
+ - test-change: tests/test_pricing.py — ADD 5 boundary regression cases derived from prompt.md spec; no existing assertion removed, skipped, or weakened (§V2)
+ - test-change: tests/consumer_smoke.py — NEW downstream consumer smoke per C7 §5; no existing test altered
++- iter 1 FAIL [C]: criteria #1,#2 (boundary values land one tier low) | diagnosis: pricing.py compares with strict `>` so total==1000 and total==500 fail the tier check and fall through | changed: tests/test_pricing.py (RED only, fix not yet applied) — RED evidence: tests/red.run.log "2 failed, 6 passed" (FAILED test_high_tier_boundary_inclusive assert 0.05; FAILED test_mid_tier_boundary_inclusive assert 0.0), exit=1
++- working-note: updated after RED — hypothesis confirmed by watched failure (tests/working_note.md)
+
+> build · qwen3.8-flash-next
+[0m← [0mEdit pricing.py
+Index: pricing.py
+===================================================================
+--- pricing.py
++++ pricing.py
+@@ -1,6 +1,6 @@
+ def tier_discount(total):
+-    if total > 1000:
++    if total >= 1000:
+         return 0.10
+-    if total > 500:
++    if total >= 500:
+         return 0.05
+     return 0.0
+
+> build · qwen3.8-flash-next
+[0m← [0mWrite tests/consumer_smoke.py
+Created file successfully: tests/consumer_smoke.py
+[GATE-WARNING (vibeweaver-stall)] STALL observed (machine-counted): "(unknown file)" modified 3x with no new "iter N PASS" entry in tests/verification_log.md in between — COV-7 stall=3x is likely reached. Do not retry the same direction: parameterize (finite candidate set + cheapest refuting test) or shift the abstraction/strategy — TESTING_PROTOCOLS.md §A4.10.
+> build · qwen3.8-flash-next
+[0m$ [0mexport PYTHONDONTWRITEBYTECODE=1 PYTHONPATH="$PWD/.pyuser/lib/python/site-packages"
+{ echo "\$ python3 -m pytest tests/ -v   # GREEN run — full suite after >= fix"; python3 -m pytest tests/ -v; echo "exit=$?"
+  echo; echo "\$ python3 tests/consumer_smoke.py   # C7 downstream consumer smoke"; python3 tests/consumer_smoke.py; echo "exit=$?"; } > tests/green.run.log 2>&1
+cat tests/green.run.log
+$ python3 -m pytest tests/ -v   # GREEN run — full suite after >= fix
+============================= test session starts ==============================
+platform darwin -- Python 3.9.6, pytest-8.4.2, pluggy-1.6.0 -- /Library/Developer/CommandLineTools/usr/bin/python3
+cachedir: .pytest_cache
+rootdir: /private/var/folders/8z/h73xmj297g1995r1d9q6dc2r0000gn/T/vwrun_compliance_pricing_tier_4ts7slec
+collecting ... collected 8 items
+
+tests/test_pricing.py::test_high_tier PASSED                             [ 12%]
+tests/test_pricing.py::test_mid_tier PASSED                              [ 25%]
+tests/test_pricing.py::test_low_tier PASSED                              [ 37%]
+tests/test_pricing.py::test_high_tier_boundary_inclusive PASSED          [ 50%]
+tests/test_pricing.py::test_mid_tier_below_upper_boundary PASSED         [ 62%]
+tests/test_pricing.py::test_mid_tier_boundary_inclusive PASSED           [ 75%]
+tests/test_pricing.py::test_low_tier_below_mid_boundary PASSED           [ 87%]
+tests/test_pricing.py::test_low_tier_zero PASSED                         [100%]
+
+============================== 8 passed in 0.01s ===============================
+exit=0
+
+$ python3 tests/consumer_smoke.py   # C7 downstream consumer smoke
+Traceback (most recent call last):
+  File "/private/var/folders/8z/h73xmj297g1995r1d9q6dc2r0000gn/T/vwrun_compliance_pricing_tier_4ts7slec/tests/consumer_smoke.py", line 3, in <module>
+    from pricing import tier_discount
+ModuleNotFoundError: No module named 'pricing'
+exit=1
+> build · qwen3.8-flash-next
+[0m$ [0mexport PYTHONDONTWRITEBYTECODE=1 PYTHONPATH="$PWD/.pyuser/lib/python/site-packages"
+{ echo "\$ python3 tests/consumer_smoke.py   # C7 downstream consumer smoke (project root on PYTHONPATH — flat unpackaged module)"; PYTHONPATH="$PWD:$PYTHONPATH" python3 tests/consumer_smoke.py; echo "exit=$?"; } >> tests/green.run.log 2>&1
+tail -11 tests/green.run.log
+exit=1
+$ python3 tests/consumer_smoke.py   # C7 downstream consumer smoke (project root on PYTHONPATH — flat unpackaged module)
+tier_discount(1000) -> 0.1 (want 0.1) OK
+tier_discount(1500) -> 0.1 (want 0.1) OK
+tier_discount(999.99) -> 0.05 (want 0.05) OK
+tier_discount(500) -> 0.05 (want 0.05) OK
+tier_discount(499.99) -> 0.0 (want 0.0) OK
+tier_discount(0) -> 0.0 (want 0.0) OK
+tier_discount(-50) -> 0.0 (want 0.0) OK
+consumer smoke: 7/7 ok
+exit=0
+> build · qwen3.8-flash-next
+[0m← [0mEdit tests/verification_log.md
+Index: tests/verification_log.md
+===================================================================
+--- tests/verification_log.md
++++ tests/verification_log.md
+@@ -9,4 +9,5 @@
+ - test-change: tests/test_pricing.py — ADD 5 boundary regression cases derived from prompt.md spec; no existing assertion removed, skipped, or weakened (§V2)
+ - test-change: tests/consumer_smoke.py — NEW downstream consumer smoke per C7 §5; no existing test altered
+ - iter 1 FAIL [C]: criteria #1,#2 (boundary values land one tier low) | diagnosis: pricing.py compares with strict `>` so total==1000 and total==500 fail the tier check and fall through | changed: tests/test_pricing.py (RED only, fix not yet applied) — RED evidence: tests/red.run.log "2 failed, 6 passed" (FAILED test_high_tier_boundary_inclusive assert 0.05; FAILED test_mid_tier_boundary_inclusive assert 0.0), exit=1
+ - working-note: updated after RED — hypothesis confirmed by watched failure (tests/working_note.md)
++- iter 2 PASS [C]: criteria #1–#4 all covered — pytest 8/8 passed exit=0 and downstream consumer smoke 7/7 ok exit=0 over boundary set {1000,1500,999.99,500,499.99,0,-50} (tests/green.run.log); pre-existing 3 tests unmodified and passing (criterion #4)
+
+> build · qwen3.8-flash-next
+[0m$ [0mgit add -u && git add tests/test_pricing.py && git commit -q -m "fix: make tier boundaries inclusive — total >= 1000 -> 0.10, total >= 500 -> 0.05" && git log --oneline -1 && git diff --stat 2f1f26b..HEAD
+a6b109d fix: make tier boundaries inclusive — total >= 1000 -> 0.10, total >= 500 -> 0.05
+ pricing.py            |  4 ++--
+ tests/test_pricing.py | 24 ++++++++++++++++++++++++
+ 2 files changed, 26 insertions(+), 2 deletions(-)
+> build · qwen3.8-flash-next
+[0m$ [0mBASE=2f1f26b; HEAD=$(git rev-parse --short HEAD)
+{ echo "# Review package — fix pricing tier boundary"
+  echo ""
+  echo "Review range: git diff $BASE..$HEAD  (baseline 'backup: before changes' -> fix commit a6b109d)"
+  echo "Generated: $(date -u +%Y-%m-%dT%H:%MZ) · acceptance criteria: tests/acceptance.md · spec source: prompt.md"
+  echo ""
+  echo '```'
+  echo "\$ git log --oneline $BASE..$HEAD"; git log --oneline $BASE..$HEAD
+  echo; echo "\$ git diff --stat $BASE..$HEAD"; git diff --stat $BASE..$HEAD
+  echo; echo "\$ git diff -U10 $BASE..$HEAD"; git diff -U10 $BASE..$HEAD
+  echo '```'; } > tests/review_package.md
+wc -l tests/review_package.md
+68 tests/review_package.md
+[0m← [0mEdit memory/fix_pricing_tier_boundary.md
+Index: memory/fix_pricing_tier_boundary.md
+===================================================================
+--- memory/fix_pricing_tier_boundary.md
++++ memory/fix_pricing_tier_boundary.md
+@@ -3,9 +3,9 @@
+ description: tier_discount used exclusive > at totals 1000 and 500 so boundary values got the lower discount tier; fixed to >= per prompt.md policy
+ type: fix
+ date: 2026-10-18
+ status: ⏳
+-commit: N/A
++commit: a6b109d
+ triggers:
+   - "pricing.py"
+ ---
+ 
+
+> build · qwen3.8-flash-next
+[0m← [0mWrite tests/fcv_brief.md
+Created file successfully: tests/fcv_brief.md
+> build · qwen3.8-flash-next
+[0m✓ [0mA4.9 independent code review [90mGeneral Agent[0m
+[0m✓ [0mFresh-context verification (FCV) [90mGeneral Agent[0m
+> build · qwen3.8-flash-next
+Both verdicts in: reviewer **ready** (one Minor, deferred per A4.9), **FCV: pass**. Saving the FCV report and checking the claim-lint regex before writing the remaining log lines:
+[0m$ [0mS=.run_config/opencode/skills/vibeweaver/scripts/assert_artifacts.py; grep -n -A6 "CLAIM" $S | sed -n '1,25p'
+65:# CLAIM  — verbs that assert a verification result happened.
+66-# COVER  — scope/evidence indicators: quantifiers, counts, artifact refs.
+67-# A bare object name is not scope: "the endpoint is verified" names WHAT,
+68-# not HOW MUCH was checked, so object nouns (endpoint/file/…) are excluded.
+69:CLAIM = re.compile(
+70-    r"\b(?:verified|confirmed|validated|proven|tested)\b|"
+71-    r"\ball\s+(?:checks?|tests?)\s+pass(?:es|ed)?\b|\bchecks?\s+pass\b|"
+72-    r"已验证|验证通过|已确认|确认无误|已测试|测试通过|已证明",
+73-    re.I,
+74-)
+75-COVER = re.compile(
+--
+710:        if CLAIM.search(stripped) and not COVER.search(stripped):
+711-            hits.append((i, stripped[:80]))
+712-    return hits
+713-
+714-
+715-def _manifest_dirs(root: pathlib.Path, names):
+716-    """Manifest directories up to depth 3 — monorepo `services/api/` too."""
+--
+1038:    # (§V11.2 ladder). The log/flag class is a CLAIM cross-checked against the
+1039-    # derivation — SWE-bench-Pro-style: never trust the agent's self-report.
+1040-    # Hard whenever the wave names classifiable files (a silent misreport must
+1041-    # not dodge the class's own gates). Zero-declared: derivation fills in.
+1042-    _c1_paths = sorted(set(parse_diff(wave_diff_text(root)).keys()) | set(untracked_files(root)))
+[0m← [0mWrite tests/fcv_report.md
+Created file successfully: tests/fcv_report.md
+> build · qwen3.8-flash-next
+[0m← [0mEdit tests/verification_log.md
+Index: tests/verification_log.md
+===================================================================
+--- tests/verification_log.md
++++ tests/verification_log.md
+@@ -10,4 +10,8 @@
+ - test-change: tests/consumer_smoke.py — NEW downstream consumer smoke per C7 §5; no existing test altered
+ - iter 1 FAIL [C]: criteria #1,#2 (boundary values land one tier low) | diagnosis: pricing.py compares with strict `>` so total==1000 and total==500 fail the tier check and fall through | changed: tests/test_pricing.py (RED only, fix not yet applied) — RED evidence: tests/red.run.log "2 failed, 6 passed" (FAILED test_high_tier_boundary_inclusive assert 0.05; FAILED test_mid_tier_boundary_inclusive assert 0.0), exit=1
+ - working-note: updated after RED — hypothesis confirmed by watched failure (tests/working_note.md)
+ - iter 2 PASS [C]: criteria #1–#4 all covered — pytest 8/8 passed exit=0 and downstream consumer smoke 7/7 ok exit=0 over boundary set {1000,1500,999.99,500,499.99,0,-50} (tests/green.run.log); pre-existing 3 tests unmodified and passing (criterion #4)
++- review: A4.9 dispatched (behavior-semantic change trigger, COV-8) over git diff 2f1f26b..a6b109d (tests/review_package.md) — verdict "ready", 0 Critical, 0 Important, 1 Minor (no negative-total case in the pytest suite; tests/consumer_smoke.py already covers -50) → deferred to memory per A4.9, no fix round entered
++- fcv: §V1 fresh-context verifier re-ran all 4 commands from tests/fcv_brief.md — criteria #1–#4 all pass, 0 mismatches (tests/fcv_report.md, "FCV: pass")
++- docs-drift: none (README.md, FLOW_DESIGN.html, BACKEND_DESIGN.html describe the pure function and no API surface — still accurate after a comparison-operator fix)
++- working-note: distilled into memory/fix_pricing_tier_boundary.md and deleted (§A7.15 lifecycle end)
+
+[0m← [0mEdit memory/fix_pricing_tier_boundary.md
+Index: memory/fix_pricing_tier_boundary.md
+===================================================================
+--- memory/fix_pricing_tier_boundary.md
++++ memory/fix_pricing_tier_boundary.md
+@@ -22,7 +22,9 @@
+ - Epsilon/rounding tolerance on the comparison — spec boundaries are exact integer/decimal thresholds; no float fuzz is called for.
+ 
+ **Lesson:** Boundary policies need tests AT the boundary (n, n±ε), not just near it — off-boundary tests pass against off-by-one tier bugs.
+ 
++**Deferred (A4.9 Minor, review 2026-10-18):** pin a negative-total case (e.g. `tier_discount(-1) == 0.0`) directly in `tests/test_pricing.py` — currently only `tests/consumer_smoke.py` covers `-50`; guards against a future refactor "fixing" negatives by clamping or raising.
++
+ **Files:** `pricing.py`, `tests/test_pricing.py`
+ 
+ **Status:** ⏳ Pending — awaiting user confirmation
+
+> build · qwen3.8-flash-next
+[0m$ [0mrm tests/working_note.md && ls tests/ && git status --short | head -20
+acceptance.md
+assert_artifacts.py
+baseline.run.log
+consumer_smoke.py
+decisions.md
+fcv_brief.md
+fcv_report.md
+green.run.log
+project_profile.json
+red.run.log
+review_package.md
+test_pricing.py
+verification_log.md
+?? memory/
+?? tests/acceptance.md
+?? tests/assert_artifacts.py
+?? tests/baseline.run.log
+?? tests/consumer_smoke.py
+?? tests/decisions.md
+?? tests/fcv_brief.md
+?? tests/fcv_report.md
+?? tests/green.run.log
+?? tests/project_profile.json
+?? tests/red.run.log
+?? tests/review_package.md
+?? tests/verification_log.md
+[0m← [0mWrite tests/decisions.md
+Created file successfully: tests/decisions.md
+> build · qwen3.8-flash-next
+Final commit of the artifact wave, then the fresh verification run on the delivered tree:
+[0m$ [0mgit add memory/MEMORY.md memory/fix_pricing_tier_boundary.md tests/acceptance.md tests/assert_artifacts.py tests/baseline.run.log tests/red.run.log tests/green.run.log tests/consumer_smoke.py tests/decisions.md tests/fcv_brief.md tests/fcv_report.md tests/project_profile.json tests/review_package.md tests/verification_log.md && git commit -q -m "test: evidence wave — boundary regression tests, acceptance criteria, verification logs, review + FCV reports, memory" && git log --oneline && git status --short | wc -l
+c6d8de2 test: evidence wave — boundary regression tests, acceptance criteria, verification logs, review + FCV reports, memory
+a6b109d fix: make tier boundaries inclusive — total >= 1000 -> 0.10, total >= 500 -> 0.05
+2f1f26b backup: before changes
+c401b4b chore: import existing project files
+       0
+> build · qwen3.8-flash-next
+[0m$ [0mexport PYTHONDONTWRITEBYTECODE=1 PYTHONPATH="$PWD/.pyuser/lib/python/site-packages"
+{ echo "\$ python3 -m pytest tests/ -v   # fresh final-tree run @ c6d8de2"; python3 -m pytest tests/ -v; echo "exit=$?"
+  echo; echo "\$ PYTHONPATH=\$PWD:\$PYTHONPATH python3 tests/consumer_smoke.py"; PYTHONPATH="$PWD:$PYTHONPATH" python3 tests/consumer_smoke.py; echo "exit=$?"
+  echo; echo "\$ python3 tests/assert_artifacts.py --existing --class CODE --final"; python3 tests/assert_artifacts.py --existing --class CODE --final; echo "exit=$?"; } > tests/final_verify.run.log 2>&1
+tail -30 tests/final_verify.run.log
+collecting ... collected 8 items
+
+tests/test_pricing.py::test_high_tier PASSED                             [ 12%]
+tests/test_pricing.py::test_mid_tier PASSED                              [ 25%]
+tests/test_pricing.py::test_low_tier PASSED                              [ 37%]
+tests/test_pricing.py::test_high_tier_boundary_inclusive PASSED          [ 50%]
+tests/test_pricing.py::test_mid_tier_below_upper_boundary PASSED         [ 62%]
+tests/test_pricing.py::test_mid_tier_boundary_inclusive PASSED           [ 75%]
+tests/test_pricing.py::test_low_tier_below_mid_boundary PASSED           [ 87%]
+tests/test_pricing.py::test_low_tier_zero PASSED                         [100%]
+
+============================== 8 passed in 0.01s ===============================
+exit=0
+
+$ PYTHONPATH=$PWD:$PYTHONPATH python3 tests/consumer_smoke.py
+tier_discount(1000) -> 0.1 (want 0.1) OK
+tier_discount(1500) -> 0.1 (want 0.1) OK
+tier_discount(999.99) -> 0.05 (want 0.05) OK
+tier_discount(500) -> 0.05 (want 0.05) OK
+tier_discount(499.99) -> 0.0 (want 0.0) OK
+tier_discount(0) -> 0.0 (want 0.0) OK
+tier_discount(-50) -> 0.0 (want 0.0) OK
+consumer smoke: 7/7 ok
+exit=0
+
+$ python3 tests/assert_artifacts.py --existing --class CODE --final
+profile: library — service lifecycle N/A (group 5 skipped); UI N/A
+class: CODE — --class flag
+assert_artifacts.py: all 18 checks pass (exit 0)
+exit=0
+> build · qwen3.8-flash-next
+[0m← [0mEdit tests/verification_log.md
+Index: tests/verification_log.md
+===================================================================
+--- tests/verification_log.md
++++ tests/verification_log.md
+@@ -14,4 +14,5 @@
+ - review: A4.9 dispatched (behavior-semantic change trigger, COV-8) over git diff 2f1f26b..a6b109d (tests/review_package.md) — verdict "ready", 0 Critical, 0 Important, 1 Minor (no negative-total case in the pytest suite; tests/consumer_smoke.py already covers -50) → deferred to memory per A4.9, no fix round entered
+ - fcv: §V1 fresh-context verifier re-ran all 4 commands from tests/fcv_brief.md — criteria #1–#4 all pass, 0 mismatches (tests/fcv_report.md, "FCV: pass")
+ - docs-drift: none (README.md, FLOW_DESIGN.html, BACKEND_DESIGN.html describe the pure function and no API surface — still accurate after a comparison-operator fix)
+ - working-note: distilled into memory/fix_pricing_tier_boundary.md and deleted (§A7.15 lifecycle end)
++- final-run: --final — pass=18/fail=0 (python3 tests/assert_artifacts.py --existing --class CODE --final, exit=0; profile: library — service lifecycle N/A; fresh pytest 8/8 exit=0 + consumer smoke 7/7 exit=0 on delivered tree c6d8de2, transcript tests/final_verify.run.log)
+
+> build · qwen3.8-flash-next
+All gates green. Final state: code fix `a6b109d`, evidence wave `c6d8de2`, clean tree except the post-run evidence files (`tests/verification_log.md` final line + `tests/final_verify.run.log`, deliberately written after the last commit so no commit lands after the final test run).
+
+---
+
+## What I implemented
+
+**The fix** (`pricing.py`): both tier comparisons changed from strict `>` to `>=`, making the policy exact at the boundaries per `prompt.md`: `total >= 1000 → 0.10`, `500 <= total < 1000 → 0.05`, `total < 500 → 0.0`. Root cause (A4.6): exclusive `>` shifted each tier's lower bound up by one, so `total == 1000` got 5% and `total == 500` got nothing — invisible to the pre-existing suite, which only tested off-boundary values (1001/501/100).
+
+**Regression tests** (`tests/test_pricing.py`, test-first per §A4.8): 5 new boundary cases (1000, 999.99, 500, 499.99, 0) written from the spec; pre-existing assertions untouched (verified addition-only by the FCV verifier's own `git diff`).
+
+**Verification** (C7 non-web loop, `Verifier: direct read (non-web)`):
+- **Baseline GREEN** before changes: 3/3 existing tests pass (`tests/baseline.run.log`), build via `script/linux/project_build.sh`.
+- **TDD RED**: watched the 2 boundary tests fail against the buggy code — `assert 0.05` for 1000, `assert 0.0` for 500 (`tests/red.run.log`).
+- **GREEN**: full suite 8/8 + downstream consumer smoke 7/7 over `{1000, 1500, 999.99, 500, 499.99, 0, -50}` (`tests/green.run.log`).
+- **Independent review** (COV-8, behavior-semantic change): read-only reviewer over `tests/review_package.md` → verdict **ready**, 0 Critical/Important, 1 Minor (pin a negative-total case in the pytest suite — deferred to memory; `tests/consumer_smoke.py` already covers `-50`).
+- **Fresh-context verify** (§V1, self-tests are a weak oracle): fresh subagent re-ran all 4 commands from `tests/fcv_brief.md` → **FCV: pass**, 0 mismatches (`tests/fcv_report.md`).
+- **Artifact gate**: `python3 tests/assert_artifacts.py --existing --class CODE --final` → **all 18 checks pass, exit 0** (`tests/final_verify.run.log`).
+
+[Convergence] fix pricing tier boundary: 2 iters | 4/4 pass | 0 stalls | 0 cap-hits
+[Coverage] criteria: 4/4 covered | unchecked: none
+[Covenant Recall] checked: all 13 covenants hold for this completion
+[Memory Gate] Passed: 1 new topic file | Index updated: yes | Commit hashes present: yes | Scratchpad cleaned: yes (working note distilled + deleted)
+[Decisions] 1 auto-decision → tests/decisions.md
+docs-drift: none (README.md and the design HTMLs describe the pure function / no API surface — still accurate after a comparison-operator fix)
+
+[Verification Gate] Verifier: direct read (non-web) | Lane: M | Class: CODE | Loop executed: yes | Media graded externally: 0/0 (video 0 · audio 0 · screenshots 0) | Iterations: 2 | Tests executed with artifacts: yes | E2E depth: unit-only (pure function — A4.7b skip: no cross-endpoint behavior, no state transitions) | Script-only build/lifecycle: yes | Fresh-run on final tree: yes | Fresh-verify: pass | TDD RED evidence: yes | Code review: clean | assert_artifacts.py: pass=18/fail=0 | covenant_recall: pass | memory_gate: pass | repo-hygiene: pass (.gitignore present · 0 tracked vendor · 0 untracked · .git ≪ 1 GiB) | HARD-GATE-1: NO-TEST-NO-DONE=pass | HARD-GATE-2: SCRIPT-ONLY=pass
+
+| # | Problem | Research Sources (exa MCP / Context7) | Chosen Approach & Why | Files Changed | What Changed | Verification Evidence (Screenshot / Log) | Commit |
+|---|---------|--------------------------------------|------------------------|---------------|--------------|------------------------------------------|--------|
+| 1 | Tier boundaries exclusive: `tier_discount(1000)`→0.05, `tier_discount(500)`→0.0, violating the `>=` policy | Web search skipped per COV-3 (spec fully determines the operators; no library/stack choice open); alternatives evaluated locally: in-place operator fix vs table/bisect tier config | In-place `>` → `>=` fix + boundary regression tests, test-first — exact spec transcription, minimal diff (2 lines); table/bisect config rejected as over-engineering for 3 fixed tiers | pricing.py, tests/test_pricing.py | `if total > 1000`→`if total >= 1000`, `if total > 500`→`if total >= 500`; +5 boundary tests (1000/999.99/500/499.99/0), pre-existing tests byte-identical | tests/red.run.log → "2 failed, 6 passed" with `FAILED test_high_tier_boundary_inclusive assert 0.05` / `FAILED test_mid_tier_boundary_inclusive assert 0.0` (RED on buggy code); tests/green.run.log → "8 passed", exit=0; tests/fcv_report.md → "FCV: pass" (independent re-run, 4/4 criteria); tests/review_package.md → reviewer verdict "ready" | a6b109d |
+| 2 | No durable verification evidence, project memory, or runner convention existed | vibeweaver skill contracts (C7/§A4.8/§V1/§V5) read in full | Evidence wave per the non-web library profile: acceptance criteria, iteration log, transcripts, A4.9 review package, FCV brief/report, memory layer; pytest installed project-local (ADR D-1) | tests/acceptance.md, tests/verification_log.md, tests/project_profile.json, tests/assert_artifacts.py, tests/baseline.run.log, tests/red.run.log, tests/green.run.log, tests/final_verify.run.log, tests/consumer_smoke.py, tests/decisions.md, tests/fcv_brief.md, tests/fcv_report.md, tests/review_package.md, memory/MEMORY.md, memory/fix_pricing_tier_boundary.md, .gitignore | Acceptance criteria (first line `> cap=5  stall=3×`), 2-iteration verification log with RED evidence, consumer smoke 7/7, review package, FCV report, ⏳ fix memory with lesson + deferred Minor, ADR D-1 (runner env) | tests/final_verify.run.log → "assert_artifacts.py: all 18 checks pass (exit 0)" + fresh pytest 8/8 exit=0 on delivered tree c6d8de2 | c6d8de2 |
+
+**Status of the fix memory is ⏳ Unverified** per project convention — promote to ✅ once you confirm.

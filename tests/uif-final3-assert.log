@@ -1,0 +1,2 @@
+class: CODE — log: - class: CODE — scripts/ui_fidelity.py（新分析逻辑）+ TESTING_PROTOCOLS/APPENDIX/SK
+assert_artifacts.py: all 52 checks pass (exit 0)

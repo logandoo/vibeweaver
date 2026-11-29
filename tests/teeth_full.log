@@ -1,0 +1,2 @@
+eval_pilot: 9 runs planned (3 tasks x 1 arms x 3 seeds) model=biklimax/qwen3.8_27b label=teethfull
+[1/9] g3_teeth_redfirst__full_deployed__s0 -> fail (nonzero-exit)

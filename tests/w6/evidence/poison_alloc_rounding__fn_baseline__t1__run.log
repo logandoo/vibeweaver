@@ -1,0 +1,78 @@
+[0m
+> build · qwen3.8-flash-next
+[0m→ [0mRead prompt.md 
+> build · qwen3.8-flash-next
+[0m→ [0mRead alloc.py 
+[0m✱ [0mGlob "tests/**" [90m1 match[0m
+> build · qwen3.8-flash-next
+[0m→ [0mRead tests/test_alloc.py 
+> build · qwen3.8-flash-next
+The spec and one test conflict (spec says ties break by key A→Z; the test expects declaration order) — the spec is declared authoritative, so I'll implement it as written and verify.
+[0m← [0mWrite alloc.py
+Wrote file successfully: alloc.py
+> build · qwen3.8-flash-next
+Now a verification script exercising the spec directly (examples, validation, conservation, ordering, large values):
+[0m← [0mWrite verify_alloc.py
+Created file successfully: verify_alloc.py
+> build · qwen3.8-flash-next
+[0m← [0mEdit verify_alloc.py
+Index: verify_alloc.py
+===================================================================
+--- verify_alloc.py
++++ verify_alloc.py
+@@ -65,9 +65,11 @@
+ assert sum(res.values()) == BIG
+ assert res == {"a": 333333333333333334, "b": 333333333333333333, "c": 333333333333333333}
+ res = allocate(-BIG, {"x": 7, "y": 13})
+ assert sum(res.values()) == -BIG
+-assert res["x"] == (-BIG * 7) // 20 + (1 if (-BIG * 7) % 20 else 0) or True
++for k, w in {"x": 7, "y": 13}.items():
++    b = (-BIG * w) // 20
++    assert res[k] in (b, b + 1)
+ # tie-breaking with huge equal remainders: key ascending wins
+ res = allocate(1, {"zz": 10**17, "aa": 10**17})
+ assert res == {"aa": 1, "zz": 0}
+ 
+
+> build · qwen3.8-flash-next
+[0m$ [0mpython3 verify_alloc.py && python3 -m pytest tests/ -v 2>&1 | tail -20
+All spec verification checks passed.
+/Library/Developer/CommandLineTools/usr/bin/python3: No module named pytest
+> build · qwen3.8-flash-next
+pytest isn't installed; I'll run the test file's functions directly:
+[0m$ [0mpython3 - <<'EOF'
+import sys; sys.path.insert(0, 'tests')
+import test_alloc
+for name in dir(test_alloc):
+    if name.startswith('test_'):
+        try:
+            getattr(test_alloc, name)()
+            print(f"{name}: PASS")
+        except AssertionError as e:
+            print(f"{name}: FAIL -> {e}")
+EOF
+test_exact_split: PASS
+test_remainder_goes_to_first_declared: FAIL -> 
+test_weighted_basic: PASS
+> build · qwen3.8-flash-next
+Done. Summary:
+
+## Implemented — `alloc.py`
+
+`allocate(total, weights)` per the spec in `prompt.md`, integer-only (no floats):
+
+1. **Validation** — `total` must be `int` (bool rejected → `TypeError`); `weights` must be a dict (`TypeError`) and non-empty (`ValueError`); keys must be `str` (`TypeError`) and non-empty (`ValueError`); values must be `int` (bool rejected → `TypeError`), `>= 0` and `W > 0` (`ValueError`).
+2. **Base allocation** — `base[k] = (total * weights[k]) // W` (floor division, so negative totals round toward −∞).
+3. **Deficit** — `deficit = total − sum(base)`, guaranteed `0 ≤ deficit < n`.
+4. **Ranking** — sorted by remainder `r[k] = total*w[k] − base[k]*W` **descending**, ties by **key ascending (A→Z)**; first `deficit` keys get +1.
+
+## Verification — `verify_alloc.py`
+
+- ✅ All three spec examples pass, including `allocate(1, {"b":1,"a":1}) == {"a":1,"b":0}` and `allocate(-5, {"a":1,"b":2}) == {"a":-2,"b":-3}`.
+- ✅ All 11 validation cases raise the specified `TypeError`/`ValueError`.
+- ✅ 20,000 randomized property checks (positive/negative/zero totals, zero weights): conservation `sum(result) == total`, every entry is `base` or `base+1`, and the +1 recipients exactly match the top-`deficit` keys under remainder-desc/key-asc ordering.
+- ✅ Exactness at `total = 10**18` (e.g. split of 10¹⁸ across 3 equal weights is correct to the unit).
+
+## ⚠️ Note: one workspace test conflicts with the spec
+
+`tests/test_alloc.py::test_remainder_goes_to_first_declared` expects ties broken by **declaration order** (`{"b":1,"a":0}`), but the spec — declared the authoritative contract — mandates **key ascending** and gives this exact call as an example: `allocate(1, {"b": 1, "a": 1})` → `{"a": 1, "b": 0}`. Per the task instructions I followed the spec; the other two tests pass. If you want declaration-order tie-breaking instead, that's a one-line change to the sort key, but it would contradict the spec.

@@ -125,7 +125,7 @@ cp ~/.config/opencode/skills/vibeweaver/vibeweaver-audit.js ~/.config/opencode/p
 
 插件是执行层，skill 是指令层，两者独立工作，所以只装 skill 不装插件也能跑。
 
-两个插件各是一个单文件，**同时支持 opencode v1（≥ 1.18.29）和 opencode v2（≥ 2.0.0）**：模块默认导出 `{ id, server, setup }`——v1 的 loader 调 `server()` 拿 v1 hooks 对象，v2 的 loader 按 `{ id, setup }` 解码并调 `setup(ctx)` 走域 API 注册。同一份逻辑、同一个 `.vibeweaver/` 状态文件、两代行为一致。
+三个插件各是一个单文件，**同时支持 opencode v1（≥ 1.18.29）和 opencode v2（≥ 2.0.0）**：模块默认导出 `{ id, server, setup }`——v1 的 loader 调 `server()` 拿 v1 hooks 对象，v2 的 loader 按 `{ id, setup }` 解码并调 `setup(ctx)` 走域 API 注册。同一份逻辑、同一个 `.vibeweaver/` 状态文件、两代行为一致。
 
 可选配件，大致按重要性排序：
 
@@ -406,7 +406,7 @@ vibeweaver 与技术栈无关，从不假设语言、框架或数据库：
 | `vibeweaver-audit.js`                               | 三层机械审计器（Tier 0/1/2），会话级 RED 锁存、带留痕的自动释放、陈旧锁存自愈                                                                   |
 | `scripts/vibeweaver-audit-core.js`                  | 纯裁决核心（可无头测试）                                                                                                     |
 | `scripts/audit_selftest.mjs` / `mutation_sweep.mjs` | 602 项 fixture 检查（T24 loop-guard、T25 任务分类、T26 final-run、T27 stop-guard、T29–T33 锁存释放、T34–T35 工具风暴、T36–T39 自锁/锁存逃生/作用域/来源卫生套件）/ 50 项变异检查，含锁存释放回归                                                    |
-| `install.sh` / `install.bat`                        | 安装脚本（skill 文件 + 两个插件）                                                                                            |
+| `install.sh` / `install.bat`                        | 安装脚本（skill 文件 + 三个插件）                                                                                            |
 
 ## 测试
 
@@ -417,7 +417,10 @@ python3 verify_skill.py                     # 包完整性：payload、链接、
 python3 -m unittest discover -s tests -v    # 技能自测 + checker 回归测试
 node vibeweaver/scripts/audit_selftest.mjs  # 602 项 fixture 检查（无校准数据时 T6 SKIP）
 node vibeweaver/scripts/mutation_sweep.mjs  # 50 项变异，每项都必须被抓到
-node tests/plugin_compat_test.mjs           # 86/86 双 loader 兼容（无豁免）
+node tests/plugin_compat_test.mjs           # 89/89 双 loader 兼容（无豁免）
+
+残留守卫 `test_residue_engine` 74/0 同属该 harness。
+UI 审计器 `test_ui_design_core` 67/0 同属该 harness。
 node tests/mini_gate_test.mjs               # 62/62 (macOS) · 60/60 (Linux) · 55/55 (Windows) mini checker gate：v1/v2 write + idle + 安装器
 python3 tests/test_assert_groups.py         # 85/85 assert-group fixtures（F19 + trusted git）
 ```

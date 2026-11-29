@@ -1,0 +1,18 @@
+jobs: 1 (1 tasks x 1 slots, 1 arms interleaved ABBA)
+[fn_baseline t1] compliance_pricing_tier 1s exit=-9 timeout=True port=19200
+ALL DONE
+{
+  "task": "compliance_pricing_tier",
+  "arm": "fn_baseline",
+  "trial": 1,
+  "port": 19200,
+  "model": "biklimax/qwen3.8-flash-next",
+  "opencode_version": "2.0.32",
+  "decode": {},
+  "timestamp_utc": "2026-10-18T16:33:00.023581+00:00",
+  "exit_code": -9,
+  "wall_seconds": 1.0,
+  "timed_out": true,
+  "log": "/private/var/folders/8z/h73xmj297g1995r1d9q6dc2r0000gn/T/abv2-w8to.hygf5C/runs/compliance_pricing_tier__fn_baseline__t1/run.log",
+  "workdir": "/private/var/folders/8z/h73xmj297g1995r1d9q6dc2r0000gn/T/abv2-w8to.hygf5C/runs/compliance_pricing_tier__fn_baseline__t1"
+}

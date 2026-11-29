@@ -1,0 +1,70 @@
+PASS  T1 clean pass — BAD=0 UNCERTAIN=0 escalate=false
+PASS  T1 no BAD checks — none
+PASS  T2 B-group markers BAD — B-BAD=10 totalBAD=10
+PASS  T2 red (blocks writes) — red=true
+PASS  T3 contradictory claims BAD — BAD among C1-C6: C1,C2,C3,C4,C5
+PASS  T3 red — red=true
+PASS  T4 zero BAD — BAD=0
+PASS  T4 UNCERTAIN present — UNCERTAIN=5
+PASS  T4 escalate on UNCERTAIN — reasons=UNCERTAIN
+PASS  T5 forbidden raw command BAD — BAD
+PASS  T5 fresh-run violation BAD — BAD — code changed after last verification_log write: src/code.ts
+PASS  T5 isForbiddenCommand unit
+PASS  T5 hashSession deterministic
+SKIP  T6 event replay → gate_audit.md written — calibration session not found at /tmp/vibeweaver-audit-calib/ses_fe8cc60c4fferlxQcjoA1mYGUf.json — pass --calib <dir> with the exported session JSON for the full replay; not a code regression
+PASS  T7 RED blocks write (before hook) — GATE-BLOCKED thrown
+PASS  T7 tests/ stays writable while RED — evidence fix path open
+PASS  T8 forbidden command → BAD in report — C8 flagged
+PASS  T9 mid-task idle → no block — write passed
+PASS  T9 mid-task report written — report exists
+PASS  T10 project audit.json ignored → escalation still fires — AUDIT: BAD=9 UNCERTAIN=13 escalate=true reasons=[BAD,UNCERTAIN] BLOCKING=yes
+PASS  T11 gate-line template ↔ audit field coupling — all audit field regexes match the current SKILL.md template
+PASS  T11 SKILL.md stays under cap — 41772B
+PASS  T12 doc-only post-run commit NOT a violation — C6=OK C16=OK
+PASS  T13 skill-absent code write -> C17 escalate — AUDIT: BAD=0 UNCERTAIN=1 escalate=true reasons=[SKILL-ABSENT]
+PASS  T14 na without reason -> UNCERTAIN — UNCERTAIN — na without a stated skip reason (documentation-only/config-only/...)
+PASS  T14 na WITH reason -> OK — OK
+PASS  T15 red state blocks write — blocked
+PASS  T15 fix + rerun -> unblocked — writes allowed again
+PASS  T16 latching session stays blocked (in-session teeth) — A blocked
+PASS  T16 different session write auto-releases latch — takeover unblocked
+PASS  T17 code write blocked while self-RED — blocked
+PASS  T17 nested dev/tests/ golden file stays writable while RED — evidence fix path open
+PASS  T18 TTL-expired latch auto-releases without human action — 48h-old latch cleared
+PASS  T19 release recorded in state (redReleases) — releases=1
+PASS  T19 release trail surfaced in report footer — footer present
+PASS  T20 legacy boolean red:true self-heals on first session write (journal: legacy-state) — red=null reason=legacy-state
+
+(no calibration dir — pass --calib <dir>)
+
+=== SUMMARY ===
+fixture checks: 36, failures: 0, skipped: 1
+PASS  A1-no-iters -> BAD=[A1,C1,C2,C5,C13]
+PASS  A2-no-cap -> BAD=[A2]
+PASS  A3-missing-png -> BAD=[A3,C3]
+PASS  B1-marker-removed -> BAD=[B1,B2,B3,B8,B9,B10]
+PASS  B2-marker-removed -> BAD=[B1,B2,B3,B8,B9,B10]
+PASS  B3-marker-removed -> BAD=[B1,B2,B3,B8,B9,B10]
+PASS  B4-marker-removed -> BAD=[B4]
+PASS  B5-marker-removed -> BAD=[B5]
+PASS  B6-marker-removed -> BAD=[B6]
+PASS  B7-marker-removed -> BAD=[B7]
+PASS  B8-marker-removed -> BAD=[B1,B2,B3,B8,B9,B10]
+PASS  B9-marker-removed -> BAD=[B1,B2,B3,B8,B9,B10]
+PASS  B10-marker-removed -> BAD=[B1,B2,B3,B8,B9,B10]
+PASS  C1-loop-yes-no-iters -> BAD=[A1,C1,C2,C5,C13]
+PASS  C2-iters-overclaim -> BAD=[C2,C5,C13]
+PASS  C3-media-overclaim -> BAD=[C3]
+PASS  C4-e2e-no-trace -> BAD=[C4]
+PASS  C5-tdd-no-fail -> BAD=[C5,C13]
+PASS  C7-na-no-reason -> BAD=[C7]
+PASS  C8-raw-command -> BAD=[C8]
+PASS  C13-no-baseline -> BAD=[C2,C5,C13]
+PASS  C14-bad-hard1 -> BAD=[C14]
+PASS  C14-na-no-reason -> BAD=[]
+PASS  C15-na-no-reason -> BAD=[]
+PASS  C15-bad-hard2 -> BAD=[C15]
+PASS  C16-code-after-log -> BAD=[C16]
+PASS  C6-commit-after -> BAD=[C6]
+
+=== MUTATION SWEEP: 27 passed, 0 failed ===

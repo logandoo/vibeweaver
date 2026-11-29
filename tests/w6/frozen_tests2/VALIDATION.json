@@ -1,0 +1,26 @@
+{
+  "polyglot_grade_school": {
+    "status": "VALIDATED",
+    "detail": "stub fails, gold passes (attempt 2)",
+    "tests": 10,
+    "bytes": 2379
+  },
+  "polyglot_list_ops": {
+    "status": "INVALID",
+    "detail": "gold fails: .......................F.....                                            [100%]\n=================================== FAILURES ===================================\n/private/var/folders/8z/h73xmj297g1995r1d9q6dc2r0000gn/T/tmpu08wbs_7/list_ops_test.py:83: assert -6 == 2\n1 failed, 28 passed in 0.04s",
+    "tests": 0,
+    "bytes": 1
+  },
+  "polyglot_phone_number": {
+    "status": "VALIDATED",
+    "detail": "stub fails, gold passes (attempt 1)",
+    "tests": 29,
+    "bytes": 3520
+  },
+  "polyglot_transpose": {
+    "status": "VALIDATED",
+    "detail": "stub fails, gold passes (attempt 1)",
+    "tests": 14,
+    "bytes": 1086
+  }
+}

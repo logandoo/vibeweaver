@@ -1,0 +1,1 @@
+selftest PASS: 28 alphabet chars, all pairwise glyph distance >= 4 (of 35 bits), PNG roundtrip OK

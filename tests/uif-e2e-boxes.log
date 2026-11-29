@@ -1,0 +1,5 @@
+[ui_fidelity] boxes: 6 elements | missing 1 | extra 1 | overlaps 1 | tol 2.0px | FAIL
+  moved+resized+occluded: #hero .cta dx=3 dy=0 dw=0 dh=6
+  missing_in_cand: #features .card:0 dx=None dy=None dw=None dh=None
+  moved: #footer dx=0 dy=-460 dw=0 dh=0
+  extra_in_cand: #toast dx=None dy=None dw=None dh=None

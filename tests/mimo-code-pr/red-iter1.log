@@ -1,0 +1,386 @@
+bun test v1.4.2 (744846f84)
+
+packages/cli/test/session/degenerate-generation.test.ts:
+45 |     "true ;",
+46 |   ]
+47 | 
+48 |   for (const cmd of noopYes) {
+49 |     test(`classifies literal no-op: ${JSON.stringify(cmd)}`, () => {
+50 |       expect(isNoopBashCommand(cmd)).toBe(true)
+                                          ^
+error: expect(received).toBe(expected)
+
+Expected: true
+Received: false
+
+      at <anonymous> (/Users/logan/Documents/DEV/mimo-code/packages/cli/test/session/degenerate-generation.test.ts:50:38)
+(fail) isNoopBashCommand > classifies literal no-op: "echo hi" [0.23ms]
+45 |     "true ;",
+46 |   ]
+47 | 
+48 |   for (const cmd of noopYes) {
+49 |     test(`classifies literal no-op: ${JSON.stringify(cmd)}`, () => {
+50 |       expect(isNoopBashCommand(cmd)).toBe(true)
+                                          ^
+error: expect(received).toBe(expected)
+
+Expected: true
+Received: false
+
+      at <anonymous> (/Users/logan/Documents/DEV/mimo-code/packages/cli/test/session/degenerate-generation.test.ts:50:38)
+(fail) isNoopBashCommand > classifies literal no-op: "echo \"final\"" [0.04ms]
+45 |     "true ;",
+46 |   ]
+47 | 
+48 |   for (const cmd of noopYes) {
+49 |     test(`classifies literal no-op: ${JSON.stringify(cmd)}`, () => {
+50 |       expect(isNoopBashCommand(cmd)).toBe(true)
+                                          ^
+error: expect(received).toBe(expected)
+
+Expected: true
+Received: false
+
+      at <anonymous> (/Users/logan/Documents/DEV/mimo-code/packages/cli/test/session/degenerate-generation.test.ts:50:38)
+(fail) isNoopBashCommand > classifies literal no-op: "echo 'quoted words'" [0.03ms]
+45 |     "true ;",
+46 |   ]
+47 | 
+48 |   for (const cmd of noopYes) {
+49 |     test(`classifies literal no-op: ${JSON.stringify(cmd)}`, () => {
+50 |       expect(isNoopBashCommand(cmd)).toBe(true)
+                                          ^
+error: expect(received).toBe(expected)
+
+Expected: true
+Received: false
+
+      at <anonymous> (/Users/logan/Documents/DEV/mimo-code/packages/cli/test/session/degenerate-generation.test.ts:50:38)
+(fail) isNoopBashCommand > classifies literal no-op: "echo use read tool now" [0.02ms]
+45 |     "true ;",
+46 |   ]
+47 | 
+48 |   for (const cmd of noopYes) {
+49 |     test(`classifies literal no-op: ${JSON.stringify(cmd)}`, () => {
+50 |       expect(isNoopBashCommand(cmd)).toBe(true)
+                                          ^
+error: expect(received).toBe(expected)
+
+Expected: true
+Received: false
+
+      at <anonymous> (/Users/logan/Documents/DEV/mimo-code/packages/cli/test/session/degenerate-generation.test.ts:50:38)
+(fail) isNoopBashCommand > classifies literal no-op: "printf x" [0.02ms]
+45 |     "true ;",
+46 |   ]
+47 | 
+48 |   for (const cmd of noopYes) {
+49 |     test(`classifies literal no-op: ${JSON.stringify(cmd)}`, () => {
+50 |       expect(isNoopBashCommand(cmd)).toBe(true)
+                                          ^
+error: expect(received).toBe(expected)
+
+Expected: true
+Received: false
+
+      at <anonymous> (/Users/logan/Documents/DEV/mimo-code/packages/cli/test/session/degenerate-generation.test.ts:50:38)
+(fail) isNoopBashCommand > classifies literal no-op: "printf \"x\\n\"" [0.05ms]
+45 |     "true ;",
+46 |   ]
+47 | 
+48 |   for (const cmd of noopYes) {
+49 |     test(`classifies literal no-op: ${JSON.stringify(cmd)}`, () => {
+50 |       expect(isNoopBashCommand(cmd)).toBe(true)
+                                          ^
+error: expect(received).toBe(expected)
+
+Expected: true
+Received: false
+
+      at <anonymous> (/Users/logan/Documents/DEV/mimo-code/packages/cli/test/session/degenerate-generation.test.ts:50:38)
+(fail) isNoopBashCommand > classifies literal no-op: "true" [0.03ms]
+45 |     "true ;",
+46 |   ]
+47 | 
+48 |   for (const cmd of noopYes) {
+49 |     test(`classifies literal no-op: ${JSON.stringify(cmd)}`, () => {
+50 |       expect(isNoopBashCommand(cmd)).toBe(true)
+                                          ^
+error: expect(received).toBe(expected)
+
+Expected: true
+Received: false
+
+      at <anonymous> (/Users/logan/Documents/DEV/mimo-code/packages/cli/test/session/degenerate-generation.test.ts:50:38)
+(fail) isNoopBashCommand > classifies literal no-op: ":" [0.03ms]
+45 |     "true ;",
+46 |   ]
+47 | 
+48 |   for (const cmd of noopYes) {
+49 |     test(`classifies literal no-op: ${JSON.stringify(cmd)}`, () => {
+50 |       expect(isNoopBashCommand(cmd)).toBe(true)
+                                          ^
+error: expect(received).toBe(expected)
+
+Expected: true
+Received: false
+
+      at <anonymous> (/Users/logan/Documents/DEV/mimo-code/packages/cli/test/session/degenerate-generation.test.ts:50:38)
+(fail) isNoopBashCommand > classifies literal no-op: "/bin/echo hi" [0.02ms]
+45 |     "true ;",
+46 |   ]
+47 | 
+48 |   for (const cmd of noopYes) {
+49 |     test(`classifies literal no-op: ${JSON.stringify(cmd)}`, () => {
+50 |       expect(isNoopBashCommand(cmd)).toBe(true)
+                                          ^
+error: expect(received).toBe(expected)
+
+Expected: true
+Received: false
+
+      at <anonymous> (/Users/logan/Documents/DEV/mimo-code/packages/cli/test/session/degenerate-generation.test.ts:50:38)
+(fail) isNoopBashCommand > classifies literal no-op: "echo final;" [0.02ms]
+45 |     "true ;",
+46 |   ]
+47 | 
+48 |   for (const cmd of noopYes) {
+49 |     test(`classifies literal no-op: ${JSON.stringify(cmd)}`, () => {
+50 |       expect(isNoopBashCommand(cmd)).toBe(true)
+                                          ^
+error: expect(received).toBe(expected)
+
+Expected: true
+Received: false
+
+      at <anonymous> (/Users/logan/Documents/DEV/mimo-code/packages/cli/test/session/degenerate-generation.test.ts:50:38)
+(fail) isNoopBashCommand > classifies literal no-op: "echo hello world" [0.02ms]
+64 |     ...extra,
+65 |   })
+66 | 
+67 |   test("four trailing literal echoes with varying strings trigger noop-bash", () => {
+68 |     const finding = findNoopBashRun([echo("use read tool now"), echo("final"), echo("grading"), echo("now")])
+69 |     expect(finding?.kind).toBe("noop-bash")
+                               ^
+error: expect(received).toBe(expected)
+
+Expected: "noop-bash"
+Received: undefined
+
+      at <anonymous> (/Users/logan/Documents/DEV/mimo-code/packages/cli/test/session/degenerate-generation.test.ts:69:27)
+(fail) findNoopBashRun > four trailing literal echoes with varying strings trigger noop-bash [0.07ms]
+101 |       echo("two", { pid: "p2" }),
+102 |       echo("three", { pid: "p3" }),
+103 |       echo("four", { pid: "p4" }),
+104 |       echo("four", { pid: "p4" }),
+105 |     ]
+106 |     expect(findNoopBashRun(tools)?.kind).toBe("noop-bash")
+                                               ^
+error: expect(received).toBe(expected)
+
+Expected: "noop-bash"
+Received: undefined
+
+      at <anonymous> (/Users/logan/Documents/DEV/mimo-code/packages/cli/test/session/degenerate-generation.test.ts:106:42)
+(fail) findNoopBashRun > pid dedup still counts four distinct calls [0.05ms]
+106 |     expect(findNoopBashRun(tools)?.kind).toBe("noop-bash")
+107 |   })
+108 | 
+109 |   test("unknown trailing command is skipped without breaking the run", () => {
+110 |     const tools = [echo("one"), echo("two"), echo("three"), echo("four"), { tool: "bash", command: "" }]
+111 |     expect(findNoopBashRun(tools)?.kind).toBe("noop-bash")
+                                               ^
+error: expect(received).toBe(expected)
+
+Expected: "noop-bash"
+Received: undefined
+
+      at <anonymous> (/Users/logan/Documents/DEV/mimo-code/packages/cli/test/session/degenerate-generation.test.ts:111:42)
+(fail) findNoopBashRun > unknown trailing command is skipped without breaking the run [0.03ms]
+123 | 
+124 | describe("findTextDegeneration", () => {
+125 |   test("a three-line block repeated three times triggers repeat", () => {
+126 |     const text = repeatBlock(["alpha beta", "gamma delta", "epsilon zeta"], 3)
+127 |     const finding = findTextDegeneration(text)
+128 |     expect(finding?.kind).toBe("repeat")
+                                ^
+error: expect(received).toBe(expected)
+
+Expected: "repeat"
+Received: undefined
+
+      at <anonymous> (/Users/logan/Documents/DEV/mimo-code/packages/cli/test/session/degenerate-generation.test.ts:128:27)
+(fail) findTextDegeneration > a three-line block repeated three times triggers repeat [0.12ms]
+130 |     expect(finding?.pattern).toContain("alpha beta")
+131 |   })
+132 | 
+133 |   test("a two-line block repeated three times triggers repeat (period derived)", () => {
+134 |     const text = repeatBlock(["line one here", "line two here"], 3)
+135 |     expect(findTextDegeneration(text)?.kind).toBe("repeat")
+                                                   ^
+error: expect(received).toBe(expected)
+
+Expected: "repeat"
+Received: undefined
+
+      at <anonymous> (/Users/logan/Documents/DEV/mimo-code/packages/cli/test/session/degenerate-generation.test.ts:135:46)
+(fail) findTextDegeneration > a two-line block repeated three times triggers repeat (period derived) [0.04ms]
+137 | 
+138 |   test("a single line needs four copies", () => {
+139 |     const line3 = repeatBlock(["echoed line with content"], 3)
+140 |     expect(findTextDegeneration(line3)).toBeNull()
+141 |     const line4 = repeatBlock(["echoed line with content"], 4)
+142 |     expect(findTextDegeneration(line4)?.kind).toBe("repeat")
+                                                    ^
+error: expect(received).toBe(expected)
+
+Expected: "repeat"
+Received: undefined
+
+      at <anonymous> (/Users/logan/Documents/DEV/mimo-code/packages/cli/test/session/degenerate-generation.test.ts:142:47)
+(fail) findTextDegeneration > a single line needs four copies [0.03ms]
+153 |   })
+154 | 
+155 |   test("twelve bare integer tokens stepping +1 trigger sequence", () => {
+156 |     const text = Array.from({ length: 12 }, (_, i) => line(String(i + 1))).join("")
+157 |     const finding = findTextDegeneration(text)
+158 |     expect(finding?.kind).toBe("sequence")
+                                ^
+error: expect(received).toBe(expected)
+
+Expected: "sequence"
+Received: undefined
+
+      at <anonymous> (/Users/logan/Documents/DEV/mimo-code/packages/cli/test/session/degenerate-generation.test.ts:158:27)
+(fail) findTextDegeneration > twelve bare integer tokens stepping +1 trigger sequence [0.10ms]
+170 |   })
+171 | 
+172 |   test("bijective base-26 letters stepping +1 trigger sequence", () => {
+173 |     const text = Array.from({ length: 12 }, (_, i) => line(String.fromCharCode(97 + i))).join("")
+174 |     const finding = findTextDegeneration(text)
+175 |     expect(finding?.kind).toBe("sequence")
+                                ^
+error: expect(received).toBe(expected)
+
+Expected: "sequence"
+Received: undefined
+
+      at <anonymous> (/Users/logan/Documents/DEV/mimo-code/packages/cli/test/session/degenerate-generation.test.ts:175:27)
+(fail) findTextDegeneration > bijective base-26 letters stepping +1 trigger sequence [0.04ms]
+176 |     expect(finding?.pattern).toBe("a…l")
+177 |   })
+178 | 
+179 |   test("multi-letter base-26 steps stepping +1 trigger sequence", () => {
+180 |     const text = Array.from({ length: 12 }, (_, i) => line("a" + String.fromCharCode(97 + i))).join("")
+181 |     expect(findTextDegeneration(text)?.kind).toBe("sequence")
+                                                   ^
+error: expect(received).toBe(expected)
+
+Expected: "sequence"
+Received: undefined
+
+      at <anonymous> (/Users/logan/Documents/DEV/mimo-code/packages/cli/test/session/degenerate-generation.test.ts:181:46)
+(fail) findTextDegeneration > multi-letter base-26 steps stepping +1 trigger sequence [0.03ms]
+184 |   test("a 32-char string streamed four times without newlines triggers stream-repeat", () => {
+185 |     const seed = "the quick brown fox jumps over la"
+186 |     expect(seed.length).toBeGreaterThanOrEqual(32)
+187 |     const text = seed.repeat(4)
+188 |     const finding = findTextDegeneration(text)
+189 |     expect(finding?.kind).toBe("stream-repeat")
+                                ^
+error: expect(received).toBe(expected)
+
+Expected: "stream-repeat"
+Received: undefined
+
+      at <anonymous> (/Users/logan/Documents/DEV/mimo-code/packages/cli/test/session/degenerate-generation.test.ts:189:27)
+(fail) findTextDegeneration > a 32-char string streamed four times without newlines triggers stream-repeat [0.03ms]
+195 |     expect(findTextDegeneration(seed.repeat(3))).toBeNull()
+196 |   })
+197 | 
+198 |   test("short-period no-newline stream is caught at its super-period", () => {
+199 |     const text = "very ".repeat(40)
+200 |     expect(findTextDegeneration(text)?.kind).toBe("stream-repeat")
+                                                   ^
+error: expect(received).toBe(expected)
+
+Expected: "stream-repeat"
+Received: undefined
+
+      at <anonymous> (/Users/logan/Documents/DEV/mimo-code/packages/cli/test/session/degenerate-generation.test.ts:200:46)
+(fail) findTextDegeneration > short-period no-newline stream is caught at its super-period [0.03ms]
+214 | describe("degenerateRecoveryText / noopBashRecoveryText", () => {
+215 |   const finding: DegenerateFinding = { channel: "text", kind: "repeat", pattern: "alpha beta" }
+216 | 
+217 |   test("first attempt names the pattern in a system-reminder", () => {
+218 |     const text = degenerateRecoveryText(finding, 0)
+219 |     expect(text).toContain("<system-reminder>")
+                       ^
+error: expect(received).toContain(expected)
+
+Expected to contain: "<system-reminder>"
+Received: ""
+
+      at <anonymous> (/Users/logan/Documents/DEV/mimo-code/packages/cli/test/session/degenerate-generation.test.ts:219:18)
+(fail) degenerateRecoveryText / noopBashRecoveryText > first attempt names the pattern in a system-reminder [0.03ms]
+219 |     expect(text).toContain("<system-reminder>")
+220 |     expect(text).toContain("alpha beta")
+221 |   })
+222 | 
+223 |   test("later attempt escalates tone", () => {
+224 |     expect(degenerateRecoveryText(finding, 1)).toContain("CRITICAL")
+                                                     ^
+error: expect(received).toContain(expected)
+
+Expected to contain: "CRITICAL"
+Received: ""
+
+      at <anonymous> (/Users/logan/Documents/DEV/mimo-code/packages/cli/test/session/degenerate-generation.test.ts:224:48)
+(fail) degenerateRecoveryText / noopBashRecoveryText > later attempt escalates tone [0.02ms]
+224 |     expect(degenerateRecoveryText(finding, 1)).toContain("CRITICAL")
+225 |   })
+226 | 
+227 |   test("noop-bash recovery names the pattern and the echo behavior", () => {
+228 |     const text = noopBashRecoveryText({ channel: "tool", kind: "noop-bash", pattern: "4 consecutive" })
+229 |     expect(text).toContain("<system-reminder>")
+                       ^
+error: expect(received).toContain(expected)
+
+Expected to contain: "<system-reminder>"
+Received: ""
+
+      at <anonymous> (/Users/logan/Documents/DEV/mimo-code/packages/cli/test/session/degenerate-generation.test.ts:229:18)
+(fail) degenerateRecoveryText / noopBashRecoveryText > noop-bash recovery names the pattern and the echo behavior [0.03ms]
+243 |     let finding: DegenerateFinding | undefined
+244 |     for (let i = 0; i < text.length; i += 8) {
+245 |       finding = monitor.appendText(text.slice(i, i + 8))
+246 |       if (finding) break
+247 |     }
+248 |     expect(finding?.kind).toBe("repeat")
+                                ^
+error: expect(received).toBe(expected)
+
+Expected: "repeat"
+Received: undefined
+
+      at <anonymous> (/Users/logan/Documents/DEV/mimo-code/packages/cli/test/session/degenerate-generation.test.ts:248:27)
+(fail) DegenerateGenerationMonitor > streams a repeating block into a finding and reset clears state [0.05ms]
+253 |   test("collects trailing bash calls into a noop-bash finding", () => {
+254 |     const monitor = createDegenerateGenerationMonitor()
+255 |     expect(monitor.appendTool("bash", { command: "echo one" })).toBeUndefined()
+256 |     expect(monitor.appendTool("bash", { command: "echo two" })).toBeUndefined()
+257 |     expect(monitor.appendTool("bash", { command: "echo three" })).toBeUndefined()
+258 |     expect(monitor.appendTool("bash", { command: "echo four" })?.kind).toBe("noop-bash")
+                                                                             ^
+error: expect(received).toBe(expected)
+
+Expected: "noop-bash"
+Received: undefined
+
+      at <anonymous> (/Users/logan/Documents/DEV/mimo-code/packages/cli/test/session/degenerate-generation.test.ts:258:72)
+(fail) DegenerateGenerationMonitor > collects trailing bash calls into a noop-bash finding [0.03ms]
+
+ 28 pass
+ 27 fail
+ 66 expect() calls
+Ran 55 tests across 1 file. [9.00ms]

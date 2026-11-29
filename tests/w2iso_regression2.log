@@ -1,0 +1,16 @@
+== step 0: snapshot of the working fix -> /private/var/folders/8z/h73xmj297g1995r1d9q6dc2r0000gn/T/opencode/vw-eval_run.fixed.py ==
+a50359476eeaed72254f56b96d2534e9
+== step 1: GREEN on the fix ==
+green_exit=0
+Ran 8 tests in 6.154s
+OK
+== step 2: revert to 6bafc01 (before seed_state_db + setup-failure) — MUST FAIL ==
+revert_exit=1
+FAIL: test_seed_state_db_scrubs_content_tables (tests.test_eval_isolation.EvalIsolationTest)
+FAIL: test_setup_failure_is_indeterminate (tests.test_eval_isolation.EvalIsolationTest)
+Ran 8 tests in 1.279s
+FAILED (failures=2)
+== step 3: restore from snapshot — MUST PASS ==
+restore_exit=0
+Ran 8 tests in 6.059s
+OK

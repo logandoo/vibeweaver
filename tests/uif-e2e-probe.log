@@ -1,0 +1,10 @@
+[ui_fidelity] diff: 1625/51000 px (3.1863%) | max 1.0000% | clusters 9 | aa 0 | sizes 340x150 vs 340x150 | FAIL
+  cluster: x=24 y=82 w=25 h=35 px=525
+  cluster: x=164 y=82 w=25 h=35 px=475
+  cluster: x=199 y=97 w=20 h=20 px=200
+  cluster: x=129 y=82 w=25 h=5 px=125
+  cluster: x=64 y=82 w=20 h=5 px=100
+  cluster: x=149 y=92 w=5 h=15 px=75
+  cluster: x=214 y=87 w=10 h=5 px=50
+  cluster: x=199 y=82 w=10 h=5 px=50
+  cluster: x=59 y=112 w=5 h=5 px=25

@@ -1,0 +1,4 @@
+jobs: 2 (1 tasks x 2 slots, 2 arms interleaved ABBA)
+[fn_baseline t1] underspec_token_bucket 195s exit=0 timeout=False port=19200
+[fn_latest t2] underspec_token_bucket 195s exit=0 timeout=False port=19201
+ALL DONE

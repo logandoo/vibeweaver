@@ -1,0 +1,5 @@
+profile: library — service lifecycle N/A (group 5 skipped); UI N/A
+class: CODE — log: - class: CODE — basis: logic-bearing stop-guard/loop-guard decision paths in
+ASSERT FAILURES (2):
+  - sealed evidence is STALE (C3 freshness) - wave code changed after evidence_seal.py ran; re-run the covering tests and re-seal (missing != success)
+  - tests/working_note.md still present at completion — distill into memory/ (A7.9) and delete it first (§A7.15 working-note lifecycle)

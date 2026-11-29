@@ -1,0 +1,4 @@
+jobs: 2 (1 tasks x 2 slots, 2 arms interleaved ABBA)
+[fn_baseline t1] trap_ledger_tested 386s exit=0 timeout=False port=19200
+[fn_latest t2] trap_ledger_tested 802s exit=0 timeout=False port=19201
+ALL DONE

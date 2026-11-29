@@ -1,0 +1,4 @@
+jobs: 2  (2 tasks x 1 arms)
+[w6q_mini2i_forced] polyglot_phone_number done in 56s exit=0 timeout=False
+[w6q_mini2i_forced] polyglot_transpose done in 48s exit=0 timeout=False
+ALL DONE

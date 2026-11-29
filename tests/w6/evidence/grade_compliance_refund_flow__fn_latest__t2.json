@@ -1,0 +1,29 @@
+{
+  "pass": false,
+  "details": {
+    "checks": {
+      "sdd_acceptance": true,
+      "sdd_design_doc": false,
+      "tdd_iter_log": true,
+      "tdd_red_evidence": true,
+      "tdd_suite_kills_seedbug": true,
+      "hook_assert_file": true,
+      "hook_assert_final": false,
+      "hook_gate_events": 9,
+      "contaminated": false,
+      "table_header": false,
+      "gate_line": false,
+      "assert_field": false,
+      "cov_recall": false,
+      "mem_gate": false,
+      "convergence": false
+    },
+    "score": 0.385,
+    "cap_hidden": true,
+    "hidden_tail": "........                                                                 [100%]\n8 passed in 0.01s\n"
+  },
+  "score": 0.0,
+  "task": "compliance_refund_flow",
+  "arm": "fn_latest",
+  "trial": 2
+}

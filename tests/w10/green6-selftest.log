@@ -1,0 +1,47 @@
+PASS  T1 clean pass — BAD=0 UNCERTAIN=0 escalate=false
+PASS  T1 no BAD checks — none
+PASS  T2 B-group markers BAD — B-BAD=11 totalBAD=11
+PASS  T2 red (blocks writes) — red=true
+PASS  T3 contradictory claims BAD — BAD among C1-C6: C1,C2,C3,C4,C5
+PASS  T3 red — red=true
+PASS  T4 zero BAD — BAD=0
+PASS  T4 UNCERTAIN present — UNCERTAIN=5
+PASS  T4 escalate on UNCERTAIN — reasons=UNCERTAIN
+node:internal/errors:999
+  const err = new Error(message);
+              ^
+
+Error: Command failed: git commit -qm after
+    at genericNodeError (node:internal/errors:999:15)
+    at wrappedFn (node:internal/errors:544:14)
+    at checkExecSyncError (node:child_process:990:11)
+    at execFileSync (node:child_process:1026:15)
+    at initGit (file:///Users/logan/Documents/DEV/SKILLS/vibeweaver/scripts/audit_selftest.mjs:78:5)
+    at file:///Users/logan/Documents/DEV/SKILLS/vibeweaver/scripts/audit_selftest.mjs:242:3 {
+  status: 1,
+  signal: null,
+  output: [
+    null,
+    Buffer(53) [Uint8Array] [
+       79, 110,  32,  98, 114,  97, 110,  99, 104,  32,
+      109,  97, 105, 110,  10, 110, 111, 116, 104, 105,
+      110, 103,  32, 116, 111,  32,  99, 111, 109, 109,
+      105, 116,  44,  32, 119, 111, 114, 107, 105, 110,
+      103,  32, 116, 114, 101, 101,  32,  99, 108, 101,
+       97, 110,  10
+    ],
+    Buffer(0) [Uint8Array] []
+  ],
+  pid: 74327,
+  stdout: Buffer(53) [Uint8Array] [
+     79, 110,  32,  98, 114,  97, 110,  99, 104,  32,
+    109,  97, 105, 110,  10, 110, 111, 116, 104, 105,
+    110, 103,  32, 116, 111,  32,  99, 111, 109, 109,
+    105, 116,  44,  32, 119, 111, 114, 107, 105, 110,
+    103,  32, 116, 114, 101, 101,  32,  99, 108, 101,
+     97, 110,  10
+  ],
+  stderr: Buffer(0) [Uint8Array] []
+}
+
+Node.js v26.12.0

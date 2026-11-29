@@ -1,0 +1,15 @@
+.........................F..................................................................
+======================================================================
+FAIL: test_numstat_and_untracked_stat_delta_is_seen (test_eval_isolation.EvalIsolationTest)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/logan/Documents/DEV/SKILLS/vibeweaver/tests/test_eval_isolation.py", line 207, in test_numstat_and_untracked_stat_delta_is_seen
+    self.assertTrue(iso["host_repo_delta"], "已修改 tracked 文件的追加必须被 numstat 差分看到")
+AssertionError: [] is not true : 已修改 tracked 文件的追加必须被 numstat 差分看到
+
+----------------------------------------------------------------------
+Ran 92 tests in 9.245s
+
+FAILED (failures=1)
+EVAL smoke: indeterminate -> /Users/logan/Documents/DEV/SKILLS/vibeweaver/tests/eval/runs/iso-test-6dce59e8
+EVAL smoke: pass -> /var/folders/8z/h73xmj297g1995r1d9q6dc2r0000gn/T/vw-v2-out-88w6ui6i

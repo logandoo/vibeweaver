@@ -1,0 +1,17 @@
+# E1 — gate plugin compaction hooks (repo SoT)
+$ grep -an 'compacting\|compactStateBundle\|memoryDeliveries\|system.transform\|autocontinue' vibeweaver-gate.js
+16:// (experimental.session.compacting), a resume bundle is injected on the
+385:  pendingResume: new Set(), // sessionIDs: a compaction happened, inject on that session's next system transform
+435:function compactStateBundle(root) {
+495:    const md = st.memoryDeliveries && typeof st.memoryDeliveries === "object" ? st.memoryDeliveries : {}
+497:    st.memoryDeliveries = md
+656:    "experimental.session.compacting": async (input, output) => {
+662:        output.context.push(compactStateBundle(root))
+668:    "experimental.chat.system.transform": async (input, output) => {
+676:          output.system.push(compactStateBundle(root))
+
+# no output.prompt usage (token/summary-reduction absent):
+$ grep -n 'output.prompt' vibeweaver-gate.js → 0 hits
+
+# sha256:
+ae06da967a311a3df29d03aa63b74142e753a9cc56b58bb47c14a871260be603  vibeweaver-gate.js

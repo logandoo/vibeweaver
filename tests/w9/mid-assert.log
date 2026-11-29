@@ -1,0 +1,4 @@
+profile: library — service lifecycle N/A (group 5 skipped)
+class: CODE — log: - class: CODE — logic-bearing scanner rules (`scan_secrets.py`, `assert_arti
+ASSERT FAILURES (1):
+  - sealed evidence is STALE (C3 freshness) - wave code changed after evidence_seal.py ran; re-run the covering tests and re-seal (missing != success)

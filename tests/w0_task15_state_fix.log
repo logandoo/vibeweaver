@@ -1,0 +1,5 @@
+STATE-SANITIZE: 2 credential finding(s)
+  - .vibeweaver/audit-state.json [generic-credential] sessions.ses_ea5c13f2dffeFlnypIhOd8mcig.reasoningParts.msg_15a5183f90014oXY8rTpRxkXYt
+  - .vibeweaver/audit-state.json [generic-credential] sessions.ses_ea5c13f2dffeFlnypIhOd8mcig.reasoningParts.msg_15a51ad7a001Hal0yC92gPCbxa
+  (values redacted from this report)
+STATE-SANITIZE: fixed 1 file(s)

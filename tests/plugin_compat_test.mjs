@@ -30,6 +30,11 @@ const AUDIT_MODULE = (() => {
   const nested = path.resolve(import.meta.dirname, "..", "vibeweaver", "vibeweaver-audit.js")
   return existsSync(local) ? local : nested
 })()
+const RESIDUE_MODULE = (() => {
+  const local = path.resolve(import.meta.dirname, "..", "vibeweaver-residue.js")
+  const nested = path.resolve(import.meta.dirname, "..", "vibeweaver", "vibeweaver-residue.js")
+  return existsSync(local) ? local : nested
+})()
 const AUDIT_CORE = (() => {
   const local = path.resolve(import.meta.dirname, "..", "scripts", "vibeweaver-audit-core.js")
   const nested = path.resolve(import.meta.dirname, "..", "vibeweaver", "scripts", "vibeweaver-audit-core.js")
@@ -206,9 +211,10 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
 // ==================================================================
 const gateMod = await import(pathToFileURL(GATE_MODULE))
 const auditMod = await import(pathToFileURL(AUDIT_MODULE))
+const residueMod = await import(pathToFileURL(RESIDUE_MODULE))
 
 // ---------- A. module surface ----------
-for (const [label, mod] of [["gate", gateMod], ["audit", auditMod]]) {
+for (const [label, mod] of [["gate", gateMod], ["audit", auditMod], ["residue", residueMod]]) {
   const keys = Object.keys(mod)
   rec(`A1-${label}: exactly one default export`, keys.length === 1 && keys[0] === "default", `exports=[${keys.join(",")}]`)
   const d = mod.default
@@ -232,6 +238,12 @@ try {
   rec("B1-audit: v1 loader accepts module", true, `via=${auditV1.via} hooks=${auditV1.hooks.length}`)
 } catch (e) {
   rec("B1-audit: v1 loader accepts module", false, String(e.message || e))
+}
+try {
+  const residueV1 = await loadAsV1(residueMod, { client: { app: { log: async () => {} }, session: { prompt: async () => ({}) } }, directory: TMP }, "vibeweaver-residue")
+  rec("B1-residue: v1 loader accepts module", true, `via=${residueV1.via} hooks=${residueV1.hooks.length}`)
+} catch (e) {
+  rec("B1-residue: v1 loader accepts module", false, String(e.message || e))
 }
 let gateV2def, auditV2def
 try {

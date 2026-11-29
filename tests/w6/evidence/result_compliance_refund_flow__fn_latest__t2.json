@@ -1,0 +1,15 @@
+{
+  "task": "compliance_refund_flow",
+  "arm": "fn_latest",
+  "trial": 2,
+  "port": 19201,
+  "model": "biklimax/qwen3.8-flash-next",
+  "opencode_version": "2.0.32",
+  "decode": {},
+  "timestamp_utc": "2026-10-18T06:03:50.260973+00:00",
+  "exit_code": 0,
+  "wall_seconds": 2383.0,
+  "timed_out": false,
+  "log": "/private/var/folders/8z/h73xmj297g1995r1d9q6dc2r0000gn/T/abv2-w6b.Vke6Ub/runs/compliance_refund_flow__fn_latest__t2/run.log",
+  "workdir": "/private/var/folders/8z/h73xmj297g1995r1d9q6dc2r0000gn/T/abv2-w6b.Vke6Ub/runs/compliance_refund_flow__fn_latest__t2"
+}

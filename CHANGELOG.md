@@ -6,6 +6,13 @@
 
 ---
 
+## 2026-11-29 W37 — design-first UI spec · interface-copy discipline · residue closure
+
+- **Design spec first.** `PAGE_DESIGN.html` is now a UI design spec: philosophy · palette with measured WCAG contrast · system tokens · high-fidelity screens, plus the machine-readable `vw-design-tokens` block the implementation must consume (`--vw-*`). New lazy companion `UI_DESIGN.md` (Read Contract R12).
+- **Interface copy.** Shipped UI carries product meaning only — `UC-META` / `UC-HOWTO` / `UC-AUTHOR` / `UC-PLACEHOLDER` are hard failures; Vue/Svelte `{{}}` and JSX `${}` are dialect syntax, not debris.
+- **Residue closure (COV-14).** `tests/residue.json` gives every leftover an owner (`agent|human`; human needs an allowlisted reason **and** an on-disk authority). A new plugin re-enters the same session through the SDK prompt channel until no agent-owned item is open; the audit core's B13 rejects `Residue: closed` over an open ledger.
+- **Suites:** `audit_selftest` 602 fixture checks · `mutation_sweep` 50 mutations · `plugin_compat` 89/89 · `mini_gate` 62/62 · `test_residue_engine` 74/0 · `test_ui_design_core` 67/0.
+
 ## 2026-11-23：F19 封条修复 + 巨文件治理（source ratchet / artifact / repo budget）
 
 - **F19**：`tests/gate_result.json` 与 `.vibeweaver/**` 移出 evidence seal/freshness，只记录 informational digest；legacy machine entries 兼容；CODE/CONFIG PASS 必须有真实、存在、非空证据；S71–S80 + F19a/F19b 回归。

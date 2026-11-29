@@ -1,0 +1,37 @@
+== mm_probe selftest ==
+probe image written: /var/folders/8z/h73xmj297g1995r1d9q6dc2r0000gn/T/mmprobe-seed-eq82c86b/probe_vision.png
+ground truth (hashed) written: /var/folders/8z/h73xmj297g1995r1d9q6dc2r0000gn/T/mmprobe-seed-eq82c86b/probe_vision.expected
+Now Read the PNG with the Read tool, report the token + color,
+then run: --check <reported-token> <reported-color>
+token: OK (10 chars exact) | color: OK
+PASS: model perceives images (10/10 chars, color OK)
+token: MISMATCH (10 chars exact) | color: MISMATCH
+FAIL: token mismatch — a one-char vision misread FAILS the probe by design (the expected file is brute-force-proof): re-Read tests/probe_vision.png and retry; if it keeps failing fall back to mm-sensor / direct read
+selftest PASS: 28 alphabet chars, all pairwise glyph distance >= 4 (of 35 bits), PNG roundtrip OK
+exit=0
+
+== mm_probe expected-file / wrong-answer probe ==
+keys: ['color_hash', 'salt', 'token_hash', 'token_len', 'v']
+has token_hashes: False
+has plaintext token: False
+iterations marker present: True
+token: MISMATCH (10 chars exact) | color: MISMATCH
+FAIL: token mismatch — a one-char vision misread FAILS the probe by design (the expected file is brute-force-proof): re-Read tests/probe_vision.png and retry; if it keeps failing fall back to mm-sensor / direct read
+wrong-answer exit=1
+
+== peek_check synthetic ==
+peek_check.py: scanned 2 run(s); contaminated: 1
+  PEEKED task__armA__t1 — hidden-tests (1 hit(s))
+  clean  task__armB__t1
+flags written: /var/folders/8z/h73xmj297g1995r1d9q6dc2r0000gn/T/tmp.4UNn8UXtzx/flags.json
+flagged: ['task__armA__t1']
+peek_check assertion: PASS
+
+== harden_env live scrub ==
+leaks: []
+PWD: /var/folders/8z/h73xmj297g1995r1d9q6dc2r0000gn/T/envprobe-rfb827ir  # placeholder temp path, not a credential
+XDG_DATA_HOME: /var/folders/8z/h73xmj297g1995r1d9q6dc2r0000gn/T/envprobe-rfb827ir/.run_data
+ABV2_WS present: False
+PATH: /Users/logan/.cargo/bin:/Users/logan/.opencode/bin:/usr/local/bin:/System/Cryptexes/App/usr/bin:/usr/bin:/bin:/usr/sbin:/sbin:/var/run/com.apple.security.cryptexd/codex.system/bootstrap/usr/local/bin:/var/run/com.apple.security.cryptexd/codex.system/bootstrap/usr/bin:/var/run/com.apple.security.cryptexd/codex.system/bootstrap/usr/appleinternal/bin:/pkg/env/global/bin:/Applications/VMware Fusion.app/Contents/Public:/opt/homebrew/bin:/Applications/Ghostty.app/Contents/MacOS
+opencode under scrubbed env: 0 opencode v2.0.32 
+harden_env live assertion: PASS

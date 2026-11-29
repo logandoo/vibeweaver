@@ -41,10 +41,12 @@ TOP_LEVEL_FILES = {
     "WORKFLOWS_EXTENDED.md",
     "VERIFICATION_UPGRADES.md",
     "MULTI_AGENT.md",
+    "UI_DESIGN.md",
     "install.sh",
     "install.bat",
     "vibeweaver-gate.js",
     "vibeweaver-audit.js",
+    "vibeweaver-residue.js",
 }
 # W25 multi-agent modules — named explicitly on top of the suffix rule below:
 # the release integrity root must detect tampering with the multi-agent

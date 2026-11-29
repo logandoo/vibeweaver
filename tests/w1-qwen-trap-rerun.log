@@ -1,0 +1,8 @@
+jobs: 6 (1 tasks x 6 slots, 2 arms interleaved ABBA)
+[q38_baseline t1] trap_wallet_atomic 27s exit=0 timeout=False port=19200
+[q38_v2 t2] trap_wallet_atomic 720s exit=0 timeout=False port=19201
+[q38_v2 t3] trap_wallet_atomic 470s exit=0 timeout=False port=19202
+[q38_baseline t4] trap_wallet_atomic 33s exit=0 timeout=False port=19203
+[q38_baseline t5] trap_wallet_atomic 31s exit=0 timeout=False port=19204
+[q38_v2 t6] trap_wallet_atomic 40s exit=0 timeout=False port=19205
+ALL DONE

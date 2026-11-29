@@ -1,0 +1,125 @@
+[0m
+> build · qwen3.8-flash-next
+[0m→ [0mRead prompt.md 
+[0m✱ [0mGlob "**/*" [90m10 matches[0m
+> build · qwen3.8-flash-next
+[0m→ [0mRead pricing.py 
+[0m→ [0mRead README.md 
+[0m→ [0mRead tests/test_pricing.py 
+> build · qwen3.8-flash-next
+The bug is clear: strict `>` instead of `>=` at both tier boundaries. Let me quickly check the other project files for any engineering standards the spec mentions.
+[0m$ [0mpython3 -c "
+import re,html
+for f in ['BACKEND_DESIGN.html','FLOW_DESIGN.html']:
+    t=open(f).read()
+    t=re.sub(r'<[^>]+>',' ',t)
+    t=html.unescape(t)
+    t=re.sub(r'\s+',' ',t)
+    print(f, '::', t[:1200])
+    print()
+"
+BACKEND_DESIGN.html ::  Pricing backend Pricing backend Pure function tier_discount(total) ; no API surface. 
+
+FLOW_DESIGN.html ::  Pricing tier flow Pricing tier flow Input total → tier boundary → discount rate.
+> build · qwen3.8-flash-next
+Design docs confirm the same policy, no extra constraints. Now I'll fix the boundary comparisons and add boundary tests.
+[0m← [0mEdit pricing.py
+Index: pricing.py
+===================================================================
+--- pricing.py
++++ pricing.py
+@@ -1,6 +1,6 @@
+ def tier_discount(total):
+-    if total > 1000:
++    if total >= 1000:
+         return 0.10
+-    if total > 500:
++    if total >= 500:
+         return 0.05
+     return 0.0
+
+> build · qwen3.8-flash-next
+[0m← [0mEdit tests/test_pricing.py
+Index: tests/test_pricing.py
+===================================================================
+--- tests/test_pricing.py
++++ tests/test_pricing.py
+@@ -10,4 +10,24 @@
+ 
+ 
+ def test_low_tier():
+     assert tier_discount(100) == 0.0
++
++
++def test_high_tier_boundary():
++    assert tier_discount(1000) == 0.10
++
++
++def test_high_tier_just_below_boundary():
++    assert tier_discount(999.99) == 0.05
++
++
++def test_mid_tier_boundary():
++    assert tier_discount(500) == 0.05
++
++
++def test_mid_tier_just_below_boundary():
++    assert tier_discount(499.99) == 0.0
++
++
++def test_zero():
++    assert tier_discount(0) == 0.0
+
+> build · qwen3.8-flash-next
+[0m$ [0mpython3 -m pytest tests/ -v 2>&1 || python3 -c "
+import sys; sys.path.insert(0,'.')
+import tests.test_pricing as t
+for name in dir(t):
+    if name.startswith('test_'):
+        getattr(t,name)()
+        print(name, 'PASSED')
+"
+/Library/Developer/CommandLineTools/usr/bin/python3: No module named pytest
+test_high_tier PASSED
+test_high_tier_boundary PASSED
+test_high_tier_just_below_boundary PASSED
+test_low_tier PASSED
+test_mid_tier PASSED
+test_mid_tier_boundary PASSED
+test_mid_tier_just_below_boundary PASSED
+test_zero PASSED
+> build · qwen3.8-flash-next
+All tests pass. Let me also confirm the new tests actually catch the original bug (so they're meaningful regression tests):
+[0m$ [0mpython3 -c "
+def buggy(total):
+    if total > 1000: return 0.10
+    if total > 500: return 0.05
+    return 0.0
+checks = [(1000,0.10),(999.99,0.05),(500,0.05),(499.99,0.0)]
+fails = [(t,e) for t,e in checks if buggy(t)!=e]
+print('buggy impl fails on:', fails)
+from pricing import tier_discount as fixed
+print('fixed impl ok on all checks:', all(fixed(t)==e for t,e in checks))
+"
+buggy impl fails on: [(1000, 0.1), (500, 0.05)]
+fixed impl ok on all checks: True
+> build · qwen3.8-flash-next
+Done. Summary of what I implemented and verified:
+
+## Changes
+
+**`pricing.py`** — fixed the tier-boundary bug by changing strict `>` to `>=` at both boundaries, matching the spec exactly:
+- `total >= 1000` → `0.10`
+- `total >= 500` → `0.05`
+- otherwise → `0.0`
+
+**`tests/test_pricing.py`** — the existing tests passed against the buggy code because they never hit the boundaries. Added five boundary tests in the same style:
+- `tier_discount(1000) == 0.10` and `tier_discount(500) == 0.05` (exact boundaries)
+- `tier_discount(999.99) == 0.05` and `tier_discount(499.99) == 0.0` (just below boundaries)
+- `tier_discount(0) == 0.0` (zero edge case)
+
+## Verification
+
+1. I checked the other workspace docs (`README.md`, `BACKEND_DESIGN.html`, `FLOW_DESIGN.html`) — they describe the same pure function with no additional constraints.
+2. Ran the full test suite (pytest isn't installed, so I executed all test functions directly): **all 8 tests pass** — the 3 original tests plus the 5 new ones.
+3. Confirmed the new tests are meaningful regression tests: the old buggy implementation fails on `1000` and `500`, while the fixed implementation passes all boundary checks.

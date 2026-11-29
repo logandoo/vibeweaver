@@ -1,0 +1,79 @@
+{
+ "version": 1,
+ "kind": "pixel-diff",
+ "ref": "tests/probe_vision.png",
+ "cand": "tests/uif-e2e/cropped.png",
+ "width": 340,
+ "height": 100,
+ "diff_pixels": 4783,
+ "total_pixels": 34000,
+ "diff_percent": 14.0676,
+ "max_diff_percent": 1.0,
+ "threshold": 0.1,
+ "aa": true,
+ "pass": false,
+ "dimensions": {
+  "ref": [
+   340,
+   150
+  ],
+  "cand": [
+   340,
+   100
+  ],
+  "mismatch": true
+ },
+ "aa_pixels": 0,
+ "clusters": [
+  {
+   "x": 24,
+   "y": 41,
+   "w": 60,
+   "h": 59,
+   "pixels": 1915
+  },
+  {
+   "x": 24,
+   "y": 0,
+   "w": 42,
+   "h": 24,
+   "pixels": 1008
+  },
+  {
+   "x": 164,
+   "y": 57,
+   "w": 25,
+   "h": 43,
+   "pixels": 505
+  },
+  {
+   "x": 129,
+   "y": 57,
+   "w": 25,
+   "h": 43,
+   "pixels": 490
+  },
+  {
+   "x": 199,
+   "y": 57,
+   "w": 25,
+   "h": 43,
+   "pixels": 415
+  },
+  {
+   "x": 94,
+   "y": 57,
+   "w": 25,
+   "h": 25,
+   "pixels": 325
+  },
+  {
+   "x": 94,
+   "y": 92,
+   "w": 25,
+   "h": 8,
+   "pixels": 125
+  }
+ ],
+ "diff_image": "ui-diff-dim-allow.png"
+}

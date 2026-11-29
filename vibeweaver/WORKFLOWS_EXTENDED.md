@@ -366,7 +366,9 @@ best, and each fresh window dodges accumulated retrieval degradation
 
 1. **Backlog ledger (machine-checkable stop condition):**
    `tests/backlog.json` — one object per item:
-   `{id, title, acceptanceCriteria: [], priority, passes: false, dependsOn: []}`.
+   `{id, title, acceptanceCriteria: [], priority, passes: false, dependsOn: [],
+   owner: "agent"|"human", authority?}` — `owner` decides who may close the item
+   (unknown ⇒ agent, fail-closed; UI_DESIGN.md §RS2).
    `passes` flips true ONLY with executed-test evidence (COV-1 applies per
    item). Items are sized to Lane S; anything bigger is split BEFORE
    entering the loop — an oversized item exhausts the context mid-item,
@@ -389,7 +391,10 @@ best, and each fresh window dodges accumulated retrieval degradation
    when green. A red commit poisons every later iteration's baseline;
    CI-green-per-commit is the loop's immune system.
 4. **Stop conditions (explicit, never vibes):** `COMPLETE` — every item
-   `passes:true` · `BLOCKED` — needs a human → §3.4 PAUSED packet ·
+   `passes:true` AND `tests/residue.json` holds no open `owner: agent` item
+   (COV-14: the ledger decides, not the narration — UI_DESIGN.md §RS1) ·
+   `BLOCKED` — needs a human →
+   §3.4 PAUSED packet + the item's `authority` proof on disk ·
    `DECIDE` — ambiguity → ADR (AUTO) / ask (GUIDED) · iteration budget
    exhausted — NOT a failure: read the chronicle, top up the budget, rerun.
 5. **HITL before AFK:** run the first iteration(s) supervised (one item,

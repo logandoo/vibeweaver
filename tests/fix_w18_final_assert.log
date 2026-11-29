@@ -1,0 +1,3 @@
+profile: library — service lifecycle N/A (group 5 skipped); UI N/A; new-project gates N/A
+class: CODE — --class flag
+assert_artifacts.py: all 30 checks pass (exit 0)

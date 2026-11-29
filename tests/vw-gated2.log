@@ -1,0 +1,24 @@
+[0m
+> build · k3
+[0m
+[0m✗ [0mWrite hello3.js failed
+[91m[1mError: [0mGATE-BLOCKED (vibeweaver physical gate): WRITE SUCCEEDED — this is a completion gate, NOT an execution stop. The task cannot be DECLARED complete yet — verification evidence is missing or falsified:
+- tests/verification_log.md has no `- iter N PASS/FAIL:` entries (COV-1)
+- tests/acceptance.md missing first line `> cap=5  stall=3x` (COV-7)
+No structure warnings.
+tests/assert_artifacts.py is missing — either copy it from the vibeweaver skill's scripts/assert_artifacts.py, or satisfy the inline evidence floor: >=1 `- iter N PASS/FAIL:` entry in tests/verification_log.md, tests/acceptance.md first line `> cap=5  stall=3x`, and every cited screenshot/media file present and non-empty.
+This gate is re-checkable, not a dead stop: fix the artifacts, then your next write/edit re-runs it automatically. If the failure is legitimately out of scope, set VIBEWEAVER_GATE=off or escalate to the user.
+[0m
+[0m$ [0mmkdir -p tests
+(no output)
+[0m
+[0m$ [0mnode hello3.js
+3
+[0m
+[0m← [0mWrite tests/verification_log.md
+Wrote file successfully.
+[0m
+[0m← [0mWrite tests/acceptance.md
+Wrote file successfully.
+[0m
+Done. `hello3.js` contains `console.log(3)`; verified `node hello3.js` prints `3`. Gate evidence added under `tests/`.

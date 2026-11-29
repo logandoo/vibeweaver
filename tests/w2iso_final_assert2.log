@@ -1,0 +1,4 @@
+profile: library — service lifecycle N/A (group 5 skipped); UI N/A; new-project gates N/A
+class: CODE — log: - class: CODE — basis: scripts/eval_run.py 运行器逻辑（绑定/清洗/越界判定）+ tests/test_eva
+ASSERT FAILURES (1):
+  - evidence lock: EVIDENCE-LOCK FAIL (2): | - verification_log.md line 502 changed after seal | - verification_log.md line 503 changed after seal

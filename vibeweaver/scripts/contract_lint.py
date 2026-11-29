@@ -3,7 +3,7 @@
 
 PLAN W0 Task 3 + Task 8 (minimum): the contract must be internally consistent
 before a release. Checks:
-  * COV-0 exists exactly once; COV numbering is 0..13 with no hole/duplicate
+  * COV-0 exists exactly once; COV numbering is 0..14 with no hole/duplicate
   * the legacy line-176 contradiction ("final answer" + "only tests/") is gone
   * precedence is explicit: COV-0 > line-176 pointer > COV-9
   * banned placeholders outside quotes/code fences
@@ -26,7 +26,7 @@ COMPANIONS = (
     "REFERENCE.md", "APPENDIX.md", "MEMORY_TEMPLATES.md", "MEMORY_RULES.md",
     "TESTING_PROTOCOLS.md", "WORKFLOWS_EXTENDED.md", "VERIFICATION_UPGRADES.md",
 )
-LAZY_COMPANIONS = ("MULTI_AGENT.md", "SCRIPT_TEMPLATES.md")
+LAZY_COMPANIONS = ("MULTI_AGENT.md", "SCRIPT_TEMPLATES.md", "UI_DESIGN.md")
 LAZY_TOKEN_CAP = 20000
 BANNED = (
     "TBD", "handle edge cases", "similar to Task N", "appropriate validation",
@@ -65,7 +65,7 @@ def lint(root):
     if cov0 != 1:
         errors.append("COV-0 must exist exactly once (found %d)" % cov0)
     nums = sorted(int(m) for m in COV_RE.findall(text))
-    expected = list(range(0, 14))
+    expected = list(range(0, 15))
     if nums != expected:
         missing = sorted(set(expected) - set(nums))
         dupes = sorted({n for n in nums if nums.count(n) > 1})

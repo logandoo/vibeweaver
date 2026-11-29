@@ -1,0 +1,2 @@
+class: CODE — log: - class: CODE — harness logic (`runner_v2.py`) + unit tests; eval config and
+{"ok": true, "passes": 33, "fails": [{"code": "14", "severity": "warn", "detail": "secret scan: docs/PLAN_vibeweaver_payload_fixes_20261019.md:84: credential-looking string on an added line \u2014 45 chars matched (redacted) (A4.4 content gate)"}]}
