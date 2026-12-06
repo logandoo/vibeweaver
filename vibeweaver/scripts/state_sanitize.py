@@ -26,7 +26,7 @@ HERE = pathlib.Path(__file__).resolve().parent
 for _cand in (HERE, HERE.parent / "vibeweaver" / "scripts", HERE.parent.parent / "vibeweaver" / "scripts"):
     if (_cand / "scan_secrets.py").is_file() and str(_cand) not in sys.path:
         sys.path.insert(0, str(_cand))
-from scan_secrets import RULES, ALLOW, _generic_is_benign
+from scan_secrets import RULES, PLACEHOLDER, _generic_is_benign
 
 SSHPASS_RE = re.compile(r"(sshpass\s+-p\s+)(\S+)")
 BEARER_RE = re.compile(r"(?i)(authorization:\s*bearer\s+)(\S{12,})")
@@ -53,7 +53,7 @@ def redact_text(text):
             if _name == "generic-credential":
                 if _generic_is_benign(m, out):
                     return m.group(0)
-            if ALLOW.search(out[max(0, m.start() - 30):m.end() + 30]):
+            if PLACEHOLDER.search(out[max(0, m.start() - 30):m.end() + 30]):
                 return m.group(0)
             return _redact_match(_name, m)
         out = rx.sub(repl, out)
