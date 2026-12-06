@@ -29,6 +29,8 @@ node vibeweaver/scripts/audit_selftest.mjs  # 571 fixture checks (T6 skips)
 node vibeweaver/scripts/mutation_sweep.mjs  # 44 mutations, each must be caught
 node tests/plugin_compat_test.mjs           # 82/82 dual loader compat
 node tests/mini_gate_test.mjs               # 62/62 mini checker gate: idle + installers
+node tests/test_residue_engine.mjs          # 74/0 residue guard
+node tests/test_ui_design_core.mjs          # 67/0 UI design core
 | `scripts/audit_selftest.mjs` / `scripts/mutation_sweep.mjs` | 571 fixture checks / 44 mutation checks |
 """
 
@@ -37,6 +39,8 @@ node vibeweaver/scripts/audit_selftest.mjs  # 571 项 fixture 检查（无校准
 node vibeweaver/scripts/mutation_sweep.mjs  # 44 项变异，每项都必须被抓到
 node tests/plugin_compat_test.mjs           # 82/82 双 loader 兼容
 node tests/mini_gate_test.mjs               # 62/62 mini checker gate：v1/v2 write
+node tests/test_residue_engine.mjs          # 74/0 残留守卫
+node tests/test_ui_design_core.mjs          # 67/0 UI 审计器
 | `scripts/audit_selftest.mjs` / `mutation_sweep.mjs` | 571 项 fixture 检查 / 44 项变异检查 |
 """
 
@@ -49,6 +53,8 @@ SELFTEST_RUN = "=== SUMMARY ===\nfixture checks: 571, failures: 0, skipped: 1\n"
 MUTATION_RUN = "=== MUTATION SWEEP: 44 passed, 0 failed ===\n"
 COMPAT_RUN = "=== COMPAT HARNESS: 82/82 passed, 0 failed ===\n"
 MINI_RUN = "RESULT: 62/62 passed, 0 failed\n"
+RESIDUE_RUN = "=== RESIDUE ENGINE: 74 passed, 0 failed ===\n"
+UI_CORE_RUN = "=== UI DESIGN CORE: 67 passed, 0 failed ===\n"
 
 
 def cdc14_17(runs):
@@ -59,7 +65,8 @@ def cdc14_17(runs):
     import sys as _sys
     plat = cdc.PLATFORM
     base = {k: [((v[0], v[1]), None)] for k, v in
-            (("selftest", (571, 0)), ("mutation", (44, 0)), ("compat", (82, 82)))}
+            (("selftest", (571, 0)), ("mutation", (44, 0)), ("compat", (82, 82)),
+             ("residue", (74, 0)), ("ui-core", (67, 0)))}
     tagged = ("node tests/mini_gate_test.mjs  # 62/62 (macOS) / 60/60 (Linux) / "
               "55/55 (Windows) mini checker gate\n")
     cl = cdc.extract_claims(tagged)
@@ -92,7 +99,9 @@ def main():
     rec("CDC1 EN claim shapes extracted",
         en.get("selftest") == [(571, None)] and en.get("mutation") == [(44, None)]
         and en.get("compat") == [((82, 82), None)]
-        and en.get("mini") == [((62, 62), None)],
+        and en.get("mini") == [((62, 62), None)]
+        and en.get("residue") == [(74, None)]
+        and en.get("ui-core") == [(67, None)],
         str(en))
 
     zh = cdc.extract_claims(ZH)
@@ -108,10 +117,13 @@ def main():
         "mutation": cdc.parse_run("mutation", MUTATION_RUN),
         "compat": cdc.parse_run("compat", COMPAT_RUN),
         "mini": cdc.parse_run("mini", MINI_RUN),
+        "residue": cdc.parse_run("residue", RESIDUE_RUN),
+        "ui-core": cdc.parse_run("ui-core", UI_CORE_RUN),
     }
     rec("CDC4 run parsers read SUMMARY lines",
         runs["selftest"] == (571, 0) and runs["mutation"] == (44, 0)
-        and runs["compat"] == (82, 82, 0) and runs["mini"] == (62, 62, 0),
+        and runs["compat"] == (82, 82, 0) and runs["mini"] == (62, 62, 0)
+        and runs["residue"] == (74, 0) and runs["ui-core"] == (67, 0),
         str(runs))
 
     rec("CDC5 matching claims pass silently", cdc.compare_counts(runs, en) == [],
@@ -173,11 +185,15 @@ def main():
         doc_en = ("node vibeweaver/scripts/audit_selftest.mjs  # 571 fixture checks\n"
                   "node vibeweaver/scripts/mutation_sweep.mjs  # 44 mutations\n"
                   "node tests/plugin_compat_test.mjs  # 82/82 dual loader compat\n"
-                  "node tests/mini_gate_test.mjs  # 62/62 mini checker gate\n")
+                  "node tests/mini_gate_test.mjs  # 62/62 mini checker gate\n"
+                  "node tests/test_residue_engine.mjs  # 74/0 residue guard\n"
+                  "node tests/test_ui_design_core.mjs  # 67/0 UI design core\n")
         doc_zh = ("node vibeweaver/scripts/audit_selftest.mjs  # 571 项 fixture 检查\n"
                   "node vibeweaver/scripts/mutation_sweep.mjs  # 44 项变异\n"
                   "node tests/plugin_compat_test.mjs  # 82/82 双 loader 兼容\n"
-                  "node tests/mini_gate_test.mjs  # 62/62 mini checker gate\n")
+                  "node tests/mini_gate_test.mjs  # 62/62 mini checker gate\n"
+                  "node tests/test_residue_engine.mjs  # 74/0 残留守卫\n"
+                  "node tests/test_ui_design_core.mjs  # 67/0 UI 审计器\n")
         (tdp / "README.md").write_text(doc_en, encoding="utf-8")
         (tdp / "README_zh.md").write_text(doc_zh, encoding="utf-8")
         fake = lambda key: (runs[key], None)  # noqa: E731
