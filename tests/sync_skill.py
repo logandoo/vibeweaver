@@ -22,6 +22,7 @@ Usage:
   python3 tests/sync_skill.py --fix           # copy canonical bytes + repin
   python3 tests/sync_skill.py --allow-missing-eval
   python3 tests/sync_skill.py --allow-missing-installed
+  python3 tests/sync_skill.py --fix --sync-bundles --arms q4_full
 
 Exit 0 = every copy and pin agrees. Exit 1 = drift/missing copy/pin.
 This script is dev-only; it is not part of the skill payload.
@@ -326,11 +327,33 @@ def main(argv=None):
     ap.add_argument("--allow-missing-eval", action="store_true")
     ap.add_argument("--allow-missing-installed", action="store_true")
     ap.add_argument("--allow-missing-repo", action="store_true")
+    ap.add_argument("--arms", default="", help="comma-separated eval arm names")
+    ap.add_argument("--sync-bundles", action="store_true",
+                    help="explicitly rewrite selected eval arm checker bundles")
     args = ap.parse_args(argv)
     if args.fix:
         fixed, skipped = apply_fix(allow_missing_eval=args.allow_missing_eval,
                                    allow_missing_installed=args.allow_missing_installed,
                                    repo=REPO, allow_missing_repo=args.allow_missing_repo)
+        if args.sync_bundles:
+            arms = [x.strip() for x in args.arms.split(",") if x.strip()]
+            if not arms:
+                print("FAIL --sync-bundles requires --arms", file=sys.stderr)
+                return 1
+            print("WARNING --sync-bundles rewrites selected arm checker generation")
+            source = DEV / "scripts" / "assert_artifacts.py"
+            source_scan = DEV / "scripts" / "scan_secrets.py"
+            for arm in arms:
+                bundle = EVAL / "configs" / arm / "opencode" / "skills" / "vibeweaver" / "scripts"
+                if not (bundle.parent.parent).exists():
+                    print(f"FAIL arm bundle missing: {arm}", file=sys.stderr)
+                    return 1
+                bundle.mkdir(parents=True, exist_ok=True)
+                shutil.copyfile(source, bundle / "assert_artifacts.py")
+                fixed.append(f"arm checker {arm} <- {source}")
+                if source_scan.is_file():
+                    shutil.copyfile(source_scan, bundle / "scan_secrets.py")
+                    fixed.append(f"arm scanner {arm} <- {source_scan}")
         for line in fixed:
             print(f"FIX  {line}")
         for line in skipped:

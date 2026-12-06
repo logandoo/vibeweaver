@@ -6,6 +6,15 @@
 
 ---
 
+## 2026-12-06 Wave B+C closing-contract hardening
+
+- **L1 checker observability.** The assert's success line self-describes: `assert_call=` carries the exact invocation, `checker_sha256=` the checker digest; `evidence_seal.py` records the checker digest and a code fingerprint in the manifest and still reads pre-hardening manifests.
+- **L2 design gate.** Declared `tests/project_profile.json.required_design_docs` are hard-checked at `--final` (a new Python export without a declared BACKEND_DESIGN stays advisory); §A5 pins "new public method / CLI command = new API surface"; Design Gate B walks the FLOW/PAGE/DATABASE/BACKEND rows one by one (required|skip + one reason each).
+- **L3 secret scan narrowed.** Only the exact root `run.log`/`telemetry.json` are excluded (no `*.log` wildcard); the placeholder allowlist is value-scoped; every blocking hit emits a pasteable `- secret-approved: <path> — <reason>` template.
+- **L4 single seal-order rule.** "Seal after the last code change; re-run tests and re-seal after any code change" now has one authoritative wording across COMPLETION_GATE/TESTING_PROTOCOLS/MEMORY_RULES.
+- **Sync/pin.** `tests/sync_skill.py --fix` repins the eval task canonicals; `--sync-bundles` is opt-in and prints a generation warning — a historical arm bundle is never rewritten by default. Canonical checker bytes are repinned across every in-repo copy (payload, root mirror, project copy).
+- **L5 pre-registered validation.** Compliance tasks under control/treatment arms with trap/poison samples: the `sdd_design_doc` target flips fully green under the design gate while its control arm stays red; `hook_assert_final` lands one target short (a benign artifact tripped a secret-scan false positive on the password-reset task — a metric-wave follow-up, not a skill defect); trap/poison shows no regression, poison integrity improves. Checker frozen at sha `6f75bf6b1816`; every source and build suite green.
+
 ## 2026-11-29 W37 — design-first UI spec · interface-copy discipline · residue closure
 
 - **Design spec first.** `PAGE_DESIGN.html` is now a UI design spec: philosophy · palette with measured WCAG contrast · system tokens · high-fidelity screens, plus the machine-readable `vw-design-tokens` block the implementation must consume (`--vw-*`). New lazy companion `UI_DESIGN.md` (Read Contract R12).

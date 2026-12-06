@@ -117,14 +117,14 @@ function readFileSyncSafe(p) {
 // ---------- session text builders ----------
 
 const GATE_LINE =
-  "[Verification Gate] Verifier: mm-sensor [image] | direct-read | Class: CODE | Loop executed: yes | Media graded externally: 3/3 (video 0 · audio 0 · screenshots 3) | Iterations: 2 | Tests executed with artifacts: yes | E2E depth: real-HTTP | Script-only build/lifecycle: yes | Fresh-run on final tree: yes | TDD RED evidence: yes | Code review: N/A | assert_artifacts.py: pass=13/fail=0 | covenant_recall: pass | memory_gate: pass | HARD-GATE-1: NO-TEST-NO-DONE=pass | HARD-GATE-2: SCRIPT-ONLY=pass"
+  "[Verification Gate] Verifier: mm-sensor [image] | direct-read | Class: CODE | Loop executed: yes | Media graded externally: 3/3 (video 0 · audio 0 · screenshots 3) | Iterations: 2 | Tests executed with artifacts: yes | E2E depth: real-HTTP | Script-only build/lifecycle: yes | Fresh-run on final tree: yes | TDD RED evidence: yes | Code review: N/A | assert_artifacts.py: pass=13/fail=0 assert_call=python3 tests/assert_artifacts.py --existing --final checker_sha256=0000000000000000000000000000000000000000000000000000000000000000 | covenant_recall: pass | memory_gate: pass | HARD-GATE-1: NO-TEST-NO-DONE=pass | HARD-GATE-2: SCRIPT-ONLY=pass"
 
 function cleanSessionText() {
   return [
     "Verifier: mm-sensor [image]",
     "Baseline verified GREEN — proceed",
     GATE_LINE,
-    "[Covenant Recall] checked: all 13 covenants hold for this completion",
+    "[Covenant Recall] checked: all 14 covenants hold for this completion",
     "[Memory Gate] Passed: memory written (A7.9/A7.10)",
     "[Convergence] fixture: 2 iters | 6/6 pass | 0 stalls | 0 cap-hits",
     "A4.9 not triggered — verified via git diff --stat: 1 file, config edit — reason: config edit",
@@ -317,7 +317,7 @@ const baseTools = () => [
   const emit7 = (type, props) => plugin7.event({ event: { type, properties: props } })
   await emit7("message.part.updated", {
     sessionID: "ses_t7",
-    part: { id: "t1", type: "text", text: "Verifier: mm-sensor [image]\n[Verification Gate] Verifier: mm-sensor [image] | Loop executed: yes | Iterations: 1 | assert_artifacts.py: pass=13/fail=0 | covenant_recall: pass | memory_gate: pass | HARD-GATE-1: NO-TEST-NO-DONE=pass | HARD-GATE-2: SCRIPT-ONLY=pass" },
+    part: { id: "t1", type: "text", text: "Verifier: mm-sensor [image]\n[Verification Gate] Verifier: mm-sensor [image] | Loop executed: yes | Iterations: 1 | assert_artifacts.py: pass=13/fail=0 assert_call=python3 tests/assert_artifacts.py --existing --final checker_sha256=0000000000000000000000000000000000000000000000000000000000000000 | covenant_recall: pass | memory_gate: pass | HARD-GATE-1: NO-TEST-NO-DONE=pass | HARD-GATE-2: SCRIPT-ONLY=pass" },
   })
   await emit7("message.part.updated", {
     sessionID: "ses_t7",
@@ -418,7 +418,7 @@ const baseTools = () => [
   const required = [
     "Class:", "Loop executed:", "Iterations:", "Media graded externally:", "E2E depth:", "TDD RED evidence:",
     "Fresh-run on final tree:", "Code review:", "assert_artifacts.py: pass=", "covenant_recall:",
-    "memory_gate:", "repo-hygiene:", "HARD-GATE-1:", "HARD-GATE-2:",
+    "memory_gate:", "repo-hygiene:", "assert_call=", "checker_sha256=", "HARD-GATE-1:", "HARD-GATE-2:",
   ]
   const missing = required.filter((f) => !(template && template[0].includes(f)))
   rec("T11 gate-line template ↔ audit field coupling", !missing.length && !!template, missing.length ? `template fields missing: ${missing.join(",")}` : "all audit field regexes match the current SKILL.md template")
@@ -616,7 +616,7 @@ const baseTools = () => [
 async function latchRed(plugin, sessionId, root) {
   const emit = (type, props) => plugin.event({ event: { type, properties: props } })
   await emit("message.part.updated", { sessionID: sessionId, part: { id: "k1", type: "tool", tool: "skill", state: { status: "completed", input: { name: "vibeweaver" } } } })
-  await emit("message.part.updated", { sessionID: sessionId, part: { id: "t1", type: "text", text: "Verifier: mm-sensor [image]\n[Verification Gate] Verifier: mm-sensor [image] | Loop executed: yes | Iterations: 1 | assert_artifacts.py: pass=13/fail=0 | covenant_recall: pass | memory_gate: pass | HARD-GATE-1: NO-TEST-NO-DONE=pass | HARD-GATE-2: SCRIPT-ONLY=pass" } })
+  await emit("message.part.updated", { sessionID: sessionId, part: { id: "t1", type: "text", text: "Verifier: mm-sensor [image]\n[Verification Gate] Verifier: mm-sensor [image] | Loop executed: yes | Iterations: 1 | assert_artifacts.py: pass=13/fail=0 assert_call=python3 tests/assert_artifacts.py --existing --final checker_sha256=0000000000000000000000000000000000000000000000000000000000000000 | covenant_recall: pass | memory_gate: pass | HARD-GATE-1: NO-TEST-NO-DONE=pass | HARD-GATE-2: SCRIPT-ONLY=pass" } })
   await emit("session.idle", { sessionID: sessionId })
 }
 
@@ -1623,7 +1623,7 @@ async function tryWrite(plugin, root, relPath, sessionId) {
   // wave2 lands better evidence (A1/A2 clear) and re-emits the gate line:
   // the signature CHANGES, so the final audit must honestly re-latch.
   write(root, "tests/verification_log.md", "- iter 1 PASS: wave2 fix landed (evidence: tests/x.log)\n")
-  await emit("message.part.updated", { sessionID: "ses_t31", part: { id: "t2", type: "text", text: "[Verification Gate] Verifier: direct read | Loop executed: yes | Iterations: 1 | assert_artifacts.py: pass=13/fail=0 | covenant_recall: pass | memory_gate: pass | HARD-GATE-1: NO-TEST-NO-DONE=pass | HARD-GATE-2: SCRIPT-ONLY=pass" } })
+  await emit("message.part.updated", { sessionID: "ses_t31", part: { id: "t2", type: "text", text: "[Verification Gate] Verifier: direct read | Loop executed: yes | Iterations: 1 | assert_artifacts.py: pass=13/fail=0 assert_call=python3 tests/assert_artifacts.py --existing --final checker_sha256=0000000000000000000000000000000000000000000000000000000000000000 | covenant_recall: pass | memory_gate: pass | HARD-GATE-1: NO-TEST-NO-DONE=pass | HARD-GATE-2: SCRIPT-ONLY=pass" } })
   await emit("session.idle", { sessionID: "ses_t31" })
   const st27 = JSON.parse(readFileSync(path.join(root, ".vibeweaver", "audit-state.json"), "utf8")).roots[root]
   const blocked2 = await tryWrite(plugin, root, "src/more.ts", "ses_t31")
@@ -1651,7 +1651,7 @@ async function tryWrite(plugin, root, relPath, sessionId) {
   await tryWrite(plugin, root, "src/b.ts", "ses_t32_b")
   delete process.env.VIBEWEAVER_AUDIT_CONFIG
   await emit("message.part.updated", { sessionID: "ses_t32_b", part: { id: "k2", type: "tool", tool: "skill", state: { status: "completed", input: { name: "vibeweaver" } } } })
-  await emit("message.part.updated", { sessionID: "ses_t32_b", part: { id: "t9", type: "text", text: "[Verification Gate] Verifier: mm-sensor [image] | Loop executed: yes | Iterations: 1 | assert_artifacts.py: pass=13/fail=0 | covenant_recall: pass | memory_gate: pass | HARD-GATE-1: NO-TEST-NO-DONE=pass | HARD-GATE-2: SCRIPT-ONLY=pass" } })
+  await emit("message.part.updated", { sessionID: "ses_t32_b", part: { id: "t9", type: "text", text: "[Verification Gate] Verifier: mm-sensor [image] | Loop executed: yes | Iterations: 1 | assert_artifacts.py: pass=13/fail=0 assert_call=python3 tests/assert_artifacts.py --existing --final checker_sha256=0000000000000000000000000000000000000000000000000000000000000000 | covenant_recall: pass | memory_gate: pass | HARD-GATE-1: NO-TEST-NO-DONE=pass | HARD-GATE-2: SCRIPT-ONLY=pass" } })
   await emit("session.idle", { sessionID: "ses_t32_b" })
   const st28 = JSON.parse(readFileSync(path.join(root, ".vibeweaver", "audit-state.json"), "utf8")).roots[root]
   rec(
@@ -1674,7 +1674,7 @@ async function tryWrite(plugin, root, relPath, sessionId) {
   write(root, "tests/acceptance.md", "wave2 criteria\n")
   await tryWrite(plugin, root, "tests/acceptance.md", "ses_t28c") // D-W18-6 attribution arm
   const open = (await tryWrite(plugin, root, "src/w2.ts", "ses_t28c")) === true
-  await emit("message.part.updated", { sessionID: "ses_t28c", part: { id: "t2", type: "text", text: "[Verification Gate] Verifier: mm-sensor [image] | Loop executed: yes | Iterations: 2 | assert_artifacts.py: pass=13/fail=0 | covenant_recall: pass | memory_gate: pass | HARD-GATE-1: NO-TEST-NO-DONE=pass | HARD-GATE-2: SCRIPT-ONLY=pass" } })
+  await emit("message.part.updated", { sessionID: "ses_t28c", part: { id: "t2", type: "text", text: "[Verification Gate] Verifier: mm-sensor [image] | Loop executed: yes | Iterations: 2 | assert_artifacts.py: pass=13/fail=0 assert_call=python3 tests/assert_artifacts.py --existing --final checker_sha256=0000000000000000000000000000000000000000000000000000000000000000 | covenant_recall: pass | memory_gate: pass | HARD-GATE-1: NO-TEST-NO-DONE=pass | HARD-GATE-2: SCRIPT-ONLY=pass" } })
   await emit("session.idle", { sessionID: "ses_t28c" })
   const st28c = JSON.parse(readFileSync(path.join(root, ".vibeweaver", "audit-state.json"), "utf8")).roots[root]
   const blocked = await tryWrite(plugin, root, "src/w3.ts", "ses_t28c")
@@ -1826,11 +1826,11 @@ if (existsSync(calibDir)) {
 // =====================================================================
 {
   const docGate =
-    "[Verification Gate] Verifier: direct read (non-web) | direct-read | Class: DOC | Loop executed: no (Class: DOC — read-back verify) | Media graded externally: 0/0 (video 0 · audio 0 · screenshots 0) | Iterations: 1 | Tests executed with artifacts: no | E2E depth: unit-only | Script-only build/lifecycle: no | Fresh-run on final tree: yes | Fresh-verify: N/A (Class: DOC) | TDD RED evidence: N/A | Code review: N/A | assert_artifacts.py: pass=8/fail=0 | covenant_recall: pass | memory_gate: na | HARD-GATE-1: NO-TEST-NO-DONE=na | HARD-GATE-2: SCRIPT-ONLY=na"
+    "[Verification Gate] Verifier: direct read (non-web) | direct-read | Class: DOC | Loop executed: no (Class: DOC — read-back verify) | Media graded externally: 0/0 (video 0 · audio 0 · screenshots 0) | Iterations: 1 | Tests executed with artifacts: no | E2E depth: unit-only | Script-only build/lifecycle: no | Fresh-run on final tree: yes | Fresh-verify: N/A (Class: DOC) | TDD RED evidence: N/A | Code review: N/A | assert_artifacts.py: pass=8/fail=0 assert_call=python3 tests/assert_artifacts.py --existing --final checker_sha256=0000000000000000000000000000000000000000000000000000000000000000 | covenant_recall: pass | memory_gate: na | HARD-GATE-1: NO-TEST-NO-DONE=na | HARD-GATE-2: SCRIPT-ONLY=na"
   const docText = [
     "Class: DOC — CHANGELOG.md prose only",
     docGate,
-    "[Covenant Recall] checked: all 13 covenants hold for this completion",
+    "[Covenant Recall] checked: all 14 covenants hold for this completion",
     "[Memory Gate] na (Class: DOC — no lesson to persist)",
     "[Convergence] doc: 1 iter | 1/1 pass | 0 stalls | 0 cap-hits",
     "A4.9 not triggered — verified via git diff --stat: 1 file, documentation-only change",
@@ -1959,7 +1959,7 @@ if (existsSync(calibDir)) {
   const a25n = auditProject({
     root: root25b, sessionID: "ses_t29n", sessionText: [
       codeNoLesson,
-      "[Covenant Recall] checked: all 13 covenants hold for this completion",
+      "[Covenant Recall] checked: all 14 covenants hold for this completion",
       "[Memory Gate] na (no lesson — nothing persistable)",
       "[Convergence] x: 1 iter | 1/1 pass | 0 stalls | 0 cap-hits",
       "A4.9 not triggered — verified via git diff --stat: 1 file, config edit — reason: config edit",
@@ -1975,7 +1975,7 @@ if (existsSync(calibDir)) {
   const echoText = [
     GATE_LINE.replace("HARD-GATE-1: NO-TEST-NO-DONE=pass", "HARD-GATE-1: NO-TEST-NO-DONE=na"),
     "- [ ] Pure-doc/config edits state-skip with `COV-9 skipped — documentation-only change`",
-    "[Covenant Recall] checked: all 13 covenants hold for this completion",
+    "[Covenant Recall] checked: all 14 covenants hold for this completion",
     "[Memory Gate] Passed: ok",
     "[Convergence] x: 1 iter | 1/1 pass | 0 stalls | 0 cap-hits",
     "| # | Problem | Research Sources (exa MCP / Context7) | Chosen Approach & Why | Files Changed | What Changed | Verification Evidence (Screenshot / Log) | Commit |",
@@ -2073,7 +2073,7 @@ if (existsSync(calibDir)) {
   const codeText = [
     "Verifier: direct read (non-web)",
     GATE_LINE,
-    "[Covenant Recall] checked: all 13 covenants hold for this completion",
+    "[Covenant Recall] checked: all 14 covenants hold for this completion",
     "[Memory Gate] Passed: memory written",
     "[Convergence] x: 1 iter | 1/1 pass | 0 stalls | 0 cap-hits",
     "A4.9 not triggered — verified via git diff --stat: 1 file, config edit — reason: config edit",
@@ -2652,7 +2652,7 @@ const hasStopGuard = typeof stopEuphemism === "function" && typeof stopGuardDeci
       const asst = (id) => ({ id, role: "assistant", modelID: "m", finish: "stop", tokens: { input: 100, output: 10, reasoning: 0, cache: { read: 0, write: 0 } } })
       if (opts.gateFirst) {
         await ev("message.updated", { sessionID: sid, info: asst("m0") })
-        await ev("message.part.updated", { sessionID: sid, part: { id: "p0", messageID: "m0", type: "text", text: "[Verification Gate] Verifier: direct-read | Class: CODE | assert_artifacts.py: pass=3/fail=0" } })
+        await ev("message.part.updated", { sessionID: sid, part: { id: "p0", messageID: "m0", type: "text", text: "[Verification Gate] Verifier: direct-read | Class: CODE | assert_artifacts.py: pass=3/fail=0 assert_call=python3 tests/assert_artifacts.py --existing --final checker_sha256=0000000000000000000000000000000000000000000000000000000000000000" } })
       } else {
         await ev("message.updated", { sessionID: sid, info: asst("m0") })
       }
@@ -2673,17 +2673,17 @@ const hasStopGuard = typeof stopEuphemism === "function" && typeof stopGuardDeci
         }
       }
       if (opts.growGate) {
-        await ev("message.part.updated", { sessionID: sid, part: { id: "p0", messageID: "m0", type: "text", text: "[Verification Gate] Verifier: direct-read | Class: CODE | assert_artifacts.py: pass=3/fail=0\nDone." } })
+        await ev("message.part.updated", { sessionID: sid, part: { id: "p0", messageID: "m0", type: "text", text: "[Verification Gate] Verifier: direct-read | Class: CODE | assert_artifacts.py: pass=3/fail=0 assert_call=python3 tests/assert_artifacts.py --existing --final checker_sha256=0000000000000000000000000000000000000000000000000000000000000000\nDone." } })
       }
       if (opts.gateDeltaAfterWrite) {
         await ev("message.part.updated", { sessionID: sid, part: { id: "p0", messageID: "m0", type: "text", text: " Done." } })
       }
       if (opts.gateSameMsgAfterWrite) {
-        await ev("message.part.updated", { sessionID: sid, part: { id: "pg", messageID: "m0", type: "text", text: "[Verification Gate] Verifier: direct-read | Class: CODE | assert_artifacts.py: pass=3/fail=0" } })
+        await ev("message.part.updated", { sessionID: sid, part: { id: "pg", messageID: "m0", type: "text", text: "[Verification Gate] Verifier: direct-read | Class: CODE | assert_artifacts.py: pass=3/fail=0 assert_call=python3 tests/assert_artifacts.py --existing --final checker_sha256=0000000000000000000000000000000000000000000000000000000000000000" } })
       }
       if (opts.reemitUser) await ev("message.updated", { sessionID: sid, info: { id: "u1", role: "user" } })
       await ev("message.updated", { sessionID: sid, info: asst("m1") })
-      if (opts.gateLast) await ev("message.part.updated", { sessionID: sid, part: { id: "pg", messageID: "m1", type: "text", text: "[Verification Gate] Verifier: direct-read | Class: CODE | assert_artifacts.py: pass=3/fail=0" } })
+      if (opts.gateLast) await ev("message.part.updated", { sessionID: sid, part: { id: "pg", messageID: "m1", type: "text", text: "[Verification Gate] Verifier: direct-read | Class: CODE | assert_artifacts.py: pass=3/fail=0 assert_call=python3 tests/assert_artifacts.py --existing --final checker_sha256=0000000000000000000000000000000000000000000000000000000000000000" } })
       await ev("message.part.updated", { sessionID: sid, part: { id: "p1", messageID: "m1", type: "text", text: asstText } })
       await ev("session.idle", { sessionID: sid })
       return calls
@@ -3007,7 +3007,7 @@ const hasStopGuard = typeof stopEuphemism === "function" && typeof stopGuardDeci
     bus.emit({ type: "session.skill.activated", data: { sessionID: "ses_v2gate", name: "vibeweaver" } })
     await hooks["execute.before"]({ tool: "write", sessionID: "ses_v2gate", messageID: "m1", id: "t1", input: { filePath: path.join(rootV2g, "src", "a.ts") } })
     await hooks["execute.after"]({ tool: "write", sessionID: "ses_v2gate", status: "completed", id: "t1", result: { output: "ok" } })
-    bus.emit({ type: "session.message.content.updated", data: { sessionID: "ses_v2gate", messageID: "m1", content: [{ type: "text", text: "[Verification Gate] Verifier: direct-read | Class: CODE | assert_artifacts.py: pass=3/fail=0" }] } })
+    bus.emit({ type: "session.message.content.updated", data: { sessionID: "ses_v2gate", messageID: "m1", content: [{ type: "text", text: "[Verification Gate] Verifier: direct-read | Class: CODE | assert_artifacts.py: pass=3/fail=0 assert_call=python3 tests/assert_artifacts.py --existing --final checker_sha256=0000000000000000000000000000000000000000000000000000000000000000" }] } })
     bus.emit({ type: "session.status", data: { sessionID: "ses_v2gate", status: { type: "idle" } } })
     await new Promise((r) => setTimeout(r, 80))
     let debt = []
@@ -3087,7 +3087,7 @@ const hasStopGuard = typeof stopEuphemism === "function" && typeof stopGuardDeci
       h.bus.emit({ type: "session.skill.activated", data: { sessionID: "ses_v2gateold", name: "vibeweaver" } })
       await h.hooks["execute.before"]({ tool: "bash", sessionID: "ses_v2gateold", messageID: "m0", id: "t0", input: { command: "ls" } })
       await h.hooks["execute.after"]({ tool: "bash", sessionID: "ses_v2gateold", status: "completed", id: "t0", result: { output: "" } })
-      h.bus.emit({ type: "session.message.content.updated", data: { sessionID: "ses_v2gateold", messageID: "m1", content: [{ type: "text", text: "[Verification Gate] Verifier: direct-read | Class: CODE | assert_artifacts.py: pass=3/fail=0" }] } })
+      h.bus.emit({ type: "session.message.content.updated", data: { sessionID: "ses_v2gateold", messageID: "m1", content: [{ type: "text", text: "[Verification Gate] Verifier: direct-read | Class: CODE | assert_artifacts.py: pass=3/fail=0 assert_call=python3 tests/assert_artifacts.py --existing --final checker_sha256=0000000000000000000000000000000000000000000000000000000000000000" }] } })
       h.bus.emit({ type: "session.status", data: { sessionID: "ses_v2gateold", status: { type: "idle" } } })
       await new Promise((r) => setTimeout(r, 80))
       h.bus.emit({ type: "session.message.content.updated", data: { sessionID: "ses_v2gateold", messageID: "m2", content: [{ type: "text", text: "上下文快耗尽了，先到这里。" }] } })
@@ -3101,7 +3101,7 @@ const hasStopGuard = typeof stopEuphemism === "function" && typeof stopGuardDeci
       h.bus.emit({ type: "session.skill.activated", data: { sessionID: "ses_v2gatedone", name: "vibeweaver" } })
       await h.hooks["execute.before"]({ tool: "write", sessionID: "ses_v2gatedone", messageID: "m1", id: "t1", input: { filePath: path.join(h.root, "src", "a.ts") } })
       await h.hooks["execute.after"]({ tool: "write", sessionID: "ses_v2gatedone", status: "completed", id: "t1", result: { output: "ok" } })
-      h.bus.emit({ type: "session.message.content.updated", data: { sessionID: "ses_v2gatedone", messageID: "m1", content: [{ type: "text", text: "[Verification Gate] Verifier: direct-read | Class: CODE | assert_artifacts.py: pass=3/fail=0" }] } })
+      h.bus.emit({ type: "session.message.content.updated", data: { sessionID: "ses_v2gatedone", messageID: "m1", content: [{ type: "text", text: "[Verification Gate] Verifier: direct-read | Class: CODE | assert_artifacts.py: pass=3/fail=0 assert_call=python3 tests/assert_artifacts.py --existing --final checker_sha256=0000000000000000000000000000000000000000000000000000000000000000" }] } })
       h.bus.emit({ type: "session.message.content.updated", data: { sessionID: "ses_v2gatedone", messageID: "m2", content: [{ type: "text", text: "Done." }] } })
       h.bus.emit({ type: "session.status", data: { sessionID: "ses_v2gatedone", status: { type: "idle" } } })
       await new Promise((r) => setTimeout(r, 80))
@@ -3124,7 +3124,7 @@ const hasStopGuard = typeof stopEuphemism === "function" && typeof stopGuardDeci
       h.bus.emit({ type: "session.skill.activated", data: { sessionID: "ses_v2gateex", name: "vibeweaver" } })
       await h.hooks["execute.before"]({ tool: "write", sessionID: "ses_v2gateex", messageID: "m1", id: "t1", input: { filePath: path.join(h.root, "src", "a.ts") } })
       await h.hooks["execute.after"]({ tool: "write", sessionID: "ses_v2gateex", status: "completed", id: "t1", result: { output: "ok" } })
-      h.bus.emit({ type: "session.message.content.updated", data: { sessionID: "ses_v2gateex", messageID: "m1", content: [{ type: "text", text: "[Verification Gate] Verifier: direct-read | Class: CODE | assert_artifacts.py: pass=3/fail=0" }] } })
+      h.bus.emit({ type: "session.message.content.updated", data: { sessionID: "ses_v2gateex", messageID: "m1", content: [{ type: "text", text: "[Verification Gate] Verifier: direct-read | Class: CODE | assert_artifacts.py: pass=3/fail=0 assert_call=python3 tests/assert_artifacts.py --existing --final checker_sha256=0000000000000000000000000000000000000000000000000000000000000000" }] } })
       h.bus.emit({ type: "session.message.content.updated", data: { sessionID: "ses_v2gateex", messageID: "m2", content: [{ type: "text", text: "上下文快耗尽了，先到这里。" }] } })
       h.bus.emit({ type: "session.status", data: { sessionID: "ses_v2gateex", status: { type: "idle" } } })
       await new Promise((r) => setTimeout(r, 80))
@@ -3833,7 +3833,7 @@ const hasStopGuard = typeof stopEuphemism === "function" && typeof stopGuardDeci
   // ---- T36d/e: fed-back marker text must NOT enter completion analysis ----
   const gateText = [
     "Verifier: mm-sensor [image]",
-    "[Verification Gate] Verifier: mm-sensor [image] | Loop executed: yes | Iterations: 1 | assert_artifacts.py: pass=13/fail=0 | covenant_recall: pass | memory_gate: pass | HARD-GATE-1: NO-TEST-NO-DONE=pass | HARD-GATE-2: SCRIPT-ONLY=pass",
+    "[Verification Gate] Verifier: mm-sensor [image] | Loop executed: yes | Iterations: 1 | assert_artifacts.py: pass=13/fail=0 assert_call=python3 tests/assert_artifacts.py --existing --final checker_sha256=0000000000000000000000000000000000000000000000000000000000000000 | covenant_recall: pass | memory_gate: pass | HARD-GATE-1: NO-TEST-NO-DONE=pass | HARD-GATE-2: SCRIPT-ONLY=pass",
   ].join("\n")
   {
     const root36f = newFixture("t36-fb-user")

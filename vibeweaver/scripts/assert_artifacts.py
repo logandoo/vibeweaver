@@ -18,20 +18,13 @@ task|integration` selects the run gate (integration additionally requires
 (COV-13 / §V11, or the log's `- class:` basis line) N/A's the memory (4)
 and service-lifecycle (5) groups for the classes whose path card has no
 such risk."""
-import argparse, hashlib, json, os, pathlib, posixpath, re, shutil, subprocess, sys
+import argparse, hashlib, json, os, pathlib, posixpath, re, shlex, shutil, subprocess, sys
 
-# Deterministic output encoding (2026-10-17 windows/CI): the locale encoding
-# is cp1252/ascii on non-UTF-8 systems while every evidence string here is
-# UTF-8 — `print` raised UnicodeEncodeError mid-run (the A4 "assert failed"
-# class), and child-output decoding raised UnicodeDecodeError in reader
-# threads. Consumers (gate/audit plugin, node harness) decode our stdout as
-# UTF-8. errors="replace": the checker must never die on odd bytes.
 for _s in (sys.stdout, sys.stderr):
     try:
         _s.reconfigure(encoding="utf-8", errors="replace")
     except (AttributeError, ValueError):
         pass
-
 FAILS = []   # [{"code","severity","detail"}] — machine-readable per D4 (--json)
 WARN_LINES = []
 CUR_GROUP = "misc"
@@ -43,9 +36,6 @@ GIT_SIZE_WARN_KIB = 200 * 1024
 GIT_SIZE_FAIL_KIB = 1024 * 1024
 BLOB_WARN = 10 * 1024 * 1024
 BLOB_FAIL = 40 * 1024 * 1024
-# Machine state (gate output/cache) is harness-authored and overwritten after
-# checks. It is forensic context, never sealed evidence. SHARED CONTRACT with
-# scripts/evidence_seal.py (identical predicate).
 MACHINE_STATE_FILES = {"tests/gate_result.json"}
 MACHINE_STATE_PREFIXES = (".vibeweaver/",)
 
@@ -149,25 +139,13 @@ SECRET_RES = [
     re.compile(r"eyJ[A-Za-z0-9_-]{10,}\.eyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}"),
     re.compile(r"gh[pousr]_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}|"
                r"xox[baprs]-[A-Za-z0-9-]{16,}|"
-               # C3c rule-table parity with scripts/scan_secrets.py: the
-               # lookbehind keeps `disk-usage-…`/`task-…` from matching
-               # `sk-usage-…`; hyphenated key segments stay covered.
-               r"(?<![A-Za-z0-9])sk-(?:proj-|svcacct-|admin-|ant-api\d{2}-|ant-admin\d{2}-|ant-oat\d{2}-|ant-)?[A-Za-z0-9_\-]{16,}"),
+                              r"(?<![A-Za-z0-9])sk-(?:proj-|svcacct-|admin-|ant-api\d{2}-|ant-admin\d{2}-|ant-oat\d{2}-|ant-)?[A-Za-z0-9_\-]{16,}"),
 ]
-# generic k = v: quoted literal values are candidates. An UNQUOTED value is a
-# reference only when it is a call/index (`getenv(`, `environ[...]`) or a dotted
-# chain of identifiers rooted at a known receiver (os./process./config./self.);
-# a plain dotted literal is NOT exempt (W9 D-W9-4: SG.… must still be caught).
-# Values outside the base charset (spaces, !#%…) may escape — documented
-# tradeoff, biased against false-blocking.
 GENERIC_KV = re.compile(
     r"(?i)(?<![A-Za-z0-9])(?P<key>(?:[A-Za-z0-9]{1,32}[_-]){0,4}"
     r"(?:api[_-]?key|apikey|secret|password|passwd|pwd|token|credential|"
     r"private[_-]?key|access[_-]?key)(?:[_-][A-Za-z0-9]{1,32}){0,4})"
     r"[\"']?\s*[:=]\s*(?P<q>[\"']?)(?P<v>[A-Za-z0-9_/+.\-]{12,})")
-# W9 P0-2: shared false-positive boundaries with scripts/scan_secrets.py —
-# approval metadata (generic rule only; named rules still scan), character-set
-# constants, `/`-prefixed path values (`PWD:`), and reference expressions.
 APPROVAL_METADATA = re.compile(r"-\s*secret-approved:")
 BENIGN_KEY = re.compile(
     r"(?i)(?:^|[_-])(?P<kind>alphabet|charset|characters|digits|length|len)$")
@@ -176,8 +154,15 @@ PATH_VALUE = re.compile(r"^/")
 REFERENCE_VALUE = re.compile(
     r"^(?:os|process|config|self|settings|env|this|window|globalThis|sys|import)"
     r"(?:\.[A-Za-z_][A-Za-z0-9_]*)+$")
-PLACEHOLDER = re.compile(r"(?i)example|sample|dummy|placeholder|changeme|"
-                         r"redacted|fake|<[^>]+>")
+PLACEHOLDER = re.compile(r"(?i)example|sample|dummy|placeholder|changeme|redacted|fake|<[^>]+>")
+HARNESS_OWNED_TRANSCRIPTS = frozenset({"run.log", "telemetry.json"})
+REPEATED_PLACEHOLDER = re.compile(r"(?<![A-Za-z0-9])([A-Za-z0-9])\1{7,}(?![A-Za-z0-9])")
+
+
+def _placeholder_value(value: str, body: str = "", allow_body: bool = True) -> bool:
+    return bool(PLACEHOLDER.search(value or "")
+                or REPEATED_PLACEHOLDER.fullmatch(value or "")
+                or (allow_body and PLACEHOLDER.search(body or "")))
 ASSERT_LINE = re.compile(r"^\s*(?:assert\b|self\.assert|expect\s*\(|"
                          r"pytest\.raises|require\s*\(|def test_|it\s*\(|"
                          r"test\s*\(|func Test|@Test)")
@@ -476,10 +461,17 @@ def secret_scan(root, vl=""):  # vl = CURRENT task block (approval scoping)
     fails, warns, marker_paths = [], [], {}
 
     def hit(path, lineno, text, bucket="block"):
-        if "assert_artifacts.py" in path or PLACEHOLDER.search(text):
+        if pathlib.PurePath(path).as_posix().removeprefix("./") in HARNESS_OWNED_TRANSCRIPTS:
+            return
+        if "assert_artifacts.py" in path:
             return
         approval = bool(APPROVAL_METADATA.search(text))
-        found = any(rx.search(text) for rx in SECRET_RES)
+        found = False
+        for rx in SECRET_RES:
+            match = rx.search(text)
+            if match and not _placeholder_value(match.group(0), allow_body=False):
+                found = True
+                break
         if not found and not approval:
             m = GENERIC_KV.search(text)
             if m:
@@ -492,6 +484,8 @@ def secret_scan(root, vl=""):  # vl = CURRENT task block (approval scoping)
                     benign = kind not in ("digits", "length", "len") or val.isdigit()
                 if not benign and PATH_KEY.search(key) and PATH_VALUE.match(val):
                     benign = True
+                if not benign and _placeholder_value(val, text):
+                    benign = True
                 if not m.group("q") and not benign:
                     tail = text[m.end():m.end() + 1]
                     benign = tail in ("(", "[") or bool(REFERENCE_VALUE.match(val))
@@ -502,8 +496,8 @@ def secret_scan(root, vl=""):  # vl = CURRENT task block (approval scoping)
             marker_paths[path] = marker_paths.get(path, 0) + 1
             return
         msg = (f"secret scan: {path}:{lineno}: credential-looking string "
-               # review A4/re-review R3: NEVER echo matched content — shape only.
-               f"on an added line — {len(text.strip())} chars matched (redacted) (A4.4 content gate)")
+               f"on an added line — {len(text.strip())} chars matched (redacted) (A4.4 content gate) "
+               f"approval: - secret-approved: {path} — <reason>")
         if path.endswith(".md"):
             warns.append(msg)
         elif bucket == "dryrun":
@@ -2222,7 +2216,7 @@ def main():
         staged_check(rc == 0 and n_commits >= 2,
               f"new-project git repo needs >=2 commits (init + final); found {n_commits} (C1 step 1/15)")
 
-    # 7) §A5 design docs — new projects (skipped with --existing) (A5 / C1 step 2)
+    # 7) §A5 design docs (A5 / C1 step 2)
     group("7")
     if not existing:
         for doc in ["FLOW_DESIGN.html", "DATABASE_DESIGN.html", "BACKEND_DESIGN.html"]:
@@ -2230,6 +2224,24 @@ def main():
         if not backend_only:
             staged_check((root / "PAGE_DESIGN.html").exists(),
                   "new-project design doc missing: PAGE_DESIGN.html (A5; use --backend-only if no UI)")
+
+    required_docs = prof_cfg.get("required_design_docs")
+    if required_docs is not None:
+        if not isinstance(required_docs, list) or any(not isinstance(x, str) for x in required_docs):
+            check(False, "tests/project_profile.json.required_design_docs must be a list of strings")
+            required_docs = []
+        if FINAL_MODE:
+            for doc in required_docs:
+                norm_doc = normalize_rel(doc)
+                valid_doc = norm_doc is not None and not pathlib.PurePath(doc).is_absolute()
+                check(valid_doc, f"required_design_docs entry is unsafe: {doc}")
+                if valid_doc:
+                    staged_check((root / norm_doc).exists(), f"required design doc missing: {doc} (profile declaration)")
+    added_py = [line for path, (added, _removed) in parse_diff(wave_diff_text(root)).items()
+                if path.endswith(".py") for _lineno, line in added]
+    if any(re.match(r"^(?:async\s+)?(?:def|class)\s+[A-Za-z_]", line) for line in added_py):
+        if not (root / "BACKEND_DESIGN.html").exists() and "BACKEND_DESIGN.html" not in (required_docs or []):
+            warn("design-contract advisory: new Python export without BACKEND_DESIGN.html declaration", "7")
 
     # 8) README + requirements — new projects (skipped with --existing) (C1 step 15)
     group("8")
@@ -2327,8 +2339,7 @@ def main():
     for f in test_change_guard(root, cur_block):
         check(False, f)
 
-    # 15b) C3 (P1, BL-11/12): evidence manifest — tamper + freshness, with the
-    #     G1 three-state diagnostic (W18 gate hardening):
+    # 15b) evidence manifest freshness + G1 three-state diagnostic.
     #       no-seal — neither tests/evidence_manifest.json nor
     #                 tests/test_baseline.json exists → WARN (a bootstrapping
     #                 state, not a violation: no baseline != violation —
@@ -2336,17 +2347,7 @@ def main():
     #       stale   — a seal exists but the evidence changed after sealing →
     #                 FAIL with the STALE wording (missing != success);
     #       current — silent.
-    #     Bootstrap rule (早期波次豁免 — "封印义务在首次绿测之后才成立"): while
-    #     the CURRENT task block has no green `- iter N PASS` entry there is
-    #     no green evidence to bind, so seal findings stay WARN (advisory) —
-    #     the wave's own backup anchor makes every previous seal trivially
-    #     stale at wave start (that asymmetry produced W12's 30+ false STALE
-    #     banners). Two hard limits keep the bootstrap from becoming an
-    #     off-switch (W18 review A Critical #1): (a) `--final` ALWAYS enforces
-    #     (completion IS the sealing moment — missing != success), and (b)
-    #     the green marker accepts the same `PASS` grammar as COV-1 / the
-    #     gate's countPasses (`PASS\b`, colon optional), so a punctuation
-    #     variant cannot disarm it.
+    # Bootstrap: before the first green PASS seal findings are WARN; --final always enforces.
     group("15b")
     _man_p = tests / "evidence_manifest.json"
     _bl_p = tests / "test_baseline.json"
@@ -2360,9 +2361,7 @@ def main():
             warn(msg + " — advisory until the first green `- iter N PASS` "
                        "(seal obligation starts after the first green test run)", "15b")
 
-    # Machine state is not evidence. If the current block's evidence lines cite
-    # ONLY gate harness output (e.g. gate_result.json), this is never a green
-    # seal — a forged green file cannot substitute for a real artifact.
+    # Machine state is never evidence; a forged green file cannot substitute for an artifact.
     _self_evidence = {"tests/verification_log.md", "tests/acceptance.md",
                       "tests/evidence_manifest.json", "tests/test_baseline.json",
                       "tests/debt_baseline.json", "tests/working_note.md"}
@@ -2541,15 +2540,8 @@ def main():
               "dead-end (stall/root-stall) without a LATER `- assumption-falsify: <assumption> | test: <t> | run: tests/<log EXISTS> | result: holds|falsified|inconclusive` — "
               "run an EXTERNAL falsification test AFTER each dead-end (M1; anti-box-checking needs a REAL run file + enum result)", "23")
 
-    # 24) Epistemic Guard advisory (W20c M5/M2) — the FUZZY halves of the
-    #     premature-commitment defense. M5: a working_note's hypothesis ledger
-    #     should record the core ASSUMPTION + its FALSIFIER (make the epistemic
-    #     state visible, 2607.09510). M2: a Lane-L wave (>=3 code files) should
-    #     carry an `- approach-review:` at the commitment point (2606.22936
-    #     defer-to-verifier). Both ADVISORY (free-text / fuzzy Lane detection) —
-    #     the HARD enforcement is group 23 at dead-ends. M3 (no-net-progress
-    #     detection) is inherently fuzzy; a declared `- root-stall:` already
-    #     triggers group 23, so the enforcement is the declaration + group 23.
+    # 24) Epistemic Guard advisory (M5/M2).
+
     group("24")
     _wn = read(tests / "working_note.md")
     if _wn and re.search(r"(?mi)^\s*(?:[-*]\s*)?\**\s*(?:root-)?stall\s*\**\s*:", vl):
@@ -2584,7 +2576,10 @@ def main():
         for f in FAILS:
             print("  - " + f["detail"])
         sys.exit(1)
-    print(f"assert_artifacts.py: all {PASSES} checks pass (exit 0)")
+    checker_sha = hashlib.sha256(pathlib.Path(__file__).read_bytes()).hexdigest()
+    call = shlex.join([sys.executable, *sys.argv])
+    print(f"assert_artifacts.py: all {PASSES} checks pass (exit 0) "
+          f"assert_call={call} checker_sha256={checker_sha}")
 
 
 if __name__ == "__main__":

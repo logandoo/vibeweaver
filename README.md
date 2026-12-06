@@ -681,6 +681,16 @@ claim until the checker prints `ALL CHECKS PASS` (2 prompts/session). The
 checker and its state are read-only while the gate is active. The mini
 installer puts it in the plugin directory; the full auditor is not involved.
 
+**Closing contract (Wave B+C).** The final gate carries four hardening layers:
+checker observability (the assert's success line names its exact invocation and
+checker digest, `assert_call=` / `checker_sha256=`, both recorded in the evidence
+seal's manifest alongside a code fingerprint), an enforced design gate (declared
+`required_design_docs` are hard-checked at `--final`), a narrowed secret scan (only
+the exact root `run.log`/`telemetry.json` are excluded, the placeholder allowlist is
+value-scoped, and every blocking hit carries a pasteable `- secret-approved: <path> —
+<reason>` template), and one authoritative seal-order rule: seal after the last code
+change, then re-run tests and re-seal after any code change.
+
 One honest caveat: the plugins speak opencode's plugin API (the supported
 generations are listed under [Install](#install)). Whether Claude Code or Codex
 have an equivalent mechanism, I

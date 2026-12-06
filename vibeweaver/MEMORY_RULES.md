@@ -570,3 +570,7 @@ never approves global/irreversible ADRs. Publication goes through the outbox
 (stable idempotency key; reconciler diffs git vs registry; `cleaned` is
 unreachable while publication is pending). Ordering uses server-side versions
 — never agent-local clocks or mtimes.
+
+## L4 Seal ordering
+
+Run `scripts/evidence_seal.py` after the last code change. Any later code change invalidates the seal; re-run covering tests and re-seal before completion.

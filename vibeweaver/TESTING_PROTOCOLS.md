@@ -777,3 +777,7 @@ re-verify on the new SHA and record the SHA mapping. A conflict resolution
 needs a NEW review bound to the NEW SHA — the resolver is never its own sole
 reviewer. Cross-run coverage honesty: unproven cross-run interactions are
 recorded `UNVERIFIED` (§V3) — never laundered by a green suite.
+
+## L4 Seal ordering
+
+Run `scripts/evidence_seal.py` only after the last code change. Any later code change invalidates the seal; re-run the covering tests and re-seal before completion.

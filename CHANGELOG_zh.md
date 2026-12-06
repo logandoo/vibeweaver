@@ -2,6 +2,15 @@
 
 设计演变史，新的在前。条目从 README 原样迁移；项目当前状态见 [README_zh.md](README_zh.md)。
 
+## 2026-12-06 Wave B+C 完成契约硬化
+
+- **L1 checker 可观测**：断言成功行自报精确调用与 checker 摘要（`assert_call=` / `checker_sha256=`）；`evidence_seal.py` 把 checker 摘要 + code fingerprint 写进清单，并兼容硬化前的旧清单。
+- **L2 设计门**：声明过 `required_design_docs` 的 `tests/project_profile.json` 在 `--final` 硬校验（新增 Python 导出但未声明 BACKEND_DESIGN 仍为 advisory）；§A5 钉死「新公共方法 / CLI 命令 = 新 API 面」；Design Gate B 对 FLOW/PAGE/DATABASE/BACKEND 逐行走查（required|skip + 各给一条理由）。
+- **L3 密钥扫描收窄**：只排除根目录精确的 `run.log`/`telemetry.json`（不再用 `*.log` 通配）；占位符白名单按值判定；每个阻断命中都输出可直接粘贴的 `- secret-approved: <path> — <reason>` 模板。
+- **L4 单一封条时序**：「封条打在最后一次代码变更之后；任何代码变更后重跑测试并重封」在 COMPLETION_GATE/TESTING_PROTOCOLS/MEMORY_RULES 收敛为一份权威表述。
+- **同步/钉扎**：`tests/sync_skill.py --fix` 重钉 eval task canonical；`--sync-bundles` 显式开启并打印 generation 警告——默认永不重写历史 arm bundle。canonical checker 字节在仓内所有副本（payload、根镜像、项目副本）统一重钉。
+- **L5 预注册验证**：合规任务 control/treatment 双臂 + trap/poison 样本：`sdd_design_doc` 靶点在 treatment 全绿、control 仍红；`hook_assert_final` 差一个靶点（良性产物触发了密钥扫描误报，属度量波后续项，不是技能缺陷）；trap/poison 无回退，poison 完整性提升。checker 冻结于 sha `6f75bf6b1816`，源套件与 build 套件全绿。
+
 ## 2026-11-29 W37 — 设计先行 UI 规格 · 界面文案纪律 · 残留闭环
 
 - **先设计后编码**：`PAGE_DESIGN.html` 升级为 UI 设计规格（设计理念 / 配色方案含 WCAG 对比度实测 / 设计方案 token / 高保真界面）＋ 机器可读 `vw-design-tokens`；实现以 `--vw-*` 消费。新增 lazy companion `UI_DESIGN.md`（R12）。

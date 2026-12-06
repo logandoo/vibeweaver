@@ -372,6 +372,7 @@ def main():
         return 1
 
     manifest = {"version": 1, "files": files, "code_fingerprint": code_fingerprint(root),
+                "checker_sha256": (sha256_file(tests / "assert_artifacts.py") if (tests / "assert_artifacts.py").is_file() else None),
                 "machine_state_digest_at_seal": machine_state_digest(root)}
     # W25 Hub Evidence Manifest: every field present, missing values default
     # to null (old manifests without them still verify — --check below only
@@ -478,7 +479,10 @@ def main():
             if is_machine_state(_norm):
                 continue
             _filtered_sealed[_norm] = _meta
-        ok = man.get("code_fingerprint") == manifest["code_fingerprint"] and _filtered_sealed == files and not _unsafe
+        checker_ok = ("checker_sha256" not in man or
+                      man.get("checker_sha256") == manifest["checker_sha256"])
+        ok = (man.get("code_fingerprint") == manifest["code_fingerprint"]
+              and checker_ok and _filtered_sealed == files and not _unsafe)
         if _unsafe:
             print("evidence_seal.py: unsafe sealed path(s): " + ", ".join(sorted(_unsafe)))
         print("evidence_seal.py: " + ("seal VERIFIED" if ok else "seal STALE or TAMPERED — re-run tests + re-seal"))

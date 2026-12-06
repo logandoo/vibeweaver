@@ -1098,6 +1098,8 @@ export function auditProject(opts) {
   if (m(/memory_gate:\s*pass/)) check(checks, "B10", "`memory_gate: pass` field", "OK", "found")
   else if (m(/memory_gate:\s*na/) && (liteClass || reasonLineStated)) check(checks, "B10", "`memory_gate` field", "OK", liteClass ? `na (Class: ${classField})` : "na (stated reason line)")
   else check(checks, "B10", "`memory_gate: pass` field", "BAD", "missing (na is licensed only by Class: DOC/CONFIG or a stated reason line — a checklist echo is not a reason)")
+  if (m(/assert_call=[^|\n]*tests\/assert_artifacts\.py/) && m(/checker_sha256=[0-9a-f]{64}/)) check(checks, "B14", "checker observability fields", "OK", "assert_call + checker_sha256")
+  else check(checks, "B14", "checker observability fields", "BAD", "gate line must expose assert_call=python3 tests/assert_artifacts.py and checker_sha256=<sha256>")
   if (classField && logClass && classField !== logClass) check(checks, "B11", "`Class` field", "BAD", `class mismatch: gate line ${classField} vs log ${logClass} — one class per task (COV-13)`)
   else if (classField) check(checks, "B11", "`Class: DOC|CONFIG|CODE` field", "OK", classField)
   else check(checks, "B11", "`Class: DOC|CONFIG|CODE` field", "BAD", "missing or template left unfilled (COV-13)")

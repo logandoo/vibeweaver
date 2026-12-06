@@ -25,7 +25,7 @@ When modifying an existing project (not building from scratch), observe these ru
 3. **Script-Driven Lifecycle**: See [SKILL.md §A2](SKILL.md#a2-script-driven-lifecycle--non-negotiable). Use scripts from `script/` directory; create them if missing.
 4. **Configuration Management**: See [SKILL.md §A3](SKILL.md#a3-configuration-management). All config in `config.toml`, never hardcode credentials/hosts/ports.
 5. **Design Documents (On Demand)**:
-   - **Generate when**: new feature flows, new pages, new/modified database tables, new API surfaces
+   - **Generate when**: new feature flows, new pages, new/modified database tables, new API surfaces, or new public functions/methods/CLI commands
    - **Skip when**: bug fixes, copy changes, style tweaks, single endpoint adjustments
    - Documents produced: FLOW_DESIGN.html (flowcharts/sequence diagrams via mermaid.js embedded in HTML), PAGE_DESIGN.html (the UI design spec: philosophy · palette with measured contrast · system tokens · high-fidelity screens — authored and approved BEFORE any frontend code; UI_DESIGN.md §UD1-§UD3), DATABASE_DESIGN.html (table structures / fields / relationships), BACKEND_DESIGN.html (backend endpoint design)
 6. **Feasibility Assessment**: After completing design documents, carefully review all for errors and assess feasibility. If the assessment fails, iterate: assess → revise → reassess. Then the **A5.1 Design Approval Gate** (new features / new projects only): spec self-review + ONE consolidated user confirmation before implementation. Bugfixes and minor changes are exempt — they stay autonomous.

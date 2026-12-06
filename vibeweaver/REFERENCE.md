@@ -61,6 +61,7 @@ Then run the existing tests/build once. **Per change-wave** (the previous task's
 | New page / major UI | PAGE_DESIGN.html (the UI design spec — §UD1) |
 | New table / schema change | DATABASE_DESIGN.html |
 | New API surface | BACKEND_DESIGN.html |
+| New public function/method/CLI command | BACKEND_DESIGN.html |
 
 ### Step M3: Use Existing Scripts
 - Build: `bash script/linux/project_build.sh` (or `.bat`)
@@ -373,6 +374,9 @@ expand beyond that scope.
      decomposed?
    - *Ambiguity check* — could any requirement be read two ways? Pick one, make
      it explicit.
+   - *A5 row-by-row walkthrough* — for each of FLOW/PAGE/DATABASE/BACKEND,
+     state `required` or `skip` and one reason. Record the rows in the Gate B
+     output before proceeding.
 2. Present a **concise design summary ONCE** (batched — architecture, key data
    flow, what will be built) and ask for confirmation. Do NOT do
    section-by-section approval — one question, one answer.
@@ -425,7 +429,7 @@ below — they are the full authoritative text.
      BACKEND_DESIGN.html (touches API only)
 3.   Design review & feasibility assessment (loop until pass)
 4.   BACKEND_DESIGN.html
-4.5  A5.1 Design Gate B — spec self-review, then ONE batched user confirmation
+4.5  A5.1 Design Gate B — spec self-review + A5 row-by-row walkthrough, then ONE batched user confirmation
 5.   config.toml (before implementation — code reads from it). New projects may
      opt into `[source_budget] mode="enforce"`; the build template always runs
      the installed checker, defaulting to shadow when no policy exists.

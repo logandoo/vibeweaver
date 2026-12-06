@@ -1,5 +1,5 @@
 {
-  "commit": "ccd8c4d8b330c7e17d1fb48ca25212c8a0917319",
+  "commit": "01a966d6533d11cc5637a75fcaa3ebc41164dba7",
   "files": [
     {
       "bytes": 42226,
@@ -17,19 +17,19 @@
       "sha256": "f32919aac566d142315fe9a24638f24957215a810c7740d90c34ea7eaf9ef7ee"
     },
     {
-      "bytes": 39730,
+      "bytes": 39918,
       "path": "COMPLETION_GATE.md",
-      "sha256": "37348c0dc828ea9206e0e33f80e48b25992b33d2c92ec0754736b27d1e3abdf1"
+      "sha256": "229a571573510030ac2a89d1a430221811c0bf7d166d31b77008a8bfe2894e3b"
     },
     {
-      "bytes": 22479,
+      "bytes": 22525,
       "path": "ENGINEERING_STD.md",
-      "sha256": "5d5f1f05b72c92c85da47e79d11bd92ad1f6f4bdbf025c90912ca869540cd512"
+      "sha256": "e515eea0ae27f8a77c524e142d5e9325f5a97bfd10ba0d405f2709bf602b84b1"
     },
     {
-      "bytes": 32699,
+      "bytes": 32878,
       "path": "MEMORY_RULES.md",
-      "sha256": "aa1d86d29d261f148d66dc3be54c63ddd9abac1f15718d72511d58cc8c22379b"
+      "sha256": "3694fccae5d2d88d98179f8449d034236bbed2c23bdb94a5a30623a7b12c63dc"
     },
     {
       "bytes": 11207,
@@ -42,9 +42,9 @@
       "sha256": "b8f12018d37aceb0f3c40d83e2c159b125e4af62ec4bfaafef60705650ff37bb"
     },
     {
-      "bytes": 34786,
+      "bytes": 35065,
       "path": "REFERENCE.md",
-      "sha256": "5e6961c35efc370b87e88bec1bc41a7cd38df6f079e5660edd5edfef676c52b2"
+      "sha256": "891fe653c1ec29b7ddb17d8cbec2b8fd090603cab4e108342db6e1a9a28a2488"
     },
     {
       "bytes": 14826,
@@ -52,14 +52,14 @@
       "sha256": "6890ecff539261be6446913a029a732108be175b231e93a3b6821812337eac14"
     },
     {
-      "bytes": 48979,
+      "bytes": 48893,
       "path": "SKILL.md",
-      "sha256": "25a8357a8cc5b4e4556ae5c6c560726c1f97b53ac44f03501887f20029aa1ddb"
+      "sha256": "710ffbe2e3791d6a179a7371e59c87fcc1172cec00a7f784e49fd5e01b9d1997"
     },
     {
-      "bytes": 44462,
+      "bytes": 44650,
       "path": "TESTING_PROTOCOLS.md",
-      "sha256": "70c1745b681cfe6d5447768cdb35a609201c2665879abcadb2d619bc9dabe4f8"
+      "sha256": "9931985593e115a53e1b7e645be0f1f4ed98d86af5d8c3394053495ecc664cb5"
     },
     {
       "bytes": 18190,
@@ -107,14 +107,19 @@
       "sha256": "a1c58437ca4e404a092512aae627d59f65ffd7504a848f9545204c7e44236178"
     },
     {
-      "bytes": 131130,
+      "bytes": 130122,
       "path": "scripts/assert_artifacts.py",
-      "sha256": "324472499b849700c1e959ac74ead50b56a89bb3f6521308a65b2c753d589746"
+      "sha256": "6f75bf6b1816f1a94000085e277ffb37b63c6a7d35e4f6a0d2adb546c0b2d610"
     },
     {
-      "bytes": 335783,
+      "bytes": 86,
+      "path": "scripts/assert_artifacts.sha256",
+      "sha256": "1ad31c37015c8419782c8d70d262cf4e5fba2f61f1b53e8753942eb91393f0df"
+    },
+    {
+      "bytes": 338138,
       "path": "scripts/audit_selftest.mjs",
-      "sha256": "167d77c30dab50e335d4b26f53411e093a1f0fd40f62d8d482d57a205a5d8619"
+      "sha256": "a689e60995d791d455fa9fc61cd2e46f5ef502fbba75d15d127440886cea2186"
     },
     {
       "bytes": 13257,
@@ -157,9 +162,9 @@
       "sha256": "88eb1ec6fd4154a1837769265e12d0c6d94698a8e0a0fc42ca80a761e84a0eb0"
     },
     {
-      "bytes": 23615,
+      "bytes": 23913,
       "path": "scripts/evidence_seal.py",
-      "sha256": "c56eab9a14cf328a1507a091da92f7c9365f71f17970d5515591239caeda6d71"
+      "sha256": "c8a2936e7df47f95483e72dedb1d8528e0c47fbe8f8fb1eb2e9c38277313ebf0"
     },
     {
       "bytes": 6297,
@@ -187,9 +192,9 @@
       "sha256": "a8b51a4fe2447811d52a98989757f547fd2ac2a7662f937d6898b516771f9ece"
     },
     {
-      "bytes": 6408,
+      "bytes": 6447,
       "path": "scripts/make_release_manifest.py",
-      "sha256": "1fc56472382d44a58fd5c3d3950990739882983d4e4b95079f81fa3454f3fc45"
+      "sha256": "4299d35521b8441909e8545817e8789be1587aac98f023589b03c32ca5ed9ed3"
     },
     {
       "bytes": 3620,
@@ -202,9 +207,9 @@
       "sha256": "c06939a52d59a61beceda7b14a13235fcd1e5e1ed591148961fddb9d73882e58"
     },
     {
-      "bytes": 40766,
+      "bytes": 41201,
       "path": "scripts/mutation_sweep.mjs",
-      "sha256": "350e339e9650bde8c11d06aad78dca53a7c9303791429ed15a341f234c93c2fc"
+      "sha256": "d770c7d0cfddc24ee63b2dde424f111f0ecb78abafd36ab7ba37096d990d3074"
     },
     {
       "bytes": 4183,
@@ -237,9 +242,9 @@
       "sha256": "28a561bb28cdee97b0aeff8b6d751500128a016a4251e7bd0dc9ef14eed4110b"
     },
     {
-      "bytes": 15065,
+      "bytes": 15047,
       "path": "scripts/scan_secrets.py",
-      "sha256": "85412844f44d2b16b000471a61bb693f7f819cf2064ac1d184b815347215957d"
+      "sha256": "dceab07c437edb11da89d10c6dc5c0aed5254ce632421a1d05cdd45f6df185f9"
     },
     {
       "bytes": 16664,
@@ -272,9 +277,9 @@
       "sha256": "dacc2dbac3322db7ddb17e6e8fed11511cb0378d9ab3b909ae94fdd655ba5a8b"
     },
     {
-      "bytes": 82863,
+      "bytes": 83215,
       "path": "scripts/vibeweaver-audit-core.js",
-      "sha256": "0b7ecfc8c8c1167c461e787a91130dc9ed4244db5103397b1207871643576cdc"
+      "sha256": "d1406143ffff642db24622f9f168962d470c1f1330443f2a0277085876736550"
     },
     {
       "bytes": 22738,
@@ -303,5 +308,5 @@
     }
   ],
   "schema_version": 1,
-  "tag": "source-ratchet-p0p1"
+  "tag": "wbc-dev"
 }

@@ -571,3 +571,7 @@ never inherits the run's green verdicts. `assert_artifacts.py --run-root` /
 `--profile integration` enforce run attribution and candidate/final-tree
 reachability. §MA2 invariant two voids a gate whose tree no longer matches
 what was verified.
+
+## L4 Seal ordering
+
+Run `scripts/evidence_seal.py` only after the last code change. Any later code change invalidates the seal; re-run the covering tests and re-seal before completion.

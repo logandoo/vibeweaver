@@ -46,22 +46,12 @@ RULES = [
         r"\s*[=:]\s*(?P<q>[\"']?)(?P<val>[A-Za-z0-9+/_.-]{12,})[\"']?")),
 ]
 
-ALLOW = re.compile(r"(?i)(example|placeholder|dummy|sample|redacted|\*\*\*|<[a-z_]+>|your[_-]|xxxx|changeme|test[_-]?key|fake)")
+PLACEHOLDER = re.compile(r"(?i)example|sample|dummy|placeholder|changeme|redacted|fake|<[^>]+>")
+REPEATED_PLACEHOLDER = re.compile(r"(?<![A-Za-z0-9])([A-Za-z0-9])\1{7,}(?![A-Za-z0-9])")
+HARNESS_OWNED_TRANSCRIPTS = {"run.log", "telemetry.json"}
 
-# W9 P0-1: the generic rule's false-positive boundaries. These are DATA
-# shapes, not credentials:
-#   - `- secret-approved: <path> — <reason>` is approval metadata (the generic
-#     rule skips it; named key-shape rules still scan the line);
-#   - `*_ALPHABET` / `*_CHARSET` / `*_CHARACTERS` are character-set constants;
-#     `*_LENGTH` / `*_LEN` / `*_DIGITS` are benign only for numeric values;
-#   - `/…` values are environment paths only for path-typed keys
-#     (`PWD=/var/…`, `*_PATH`, `*_FILE`) — `api_key = /x/y` is NOT exempt;
-#     other path prefixes (`~`, `$`, drive letters) cannot reach the value
-#     class (no `~ $ : \`);
-#   - an UNQUOTED value is a reference expression only when it is a call/index
-#     (`getenv(`, `environ[...]`) or a dotted chain of identifiers rooted at a
-#     known receiver (`os.`, `process.`, `config.`, `self.`) — NOT any dotted
-#     value, so a prefixed key like `SG.abcdef…` is still detected.
+# DATA shapes that are not credentials: approval metadata, charset constants,
+# path values for path keys, and rooted reference expressions.
 APPROVAL_METADATA = re.compile(r"-\s*secret-approved:")
 BENIGN_KEY = re.compile(
     r"(?i)(?:^|[_-])(?P<kind>alphabet|charset|characters|digits|length|len)$")
@@ -70,6 +60,19 @@ PATH_VALUE = re.compile(r"^/")
 REFERENCE_VALUE = re.compile(
     r"^(?:os|process|config|self|settings|env|this|window|globalThis|sys|import)"
     r"(?:\.[A-Za-z_][A-Za-z0-9_]*)+$")
+
+
+def is_harness_transcript(path: str) -> bool:
+    rel = Path(path).as_posix()
+    if rel.startswith("./"):
+        rel = rel[2:]
+    return rel in HARNESS_OWNED_TRANSCRIPTS
+
+
+def _placeholder_value(value: str, body: str = "", allow_body: bool = True) -> bool:
+    return bool(PLACEHOLDER.search(value or "")
+                or REPEATED_PLACEHOLDER.fullmatch(value or "")
+                or (allow_body and PLACEHOLDER.search(body or "")))
 
 
 def _generic_is_benign(m, body: str = "") -> bool:
@@ -82,6 +85,8 @@ def _generic_is_benign(m, body: str = "") -> bool:
         if kind not in ("digits", "length", "len") or val.isdigit():
             return True
     if PATH_KEY.search(key) and PATH_VALUE.match(val):
+        return True
+    if _placeholder_value(val, body):
         return True
     if not m.group("q"):
         tail = body[m.end():m.end() + 1] if body else ""
@@ -103,15 +108,14 @@ def match_line(body: str):
             continue
         if name == "generic-credential" and (approval or _generic_is_benign(m, body)):
             continue
-        if ALLOW.search(body[max(0, m.start() - 30):m.end() + 30]):
+        if name != "generic-credential" and _placeholder_value(m.group(0), allow_body=False):
             continue
         hits.append((name, m.start(), m.end()))
     return hits
 
 TEXT_SUFFIXES = {".py", ".js", ".mjs", ".ts", ".json", ".toml", ".yaml", ".yml",
-                 ".sh", ".md", ".txt", ".cfg", ".ini", ".tf"}
-# TruffleHog's ".env suffix trap": Path(".env").suffix == "" — a bare .env is
-# matched by NAME (and .env.* variants), not by suffix.
+                 ".sh", ".md", ".txt", ".cfg", ".ini", ".tf", ".log"}
+# A bare .env is matched by NAME, not suffix (TruffleHog suffix trap).
 ENV_NAME = re.compile(r"^\.env($|\.)")
 
 
@@ -125,8 +129,7 @@ MAX_FILES = 20000
 MAX_BYTES = 256 * 1024 * 1024
 MAX_FILE_BYTES = 64 * 1024 * 1024
 MAX_DIFF_BYTES = 16 * 1024 * 1024
-# Ignored files still deserve a secret scan when their NAME is a secret
-# carrier (`.env`, keys, certs). Ignored dependency/build trees do not.
+# Ignored secret-carrier filenames are scanned; dependency/build trees are not.
 SECRET_NAME_RE = re.compile(r"(^\.env($|\.)|\.(pem|key|crt)$|^config\.local\.)")
 
 
@@ -142,6 +145,8 @@ def is_scannable(p: Path, *, ignore_skip_dirs: bool = False) -> bool:
 
 def scan_text(path: str, text: str, added_only: bool = False, prefix_len: int = 0):
     findings = []
+    if is_harness_transcript(path):
+        return []
     for i, line in enumerate(text.splitlines(), 1):
         body = line[prefix_len:] if prefix_len and line[:1] in "+-" else line
         if added_only and not line.startswith("+"):
@@ -199,7 +204,7 @@ def scan_diff(range_spec: str):
     for line in raw.decode("utf-8", "replace").splitlines():
         if line.startswith("+++ b/"):
             path = line[6:]
-        elif line.startswith("+") and not line.startswith("+++"):
+        elif line.startswith("+") and not line.startswith("+++") and not is_harness_transcript(path):
             for name, _start, _end in match_line(line[1:]):
                 findings.append((path, 0, name))
     return findings
@@ -246,6 +251,8 @@ def iter_all(root: Path):
     if tracked is not None and untracked is not None:
         seen = set()
         for rel in tracked + untracked:
+            if is_harness_transcript(rel):
+                continue
             p = root / rel
             # Git already decided scope. Do not let an ancestor directory
             # named `build/`/`dist/` suppress a tracked source file.
@@ -339,7 +346,7 @@ def main():
                 capped.append(f"{p}: {e}")
                 continue
             total += len(text.encode("utf-8", "replace"))
-            findings += scan_text(str(p), text)
+            findings += scan_text(rel, text)
         if capped:
             emit_findings(findings)
             for line in capped[:5]:
@@ -350,6 +357,8 @@ def main():
 
     if findings:
         emit_findings(findings)
+        for path, _line, _name in findings:
+            print(f"approval template: - secret-approved: {path} — <reason>")
         return 1
     print("scan_secrets.py: clean (named check: aws/github/slack/ai-keys/pem/jwt/generic-credential)")
     return 0

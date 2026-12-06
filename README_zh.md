@@ -288,6 +288,8 @@ echo 分类器看不见的风暴形态另有两枚检测器：`identical-tool-ru
 
 完整版 gate 以 `tests/verification_log.md` 为激活条件。mini 不创建这个文件，所以它自带一个更小的插件 **`vibeweaver-mini-gate.js`**：每次 write/edit 后运行 `vw_check.py`（没有它时用 mini 的 `script/check.sh`），失败就把修复包作为阻断消息返回，session idle 时如果模型声称完成而 checker 没绿，会追加纠正提示（2 次/会话），直到 checker 打印 `ALL CHECKS PASS`。gate 激活期间 checker 与状态文件只读。完整版 auditor 不参与。
 
+**收官契约（Wave B+C）**：最后一道门上有四层加固——checker 可观测（断言成功行自报精确调用与 checker 摘要（`assert_call=` / `checker_sha256=`），二者连同 code fingerprint 一起写进 evidence seal 清单）；设计门强制（声明过的 `required_design_docs` 在 `--final` 硬校验）；密钥扫描收窄（只排除根目录精确的 `run.log`/`telemetry.json`，占位符白名单按值判定，每个阻断命中都给出可粘贴的 `- secret-approved: <path> — <reason>` 模板）；单一封条时序（封条打在最后一次代码变更之后，任何代码变更后重跑测试并重封）。
+
 一句实话：这个插件说的是 opencode 的插件 API（两代的支持范围见[安装](#安装)）。至于 Claude Code 或 Codex 有没有类似的机制，没验证过，欢迎 fork。vibeweaver-dsh 移植版带同一套 `assert_artifacts.py` 证据检查。
 
 ## 记忆系统：opencode 会忘，文件不会

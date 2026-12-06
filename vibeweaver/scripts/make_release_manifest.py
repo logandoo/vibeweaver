@@ -53,6 +53,7 @@ TOP_LEVEL_FILES = {
 # protocol, so these protocol-critical scripts are pinned by name and can
 # never silently drop out of the manifest.
 SCRIPT_FILES = {
+    "scripts/assert_artifacts.sha256",
     "scripts/run_control.py",
     "scripts/resource_allocator.py",
     "scripts/integrate.py",

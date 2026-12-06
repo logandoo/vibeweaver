@@ -32,13 +32,13 @@ let pass = 0
 let fail = 0
 
 const GATE =
-  "[Verification Gate] Verifier: mm-sensor [image] | direct-read | Class: CODE | Loop executed: yes | Media graded externally: 3/3 (video 0 · audio 0 · screenshots 3) | Iterations: 2 | Tests executed with artifacts: yes | E2E depth: real-HTTP | Script-only build/lifecycle: yes | Fresh-run on final tree: yes | TDD RED evidence: yes | Code review: N/A | assert_artifacts.py: pass=13/fail=0 | covenant_recall: pass | memory_gate: pass | HARD-GATE-1: NO-TEST-NO-DONE=pass | HARD-GATE-2: SCRIPT-ONLY=pass"
+  "[Verification Gate] Verifier: mm-sensor [image] | direct-read | Class: CODE | Loop executed: yes | Media graded externally: 3/3 (video 0 · audio 0 · screenshots 3) | Iterations: 2 | Tests executed with artifacts: yes | E2E depth: real-HTTP | Script-only build/lifecycle: yes | Fresh-run on final tree: yes | TDD RED evidence: yes | Code review: N/A | assert_artifacts.py: pass=13/fail=0 assert_call=python3 tests/assert_artifacts.py --existing --final checker_sha256=0000000000000000000000000000000000000000000000000000000000000000 | covenant_recall: pass | memory_gate: pass | HARD-GATE-1: NO-TEST-NO-DONE=pass | HARD-GATE-2: SCRIPT-ONLY=pass"
 
 const TEXT = [
   "Verifier: mm-sensor [image]",
   "A4.9 not triggered — verified via git diff --stat: 1 file, config edit — reason: config edit",
   GATE,
-  "[Covenant Recall] checked: all 13 covenants hold for this completion",
+  "[Covenant Recall] checked: all 14 covenants hold for this completion",
   "[Memory Gate] Passed: ok",
   "[Convergence] x: 2 iters | 6/6 pass | 0 stalls | 0 cap-hits",
   "| # | Problem | Research Sources (exa MCP / Context7) | Chosen Approach & Why | Files Changed | What Changed | Verification Evidence (Screenshot / Log) | Commit |",
@@ -48,8 +48,8 @@ const TEXT = [
 // Class DOC lite path (COV-13 / §V11.6) — 3-column table + memory_gate: na.
 const LITE_DOC_TEXT = [
   "Class: DOC — CHANGELOG.md prose only",
-  "[Verification Gate] Verifier: direct read (non-web) | direct-read | Class: DOC | Loop executed: no (Class: DOC — read-back verify) | Media graded externally: 0/0 (video 0 · audio 0 · screenshots 0) | Iterations: 1 | Tests executed with artifacts: no | E2E depth: unit-only | Script-only build/lifecycle: no | Fresh-run on final tree: yes | Fresh-verify: N/A (Class: DOC) | TDD RED evidence: N/A | Code review: N/A | assert_artifacts.py: pass=8/fail=0 | covenant_recall: pass | memory_gate: na | HARD-GATE-1: NO-TEST-NO-DONE=na | HARD-GATE-2: SCRIPT-ONLY=na",
-  "[Covenant Recall] checked: all 13 covenants hold for this completion",
+  "[Verification Gate] Verifier: direct read (non-web) | direct-read | Class: DOC | Loop executed: no (Class: DOC — read-back verify) | Media graded externally: 0/0 (video 0 · audio 0 · screenshots 0) | Iterations: 1 | Tests executed with artifacts: no | E2E depth: unit-only | Script-only build/lifecycle: no | Fresh-run on final tree: yes | Fresh-verify: N/A (Class: DOC) | TDD RED evidence: N/A | Code review: N/A | assert_artifacts.py: pass=8/fail=0 assert_call=python3 tests/assert_artifacts.py --existing --final checker_sha256=0000000000000000000000000000000000000000000000000000000000000000 | covenant_recall: pass | memory_gate: na | HARD-GATE-1: NO-TEST-NO-DONE=na | HARD-GATE-2: SCRIPT-ONLY=na",
+  "[Covenant Recall] checked: all 14 covenants hold for this completion",
   "[Memory Gate] na (Class: DOC — no lesson to persist)",
   "[Convergence] doc: 1 iter | 1/1 pass | 0 stalls | 0 cap-hits",
   "A4.9 not triggered — verified via git diff --stat: 1 file, documentation-only change",
@@ -127,7 +127,7 @@ for (let i = 1; i <= 11; i++) {
   const token = {
     B1: "[Verification Gate]", B2: "HARD-GATE-1: NO-TEST-NO-DONE", B3: "HARD-GATE-2: SCRIPT-ONLY",
     B4: "[Covenant Recall]", B5: "[Memory Gate]", B6: "[Convergence]",
-    B7: "| # | Problem | Research Sources", B8: "assert_artifacts.py: pass=13/fail=0",
+    B7: "| # | Problem | Research Sources", B8: "assert_artifacts.py: pass=13/fail=0 assert_call=python3 tests/assert_artifacts.py --existing --final checker_sha256=0000000000000000000000000000000000000000000000000000000000000000",
     B9: "covenant_recall: pass", B10: "memory_gate: pass", B11: "Class:",
   }[id]
   run("B" + i + "-marker-removed", (r, m) => {
