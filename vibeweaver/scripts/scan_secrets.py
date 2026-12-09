@@ -47,8 +47,9 @@ RULES = [
 ]
 
 PLACEHOLDER = re.compile(r"(?i)example|sample|dummy|placeholder|changeme|redacted|fake|<[^>]+>")
+GENERIC_FIXTURE_VALUE = re.compile(r"(?i)^(?:test[_-]?key(?:[_-]|$)|your[_-])")
 REPEATED_PLACEHOLDER = re.compile(r"(?<![A-Za-z0-9])([A-Za-z0-9])\1{7,}(?![A-Za-z0-9])")
-HARNESS_OWNED_TRANSCRIPTS = {"run.log", "telemetry.json"}
+HARNESS_OWNED_TRANSCRIPTS = {"run.log", "telemetry.json", "tests/probe_vision.expected"}
 
 # DATA shapes that are not credentials: approval metadata, charset constants,
 # path values for path keys, and rooted reference expressions.
@@ -86,7 +87,7 @@ def _generic_is_benign(m, body: str = "") -> bool:
             return True
     if PATH_KEY.search(key) and PATH_VALUE.match(val):
         return True
-    if _placeholder_value(val, body):
+    if GENERIC_FIXTURE_VALUE.search(val) or _placeholder_value(val, allow_body=False):
         return True
     if not m.group("q"):
         tail = body[m.end():m.end() + 1] if body else ""

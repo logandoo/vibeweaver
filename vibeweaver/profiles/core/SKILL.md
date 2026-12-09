@@ -87,9 +87,9 @@ bash tests/self_check.sh                               # clean-clone structural 
 python3 scripts/contract_lint.py                       # 0 conflicts
 ```
 
-The gate (`vibeweaver-gate.js`) re-runs the checker after writes.
-`COMPLETION-NOT-READY` = keep editing, done blocked; `GATE-BLOCKED` = hard
-violation; `GATE-CHECK-UNAVAILABLE` = checker failed. All mean write landed.
+The gate re-runs the checker after writes. Every post-write status uses the
+successful tool result: repair + continue on `GATE-BLOCKED` or
+`GATE-CHECK-UNAVAILABLE`; final delivery stays blocked. Pre-execution denials throw.
 
 ## Read more (only when needed)
 

@@ -23,11 +23,11 @@ explanation do not need this workflow.
 - completion → `tests/assert_artifacts.py` (canonical, pinned) exits 0
 
 ## Gate
-- `COMPLETION-NOT-READY` = keep editing, done blocked; `GATE-BLOCKED` = hard
-  violation; `GATE-CHECK-UNAVAILABLE` = checker failed. All mean write landed.
+- After a landed write, all gate statuses stay in the successful tool result.
+  `GATE-BLOCKED`/`GATE-CHECK-UNAVAILABLE` mean repair + continue; done stays blocked.
 - Never claim done without executed tests and on-disk evidence.
 - Host without any injection hook: install `bootstrap.md` and ask the host to
   prepend it at session start (`BOOTSTRAP_VERSION=2`).
 
-Full contract: `SKILL.md` §1 (13 covenants) → `TESTING_PROTOCOLS.md` §A4.1/§A4.8
+Full contract: `SKILL.md` §1 (14 covenants) → `TESTING_PROTOCOLS.md` §A4.1/§A4.8
 → `COMPLETION_GATE.md` §A4.4.

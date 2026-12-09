@@ -306,6 +306,65 @@ if (gateHooksV1) {
   rec("C4-gate-v1: VIBEWEAVER_GATE=off disables the gate", !blockedOff, blockedOff ? "still blocked" : "clean")
 }
 
+// Post-write integrity/unavailable findings are completion states, not host
+// execution failures. The durable red result and pre-hook teeth must remain.
+{
+  const emptyHome = path.join(TMP, "gate-status-empty-home")
+  mkdirSync(emptyHome, { recursive: true })
+  const savedHome = process.env.VIBEWEAVER_HOME
+  process.env.VIBEWEAVER_HOME = emptyHome
+  const integrity = greenProject("gate-integrity-status-v1")
+  writeFileSync(path.join(integrity, "tests", "assert_artifacts.py"), "import json, sys\nprint(json.dumps({'ok': False, 'passes': 0, 'fails': [{'code': '14', 'severity': 'block', 'detail': 'secret scan: src/app.js:1 credential-looking string'}]}))\nsys.exit(1)\n")
+  mkdirSync(path.join(integrity, "memory"), { recursive: true })
+  writeFileSync(path.join(integrity, "memory", "fix_gate.md"), "---\ntype: fix\ntriggers: [src/**]\n---\n# Gate repair cue\n")
+  const hardOut = { output: "write ok" }
+  let hardError = null
+  try {
+    await gateHooksV1["tool.execute.after"]({ tool: "write", sessionID: "s-hard-status", callID: "hs1", args: { filePath: path.join(integrity, "src", "app.js") } }, hardOut)
+  } catch (e) { hardError = e }
+  rec("C7a-gate-v1: post-write integrity status is not a tool error", !hardError && hardOut.output.startsWith("write ok\n") && /GATE-BLOCKED/.test(hardOut.output), hardError ? String(hardError.message).slice(0, 90) : hardOut.output.slice(0, 90))
+  rec("C7b-gate-v1: integrity status carries autonomous repair + existing cue", /TOOL EXECUTION=SUCCEEDED/.test(hardOut.output) && /COMPLETION=BLOCKED/.test(hardOut.output) && /NEXT ACTION: CONTINUE/.test(hardOut.output) && /fix_gate\.md/.test(hardOut.output), hardOut.output.slice(-180))
+  const hardResult = JSON.parse(readFileSync(path.join(integrity, "tests", "gate_result.json"), "utf8"))
+  rec("C7c-gate-v1: normal delivery preserves durable red state", hardResult.blocking.length === 1 && hardResult.violations.length === 1, JSON.stringify(hardResult).slice(0, 130))
+  const repeatOut = { output: "write ok" }
+  let repeatError = null
+  try {
+    await gateHooksV1["tool.execute.after"]({ tool: "write", sessionID: "s-hard-status", callID: "hs2", args: { filePath: path.join(integrity, "src", "app2.js") } }, repeatOut)
+  } catch (e) { repeatError = e }
+  rec("C7d-gate-v1: unchanged red summary also stays in the success channel", !repeatError && /UNCHANGED/.test(repeatOut.output) && /NEXT ACTION: CONTINUE/.test(repeatOut.output), repeatError ? String(repeatError.message).slice(0, 90) : repeatOut.output.slice(0, 120))
+
+  const unavailable = greenProject("gate-unavailable-status-v1")
+  writeFileSync(path.join(unavailable, "tests", "assert_artifacts.py"), "raise RuntimeError('boom')\n")
+  const unavailableOut = { output: "write ok" }
+  let unavailableError = null
+  try {
+    await gateHooksV1["tool.execute.after"]({ tool: "write", sessionID: "s-unavailable-status", callID: "us1", args: { filePath: path.join(unavailable, "src", "app.js") } }, unavailableOut)
+  } catch (e) { unavailableError = e }
+  rec("C8-gate-v1: checker unavailable is repair status, not execution failure", !unavailableError && /GATE-CHECK-UNAVAILABLE/.test(unavailableOut.output) && /NEXT ACTION: CONTINUE/.test(unavailableOut.output), unavailableError ? String(unavailableError.message).slice(0, 90) : unavailableOut.output.slice(0, 120))
+
+  const budget = greenProject("gate-cue-budget-status-v1")
+  writeFileSync(path.join(budget, "tests", "assert_artifacts.py"), "import json, sys\nprint(json.dumps({'ok': False, 'passes': 0, 'fails': [{'code': '14', 'severity': 'block', 'detail': 'secret scan: controlled finding'}]}))\nsys.exit(1)\n")
+  mkdirSync(path.join(budget, "memory"), { recursive: true })
+  writeFileSync(path.join(budget, "memory", "reference_budget.md"), "---\ntype: reference\ntriggers: [src/**]\n---\n# Budget cue\n")
+  const realNow = Date.now
+  let tick = 1_700_000_000_000
+  Date.now = () => (tick += 100)
+  const budgetOut = { output: "write ok" }
+  let budgetError = null
+  try {
+    await gateHooksV1["tool.execute.after"]({ tool: "write", sessionID: "s-budget-status", callID: "bs1", args: { filePath: path.join(budget, "src", "app.js") } }, budgetOut)
+  } catch (e) { budgetError = e } finally { Date.now = realNow }
+  rec("C9-gate-v1: 50ms cue-budget warning cannot turn a landed write into an error", !budgetError && /50ms budget/.test(budgetOut.output) && /GATE-BLOCKED/.test(budgetOut.output), budgetError ? String(budgetError.message).slice(0, 90) : budgetOut.output.slice(-150))
+
+  let preError = null
+  try {
+    await gateHooksV1["tool.execute.before"]({ tool: "write", sessionID: "s-pre-control", callID: "pc1", args: { filePath: path.join(integrity, "src", "auth", "guard.js") } }, {})
+  } catch (e) { preError = e }
+  rec("C10-gate-v1: pre-execution risk denial still throws", !!preError && /risk-tier path/.test(String(preError.message)), preError ? "blocked" : "NO PRE-BLOCK")
+  if (savedHome === undefined) delete process.env.VIBEWEAVER_HOME
+  else process.env.VIBEWEAVER_HOME = savedHome
+}
+
 // gate v1 — cue-anchored memory triggers (§A7.16): editing a path that
 // matches a memory topic's `triggers:` glob surfaces a one-line cue note.
 {
@@ -580,6 +639,34 @@ if (gateV2def) {
   }
   delete process.env.VIBEWEAVER_GATE
   rec("D4-gate-v2: VIBEWEAVER_GATE=off disables the gate", !blockedOff, blockedOff ? "still blocked" : "clean")
+
+  const statusHome = path.join(TMP, "gate-status-empty-home-v2")
+  mkdirSync(statusHome, { recursive: true })
+  const savedStatusHome = process.env.VIBEWEAVER_HOME
+  process.env.VIBEWEAVER_HOME = statusHome
+  const integrityV2 = greenProject("gate-integrity-status-v2")
+  writeFileSync(path.join(integrityV2, "tests", "assert_artifacts.py"), "import json, sys\nprint(json.dumps({'ok': False, 'passes': 0, 'fails': [{'code': '14', 'severity': 'block', 'detail': 'secret scan: v2 controlled finding'}]}))\nsys.exit(1)\n")
+  const hardV2 = makeV2Ctx(integrityV2)
+  await gateV2def.value.setup(hardV2.ctx)
+  const hardEvent = { tool: "write", sessionID: "s-v2-hard", agent: "a", messageID: "m1", id: "vh1", input: { filePath: path.join(integrityV2, "src", "app.js") }, status: "completed", result: { content: "write ok" } }
+  let hardV2Error = null
+  try { await hardV2.toolHooks.after[0](hardEvent) } catch (e) { hardV2Error = e }
+  const hardContent = String(hardEvent.result.content || "")
+  rec("D5a-gate-v2: post-write integrity status is not a tool error", !hardV2Error && hardContent.startsWith("write ok\n") && /GATE-BLOCKED/.test(hardContent), hardV2Error ? String(hardV2Error.message).slice(0, 90) : hardContent.slice(0, 100))
+  rec("D5b-gate-v2: v2 status carries success/blocked/next-action semantics", /TOOL EXECUTION=SUCCEEDED/.test(hardContent) && /COMPLETION=BLOCKED/.test(hardContent) && /NEXT ACTION: CONTINUE/.test(hardContent), hardContent.slice(-160))
+  const hardV2Result = JSON.parse(readFileSync(path.join(integrityV2, "tests", "gate_result.json"), "utf8"))
+  rec("D5c-gate-v2: v2 normal delivery preserves durable red state", hardV2Result.blocking.length === 1 && hardV2Result.violations.length === 1, JSON.stringify(hardV2Result).slice(0, 120))
+
+  const unavailableV2 = greenProject("gate-unavailable-status-v2")
+  writeFileSync(path.join(unavailableV2, "tests", "assert_artifacts.py"), "raise RuntimeError('boom-v2')\n")
+  const unavailableV2Hooks = makeV2Ctx(unavailableV2)
+  await gateV2def.value.setup(unavailableV2Hooks.ctx)
+  const unavailableEvent = { tool: "write", sessionID: "s-v2-unavailable", agent: "a", messageID: "m1", id: "vu1", input: { filePath: path.join(unavailableV2, "src", "app.js") }, status: "completed", result: { content: "write ok" } }
+  let unavailableV2Error = null
+  try { await unavailableV2Hooks.toolHooks.after[0](unavailableEvent) } catch (e) { unavailableV2Error = e }
+  rec("D6-gate-v2: checker unavailable is repair status, not execution failure", !unavailableV2Error && /GATE-CHECK-UNAVAILABLE/.test(String(unavailableEvent.result.content || "")) && /NEXT ACTION: CONTINUE/.test(String(unavailableEvent.result.content || "")), unavailableV2Error ? String(unavailableV2Error.message).slice(0, 90) : String(unavailableEvent.result.content || "").slice(0, 120))
+  if (savedStatusHome === undefined) delete process.env.VIBEWEAVER_HOME
+  else process.env.VIBEWEAVER_HOME = savedStatusHome
   if (typeof cleanup === "function") await cleanup()
 }
 

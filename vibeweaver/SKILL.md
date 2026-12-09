@@ -490,9 +490,10 @@ re-run until exit 0. Missing the script → copy `scripts/` canonical. Groups + 
 `--final` / profiles): COMPLETION_GATE.md §A4.4.1.
 
 #### A4.4.2 Physical gate (plugin) ★
-After write/edit in the nearest active scope, completion debt → deduped
-`COMPLETION-NOT-READY` note (edit continues; `--final` enforces); secret/tamper
-→ `GATE-BLOCKED`; un-runnable check → `GATE-CHECK-UNAVAILABLE`. Bash not gated.
+After write/edit, completion debt → deduped `COMPLETION-NOT-READY` note;
+secret/tamper/unavailable → `GATE-BLOCKED`/`GATE-CHECK-UNAVAILABLE` repair status
+appended to the SUCCESSFUL tool result (never thrown), with final delivery still
+blocked. Pre-execution denials throw. Bash is not post-gated.
 Semantics: COMPLETION_GATE.md §A4.4.2.
 
 #### A4.5 Media capture template

@@ -38,6 +38,7 @@ def build(root):
     (installed / "scripts").mkdir(parents=True)
     snap = evald / "configs" / "fn_latest" / "opencode" / "skills" / "vibeweaver" / "scripts"
     snap.mkdir(parents=True)
+    (evald / "tests").mkdir(parents=True)
     (dev / "scripts" / "assert_artifacts.py").write_text("canon-assert\n", encoding="utf-8")
     (dev / "scripts" / "scan_secrets.py").write_text("canon-scan\n", encoding="utf-8")
     # W0 Task 2/2.5/4 controlled files (pin + lock + repair + bootstrap)
@@ -50,6 +51,7 @@ def build(root):
         dev / "tests" / "assert_artifacts.py",
         installed / "scripts" / "assert_artifacts.py",
         snap / "assert_artifacts.py",
+        evald / "tests" / "assert_artifacts.py",
     ]:
         target.write_bytes((dev / "scripts" / "assert_artifacts.py").read_bytes())
     for target in [installed / "scripts" / "scan_secrets.py", snap / "scan_secrets.py"]:

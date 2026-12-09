@@ -61,6 +61,7 @@ def eval_assert_copies(eval_dir: Path):
     return [
         ("eval snapshot", eval_dir / "configs" / "fn_latest" / "opencode" / "skills"
          / "vibeweaver" / "scripts" / "assert_artifacts.py"),
+        ("eval project copy", eval_dir / "tests" / "assert_artifacts.py"),
         *[(f"task {t}", eval_dir / "suite" / "tasks" / t / "canonical" / "assert_artifacts.py")
           for t in TASKS],
     ]
@@ -241,7 +242,7 @@ def check(dev: Path = DEV, installed: Path = INSTALLED, eval_dir: Path = EVAL,
 
 
 def _is_eval_copy(label: str) -> bool:
-    return label == "eval snapshot" or label.startswith("task ")
+    return label.startswith("eval ") or label.startswith("task ")
 
 
 def _tree_ready(root: Path, *markers: str) -> bool:
@@ -332,7 +333,8 @@ def main(argv=None):
                     help="explicitly rewrite selected eval arm checker bundles")
     args = ap.parse_args(argv)
     if args.fix:
-        fixed, skipped = apply_fix(allow_missing_eval=args.allow_missing_eval,
+        fixed, skipped = apply_fix(dev=DEV, installed=INSTALLED, eval_dir=EVAL,
+                                   allow_missing_eval=args.allow_missing_eval,
                                    allow_missing_installed=args.allow_missing_installed,
                                    repo=REPO, allow_missing_repo=args.allow_missing_repo)
         if args.sync_bundles:
@@ -358,7 +360,8 @@ def main(argv=None):
             print(f"FIX  {line}")
         for line in skipped:
             print(f"SKIP {line}")
-    errors, lines = check(allow_missing_eval=args.allow_missing_eval,
+    errors, lines = check(dev=DEV, installed=INSTALLED, eval_dir=EVAL,
+                          allow_missing_eval=args.allow_missing_eval,
                           allow_missing_installed=args.allow_missing_installed,
                           repo=REPO, allow_missing_repo=args.allow_missing_repo)
     for line in lines:

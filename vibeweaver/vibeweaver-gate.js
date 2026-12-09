@@ -1431,11 +1431,12 @@ function blockMessage(root, result) {
   const prefix = unavailable
     ? "GATE-CHECK-UNAVAILABLE (vibeweaver physical gate)"
     : "GATE-BLOCKED (vibeweaver integrity)"
+  const action = "NEXT ACTION: CONTINUE the task — do not stop or repeat the landed write. Read tests/gate_result.json, repair the named finding (remove/replace a suspected credential; restore a runnable checker for unavailable), then make one write/edit to re-check. --final remains enforcing; use a PAUSED packet only for a genuine Class-E stop."
   if (repeat) {
-    return `${prefix}: WRITE SUCCEEDED — ${result.blocking.length} hard blocking item(s) UNCHANGED since last edit. Full list: tests/gate_result.json. THE WRITE LANDED; this is an integrity/unavailable error, not a completion-debt note.`
+    return `${prefix}: WRITE SUCCEEDED | TOOL EXECUTION=SUCCEEDED | COMPLETION=BLOCKED — ${result.blocking.length} hard blocking item(s) UNCHANGED since last edit. Full list: tests/gate_result.json. ${action}`
   }
   const lines = [
-    `${prefix}: WRITE SUCCEEDED — a hard violation or unavailable check was found; this is NOT completion debt and NOT an execution stop. The task cannot be completed until these are fixed:`,
+    `${prefix}: WRITE SUCCEEDED | TOOL EXECUTION=SUCCEEDED | COMPLETION=BLOCKED — a hard violation or unavailable check was found; repair it before final delivery:`,
     ...result.blocking.map((m) => "- " + m),
   ]
   if (result.warnings.length) {
@@ -1449,7 +1450,7 @@ function blockMessage(root, result) {
   } else if (result.attempts) {
     lines.push("assert_artifacts.py flag attempts: " + result.attempts.join(" "))
   }
-  lines.push("This gate is re-checkable: fix the violation, then your next write/edit re-runs it automatically. If the finding is a false positive, record the evidence and escalate to the user; bypassing via bash or disabling the gate is not a repair.")
+  lines.push(action)
   return lines.join("\n")
 }
 
@@ -2694,11 +2695,9 @@ async function server({ client, directory }) {
       if (!GATED_TOOLS.has(input.tool)) return
       const filePath = writePathFromArgs(input.args)
       const r = await gateCheckWrite(directory, filePath, input.sessionID)
-      if (r && r.block) throw new Error(r.block)
-      if (r && r.notes) {
-        for (const note of r.notes) {
-          output.output = (output.output ? output.output + "\n" : "") + note
-        }
+      const notes = r && (r.block ? [r.block] : r.notes)
+      if (notes) {
+        for (const note of notes) output.output = (output.output ? output.output + "\n" : "") + note
       }
       const cue = firstTouchCue(directory, input && input.sessionID)
       if (cue) output.output = (output.output ? output.output + "\n" : "") + cue
@@ -2795,12 +2794,10 @@ async function setup(ctx) {
     const input = event.input
     const filePath = writePathFromArgs(input)
     const r = await gateCheckWrite(directory, filePath, event.sessionID)
-    if (r && r.block) throw new Error(r.block)
-    if (r && r.notes) {
-      const delivered = appendNotesToV2Result(event, r.notes)
-      if (!delivered && r.notes.some((n) => n.includes("COMPLETION-NOT-READY"))) {
-        clearCompletionLatchForSession(event.sessionID)
-      }
+    const notes = r && (r.block ? [r.block] : r.notes)
+    if (notes) {
+      const delivered = appendNotesToV2Result(event, notes)
+      if (!delivered && notes.some((n) => n.includes("COMPLETION-NOT-READY"))) clearCompletionLatchForSession(event.sessionID)
     }
     const cue = firstTouchCue(directory, event.sessionID)
     if (cue) appendNotesToV2Result(event, [cue])

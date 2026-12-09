@@ -155,7 +155,8 @@ REFERENCE_VALUE = re.compile(
     r"^(?:os|process|config|self|settings|env|this|window|globalThis|sys|import)"
     r"(?:\.[A-Za-z_][A-Za-z0-9_]*)+$")
 PLACEHOLDER = re.compile(r"(?i)example|sample|dummy|placeholder|changeme|redacted|fake|<[^>]+>")
-HARNESS_OWNED_TRANSCRIPTS = frozenset({"run.log", "telemetry.json"})
+GENERIC_FIXTURE_VALUE = re.compile(r"(?i)^(?:test[_-]?key(?:[_-]|$)|your[_-])")
+HARNESS_OWNED_TRANSCRIPTS = frozenset({"run.log", "telemetry.json", "tests/probe_vision.expected"})
 REPEATED_PLACEHOLDER = re.compile(r"(?<![A-Za-z0-9])([A-Za-z0-9])\1{7,}(?![A-Za-z0-9])")
 
 
@@ -484,7 +485,7 @@ def secret_scan(root, vl=""):  # vl = CURRENT task block (approval scoping)
                     benign = kind not in ("digits", "length", "len") or val.isdigit()
                 if not benign and PATH_KEY.search(key) and PATH_VALUE.match(val):
                     benign = True
-                if not benign and _placeholder_value(val, text):
+                if not benign and (GENERIC_FIXTURE_VALUE.search(val) or _placeholder_value(val, allow_body=False)):
                     benign = True
                 if not m.group("q") and not benign:
                     tail = text[m.end():m.end() + 1]

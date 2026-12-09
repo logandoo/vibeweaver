@@ -555,9 +555,10 @@ cp <skill-dir>/scripts/assert_artifacts.py tests/assert_artifacts.py
   `config.password`, `self.x`) are NOT flagged; values with characters
   outside the base set (spaces, `!#%`…) may escape — a documented tradeoff
   biased against false-blocking.
-  Placeholder-marked lines (example/sample/dummy/placeholder/changeme/
-  redacted/fake/`<…>`) are exempt; `.md` hits warn only (printed, no FAIL);
-  the script never scans any `assert_artifacts.py`.
+  Placeholder-marked VALUES (example/sample/dummy/placeholder/changeme/redacted/
+  fake/`<…>`; generic-only `test_key…`/`your_…`) are exempt; a placeholder comment
+  never clears a real value. Exact `tests/probe_vision.expected` is harness-owned;
+  other `.expected` files still scan. `.md` hits warn only; checker files are excluded.
 - **Group 15 — test-change guard** — a REMOVED assertion line in a test code
   file requires a `- test-change: <path> — <reason>` entry in
   `verification_log.md`. An agent fixing code must not silently weaken the
