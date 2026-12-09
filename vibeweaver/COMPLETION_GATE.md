@@ -205,7 +205,7 @@ python3 tests/assert_artifacts.py [--existing] [--backend-only] --final   # --fi
 | 11 | every `tests/*.webm` / `tests/*.wav` / `tests/*.mp4` / `tests/*.mp3` cited in `verification_log.md` exists and >0 bytes | A4.1 Step 2/3 |
 | 12 | every `- iter N FAIL:` line carries `diagnosis:`, and (12b) it is substantive — ≥10 chars, not a placeholder (`-`/`?`/`none`/`na`/`idk`/`unknown`/`tbd`) | A4.1 Step 4 |
 | 13 | no claim word (verified/confirmed/validated/tested/proven + 已验证/已确认/已测试…) on a prose line of the CURRENT task block lacking a coverage scope on that line — COVER vocabulary (G4) below; `- iter N PARTIAL/PENDING/POST-HOC:` progress lines, fences/headings/tables, baseline/COV-skip exempt; `- claim-ack: line N "<quoted claim>" — <reason ≥10 chars>` licenses (quote binds ack↔claim; current-block refs only; fenced/drifted/misquoted acks suppress nothing → `stale claim-ack`) | A4.4 claim rule |
-| 14 | **secret scan** — no credential-looking string (AWS key · PRIVATE KEY block · `ghp_`/`github_pat_`/`xox*`/`sk-` · k=v `api_key`/`secret`/`password`/`token` = ≥12-char value; refs like `os.environ.get(…)` NOT flagged) on an ADDED wave line (anchor..HEAD + uncommitted; untracked + ignored secret-named (`.env*`, keys) whole-scanned — STRICT, every non-`.md` hit blocks; the W19 dryrun grading was reverted: tracked/anchor provenance is spoofable); placeholder-marked VALUES exempt (comments never clear real values); exact probe expectation excluded, other `.expected` files scanned; `*.md` WARN only; checker files excluded. **User-approved:** `vw-approved` exempts ONLY a line matching a credential pattern AND paired `- secret-approved: <path> — <reason>` (≤1/path) | A4.4 content gate |
+| 14 | **secret scan** — no credential-looking string (AWS key · PRIVATE KEY block · `ghp_`/`github_pat_`/`xox*`/`sk-` · k=v `api_key`/`secret`/`password`/`token` = ≥12-char value; refs like `os.environ.get(…)` NOT flagged) on an ADDED wave line (anchor..HEAD + uncommitted; untracked + ignored secret-named (`.env*`, keys) whole-scanned — STRICT, every non-`.md` hit blocks; the W19 dryrun grading was reverted: tracked/anchor provenance is spoofable); placeholder-marked VALUES exempt (comments never clear real values); exact probe expectations exempt ONLY generic matching, named secrets still block and `.expected` files are discovered; `*.md` WARN only. **User-approved:** `vw-approved` exempts ONLY a line matching a credential pattern AND paired `- secret-approved: <path> — <reason>` (≤1/path) | A4.4 content gate |
 | 15 | **test-change guard** — no REMOVED assertion line (`assert`·`expect(`·`pytest.raises`·`require(`·`def test_`·`it(`·`test(`·`func Test`·`@Test`) in a test code file (segment `test`/`tests`/`__tests__`/`spec` or `test_*`/`*_test.*`/`*.test.*`/`*.spec.*`; code exts; whole-file deletions included) without `- test-change: <path> — <reason>`; NEW test files need their own line (C3b hash baseline) | A4.8 test integrity |
 | 16 | **risk-tier** — when the wave diff/untracked touches a risk-tier code path (`auth`/`security`/`payment`/`billing`/`crypto`/`migration`/`permission`/`acl` segment; code exts, deletions included), `tests/review_package.md` exists and >0 bytes — A4.9 non-skippable for risk-tier (existence check; freshness via §A4.9 scoped re-review) | A4.9 risk tiering |
 | 17a | **DOC-asset render gate (§V11.9)** — a delivered office asset (`docx/doc/xlsx/xls/pptx/ppt/pdf/odt/ods/odp/rtf/odg/epub/mht/docm/xlsm/pptm`, whole-wave, deletions excluded) needs a `render:` line naming it + >0-byte page evidence in `tests/` (png/webm, `probe_vision.*` excluded) — or `render: <asset> — N/A (<named missing toolchain>)`. **NO RENDER, NO DONE**; every class | §V11.9 render gate |
@@ -282,8 +282,8 @@ it was edited.
   - **Hard violation** (wave-added secret, seal tamper/missing, checker pin,
     test deletion without license, class contradiction, evidence lock) →
     `GATE-BLOCKED` repair status appended to the SUCCESSFUL write result; the
-    write landed and final delivery stays blocked. Pre-execution destructive/
-    risk/scope denials still throw before side effects.
+    write landed and final delivery stays blocked. Early scope/class/protected
+    blocks use the same envelope + durable red + cues. Pre-execution denials throw.
   - **Completion debt** (tests/evidence missing, new-project artifacts, seal
     freshness, review package, working-note lifecycle, repo hygiene, historical
     stall closure, etc.) → a deduped `[VIBEWEAVER COMPLETION-NOT-READY]` note:
@@ -293,6 +293,8 @@ it was edited.
     legacy prose without structured severity) → `GATE-CHECK-UNAVAILABLE` repair
     status in the successful result; it never silently passes or becomes a
     phantom write failure. Repair the checker and continue.
+  A fully frozen v2 result uses a deduped `session.prompt` repair fallback (or
+  host warning if no prompt channel), never a silent clean-looking result.
   `--final` runs all groups STRICT.
 - **Fail-closed (D4):** "the check could not run" is itself a hard block. A
   legacy prose-only copy still fails closed (upgrade from `scripts/`). `--json`

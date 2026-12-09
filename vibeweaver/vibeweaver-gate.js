@@ -72,6 +72,7 @@ const RESULT_CACHE_MAX = 32
 // disk). Warnings already dedupe via LENIENT_NOTED; blocking had no such latch,
 // so a persistent vendored-secret wave re-emitted 60+ lines on EVERY edit.
 const LAST_BLOCK = new Map()
+const FROZEN_STATUS_DELIVERED = new Map()
 const LAST_COMPLETION = new Map()
 // W23: a write resolves its scope from the target file (nearest git project
 // boundary). Session-scoped hooks without a file path (compaction/idle/cue)
@@ -966,14 +967,7 @@ function rootForSession(directory, sessionID) {
   return findProjectRoot([directory])
 }
 
-// D4 (2026-10-15, PLAN §2 D4): fail-closed — "the check could not run" is
-// itself a BLOCK, never a pass (METR Hawk: fail loudly / deny by default).
-// The old keyword classifier (BLOCKING_HINTS) let hint-free failures through;
-// every real failure line now blocks, and the run itself is validated:
-//   python missing · timeout · crash · placeholder/stub -> BLOCK.
-// Interpreter resolution (2026-10-17 CI): windows ships `python`, POSIX
-// `python3`, and `python3` there can be the Windows-Store stub — probe once
-// and cache; VIBEWEAVER_PYTHON overrides.
+// Fail closed when the checker cannot run; cache the cross-platform Python probe.
 let _pyExe = null
 let _pyProbed = false
 function resolvePython() {
@@ -1454,6 +1448,14 @@ function blockMessage(root, result) {
   return lines.join("\n")
 }
 
+function earlyGateBlock(root, message, cues = []) {
+  const result = { blocking: [message], kinds: ["violation"], warnings: [], attempts: null }
+  if (existsSync(path.join(root, "tests"))) writeGateResult(root, "(early)", "", result.blocking, [], result.kinds)
+  let msg = blockMessage(root, result)
+  if (cues.length) msg += "\n" + cues.join("\n")
+  return { block: msg }
+}
+
 function completionLatchKey(root, sessionID) {
   // W25: completion debt is scoped per run/attempt when a RunContext exists
   // (legacy: the exact pre-W25 key).
@@ -1490,13 +1492,7 @@ function completionNotice(root, items, sessionID = null) {
   ].join("\n")
 }
 
-// The host's write/edit tools carry the target under `filePath` (v1 sample
-// shapes) but the canonical opencode tool args are {path, content} /
-// {path, oldString, newString}. Reading only `filePath` left every REAL write
-// unattributed, so the tests/-evidence exemption below could never engage —
-// W12 saw 30+ false GATE-BLOCKED banners on tests/ writes ("tests/ writes are
-// never gated" per COMPLETION_GATE §A4.4.2), reproduced live in W18. Accept
-// the known arg spellings; an unknown shape stays fail-closed (full gate).
+// Accept known host path spellings; ambiguous shapes stay fail-closed.
 function writePathFromArgs(args) {
   if (!args || typeof args !== "object") return null
   const seen = []
@@ -1640,13 +1636,7 @@ function parseTriggers(fm) {
   return out
 }
 
-// Delivery-safety caps: memory topics are agent-authored text that gets
-// COMPILED TO REGEX and executed synchronously in the write hook — a hostile
-// or careless glob (repeated `**/` → combinatorial backtracking) would wedge
-// the event loop. D5 budget (2026-10-15): pattern length ≤64, `*` count ≤2,
-// `**` groups ≤2 (redundant with the star cap, kept as the direct ReDoS
-// bound), no control chars (they double as internal sentinel bytes). The
-// per-call match budget is enforced by the caller (cueNotes).
+// Bound agent-authored globs before compiling them in the synchronous hook.
 function safeGlob(t) {
   return (
     typeof t === "string" &&
@@ -2483,7 +2473,7 @@ function gateCheckWrite(directory, filePath, sessionID = null) {
       const cues = cueNotes(scope.evidenceRoot, filePath)
       return Promise.resolve(cues.length ? { notes: cues } : null)
     }
-    return Promise.resolve({ block: scope.block })
+    return Promise.resolve(earlyGateBlock(root, scope.block, cueNotes(root, filePath)))
   }
   rememberSessionRoot(sessionID, root, directory)
   // W25: first-hook session→run binding (no-op without a RunContext)
@@ -2495,7 +2485,7 @@ function gateCheckWrite(directory, filePath, sessionID = null) {
   const docClaim = /^- class:\s*DOC\b/m.test(block)
   const codeExt = /\.(?:py|js|mjs|ts|tsx|jsx|go|rs|java|c|cc|cpp|h|hpp|rb|php|cs|sh|bash|ps1)$/i
   if (docClaim && filePath && codeExt.test(filePath)) {
-    return Promise.resolve({ block: `GATE-BLOCKED (vibeweaver class guard): the current task block declares \`- class: DOC\` but this write targets a code file (${path.basename(filePath)}). DOC is prose/office only; reclassify the task (CODE/CONFIG) before writing code.` })
+    return Promise.resolve(earlyGateBlock(root, `GATE-BLOCKED (vibeweaver class guard): the current task block declares \`- class: DOC\` but this write targets a code file (${path.basename(filePath)}). DOC is prose/office only; reclassify the task (CODE/CONFIG) before writing code.`, cueNotes(root, filePath)))
   }
   const cues = cueNotes(root, filePath)
   // Protected evidence (W0 Task 2.5): acceptance/profile/debt/lock are NOT
@@ -2503,7 +2493,7 @@ function gateCheckWrite(directory, filePath, sessionID = null) {
   // evidence lock check; a mismatch blocks completion.
   if (protectedEvidencePath(root, filePath)) {
     return checkProtectedEvidence(root, filePath).then((r) => {
-      if (r && r.block) return { block: r.block }
+      if (r && r.block) return earlyGateBlock(root, r.block, cues)
       clearCompletionLatch(root, sessionID) // repairs happen on protected evidence too
       const notes = [...cues, ...((r && r.notes) || [])]
       return notes.length ? { notes } : null
@@ -2599,11 +2589,7 @@ async function logToHost(appLike, entry) {
   }
 }
 
-// Append warning notes to a v2 tool result (Tool.Result =
-// { output?, content?: string | Content[], metadata? }). Content is the
-// model-visible channel; metadata is the fallback. In-place mutation first
-// (a host that captured the result reference before dispatch still sees the
-// note); reassignment as the fallback for frozen/readonly results.
+// Append model-visible notes in place, then fall back to result reassignment.
 function appendNotesToV2Result(event, notes) {
   const text = notes.join("\n")
   const result = event.result
@@ -2639,6 +2625,22 @@ function appendNotesToV2Result(event, notes) {
     /* fully-frozen event — a cue note must never break a landed write */
     return false
   }
+}
+
+async function frozenStatusFallback(ctx, sessionID, root, text) {
+  const key = `${stateScopeKey(root)}:${sessionID || "(none)"}:${createHash("sha256").update(text).digest("hex")}`
+  if (FROZEN_STATUS_DELIVERED.has(key)) return
+  try {
+    if (sessionID && ctx.session && typeof ctx.session.prompt === "function") {
+      await ctx.session.prompt({ sessionID, text: "[vibeweaver-gate] A landed write needs repair; continue autonomously.\n" + text })
+      FROZEN_STATUS_DELIVERED.set(key, true)
+      if (FROZEN_STATUS_DELIVERED.size > 64) FROZEN_STATUS_DELIVERED.delete(FROZEN_STATUS_DELIVERED.keys().next().value)
+      return
+    }
+  } catch { /* fall through to the host log */ }
+  FROZEN_STATUS_DELIVERED.set(key, true)
+  if (FROZEN_STATUS_DELIVERED.size > 64) FROZEN_STATUS_DELIVERED.delete(FROZEN_STATUS_DELIVERED.keys().next().value)
+  await logToHost(null, { service: "vibeweaver-gate", level: "warn", message: "Hard gate status could not be attached to a frozen result; see tests/gate_result.json", extra: { sessionID } })
 }
 
 // v2 idle detection: v1 emits "session.idle"; v2 emits "session.status"
@@ -2797,6 +2799,7 @@ async function setup(ctx) {
     const notes = r && (r.block ? [r.block] : r.notes)
     if (notes) {
       const delivered = appendNotesToV2Result(event, notes)
+      if (!delivered && r && r.block) await frozenStatusFallback(ctx, event.sessionID, (findProjectRootForWrite(directory, filePath) || {}).root || directory, r.block)
       if (!delivered && notes.some((n) => n.includes("COMPLETION-NOT-READY"))) clearCompletionLatchForSession(event.sessionID)
     }
     const cue = firstTouchCue(directory, event.sessionID)

@@ -43,9 +43,9 @@ LOCK_REL = "tests/.evidence.lock"
 RUN_CONTEXT_SCHEMA = "vibeweaver-run-context/1"
 RUN_ID_RE = re.compile(r"^run-[0-9a-f]{32}$")
 ATTEMPT_ID_RE = re.compile(r"^attempt-[0-9a-f]{32}$")
-MEDIA_RE = re.compile(r"tests/([^\s`'\"()*?\[\]]+\.(?:png|jpe?g|webm|wav|mp4|mp3))", re.I)
+MEDIA_RE = re.compile(r"tests/([^\s`'\"()*?\[\]{}]+\.(?:png|jpe?g|webm|wav|mp4|mp3))(?![^\s`'\"()]*[*?\[\]{}])", re.I)
 # Glob-shaped text is never an artifact citation; run-aware mode also accepts evidence/<file>.
-RUN_MEDIA_RE = re.compile(r"(?:tests|evidence)/([^\s`'\"()*?\[\]]+\.(?:png|jpe?g|webm|wav|mp4|mp3))", re.I)
+RUN_MEDIA_RE = re.compile(r"(?:tests|evidence)/([^\s`'\"()*?\[\]{}]+\.(?:png|jpe?g|webm|wav|mp4|mp3))(?![^\s`'\"()]*[*?\[\]{}])", re.I)
 MAGIC = {
     ".png": b"\x89PNG\r\n\x1a\n",
     ".jpg": b"\xff\xd8\xff",

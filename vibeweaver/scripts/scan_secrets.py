@@ -7,12 +7,7 @@ Usage:
   python3 scripts/scan_secrets.py --files path1 path2 ...
   python3 scripts/scan_secrets.py --all PATH      # scan every text file under PATH (working tree)
 
-W3 (2026-10-15): the completion checklist runs BOTH named checks — the diff
-scan (what this wave added) and `--all .` (what older waves swept in). A clean
-diff proves nothing about pre-committed keys.
-Exit 0 = clean. Exit 1 = findings (each printed as `FINDING <path>:<line>: <rule>`).
-Best-effort only — a clean run is NOT proof that no secret exists (asymmetry
-rule: establish absence with a named check, and this is one named check).
+Exit 0 = clean; exit 1 = findings. This named check never proves universal absence.
 """
 import argparse
 import os
@@ -23,10 +18,7 @@ import tempfile
 import threading
 from pathlib import Path
 
-# C3c (2026-10-15): rule table aligned with gitleaks (72977e4/ddcc753) —
-# modern OpenAI/Anthropic key shapes carry hyphenated segments the old
-# `sk-(?:ant-)?[A-Za-z0-9]{20,}` missed (sk-ant-api03-/sk-proj-). The
-# lookbehind keeps `disk-usage-...` from matching `sk-usage-...`.
+# Named rules cover modern key shapes without matching disk-usage/task words.
 RULES = [
     ("aws-access-key-id", re.compile(r"AKIA[0-9A-Z]{16}")),
     ("github-token", re.compile(r"gh[pousr]_[A-Za-z0-9]{36,}")),
@@ -49,7 +41,8 @@ RULES = [
 PLACEHOLDER = re.compile(r"(?i)example|sample|dummy|placeholder|changeme|redacted|fake|<[^>]+>")
 GENERIC_FIXTURE_VALUE = re.compile(r"(?i)^(?:test[_-]?key(?:[_-]|$)|your[_-])")
 REPEATED_PLACEHOLDER = re.compile(r"(?<![A-Za-z0-9])([A-Za-z0-9])\1{7,}(?![A-Za-z0-9])")
-HARNESS_OWNED_TRANSCRIPTS = {"run.log", "telemetry.json", "tests/probe_vision.expected"}
+HARNESS_OWNED_TRANSCRIPTS = {"run.log", "telemetry.json"}
+HARNESS_GENERIC_ONLY = {"tests/probe_vision.expected"}
 
 # DATA shapes that are not credentials: approval metadata, charset constants,
 # path values for path keys, and rooted reference expressions.
@@ -98,24 +91,29 @@ def _generic_is_benign(m, body: str = "") -> bool:
     return False
 
 
-def match_line(body: str):
+def match_line(body: str, path: str = ""):
     """Return [(rule, start, end)] for one line; one shared path for text,
     diff, and group-14 parity (W9)."""
     approval = bool(APPROVAL_METADATA.search(body))
+    generic_probe = Path(path).as_posix().removeprefix("./") in HARNESS_GENERIC_ONLY
     hits = []
     for name, rx in RULES:
+        if name == "generic-credential":
+            if generic_probe or approval:
+                continue
+            for m in rx.finditer(body):
+                if not _generic_is_benign(m, body):
+                    hits.append((name, m.start(), m.end()))
+                    break
+            continue
         m = rx.search(body)
-        if not m:
-            continue
-        if name == "generic-credential" and (approval or _generic_is_benign(m, body)):
-            continue
-        if name != "generic-credential" and _placeholder_value(m.group(0), allow_body=False):
+        if not m or _placeholder_value(m.group(0), allow_body=False):
             continue
         hits.append((name, m.start(), m.end()))
     return hits
 
 TEXT_SUFFIXES = {".py", ".js", ".mjs", ".ts", ".json", ".toml", ".yaml", ".yml",
-                 ".sh", ".md", ".txt", ".cfg", ".ini", ".tf", ".log"}
+                 ".sh", ".md", ".txt", ".cfg", ".ini", ".tf", ".log", ".expected"}
 # A bare .env is matched by NAME, not suffix (TruffleHog suffix trap).
 ENV_NAME = re.compile(r"^\.env($|\.)")
 
@@ -152,7 +150,7 @@ def scan_text(path: str, text: str, added_only: bool = False, prefix_len: int = 
         body = line[prefix_len:] if prefix_len and line[:1] in "+-" else line
         if added_only and not line.startswith("+"):
             continue
-        for name, _start, _end in match_line(body):
+        for name, _start, _end in match_line(body, path):
             findings.append((path, i, name))
     return findings
 
@@ -206,7 +204,7 @@ def scan_diff(range_spec: str):
         if line.startswith("+++ b/"):
             path = line[6:]
         elif line.startswith("+") and not line.startswith("+++") and not is_harness_transcript(path):
-            for name, _start, _end in match_line(line[1:]):
+            for name, _start, _end in match_line(line[1:], path):
                 findings.append((path, 0, name))
     return findings
 

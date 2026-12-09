@@ -112,6 +112,15 @@ def main():
     errors, _ = sync_skill.check(dev, installed, evald)
     rec("SS3 --fix restores the snapshot", not errors, "; ".join(errors)[:140])
 
+    eval_project = evald / "tests" / "assert_artifacts.py"
+    eval_project.write_text("tampered eval project\n", encoding="utf-8")
+    errors, _ = sync_skill.check(dev, installed, evald)
+    rec("SS3b tampered eval project checker -> fail closed",
+        any("DRIFT" in e and "eval project copy" in e for e in errors), "; ".join(errors)[:160])
+    sync_skill.apply_fix(dev, installed, evald)
+    errors, _ = sync_skill.check(dev, installed, evald)
+    rec("SS3c --fix restores the eval project checker", not errors, "; ".join(errors)[:140])
+
     task_json = evald / "suite" / "tasks" / sync_skill.TASKS[0] / "task.json"
     payload = json.loads(task_json.read_text())
     payload["compliance"]["canonical_assert_sha"] = "0" * 64

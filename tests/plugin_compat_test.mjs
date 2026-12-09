@@ -361,6 +361,18 @@ if (gateHooksV1) {
     await gateHooksV1["tool.execute.before"]({ tool: "write", sessionID: "s-pre-control", callID: "pc1", args: { filePath: path.join(integrity, "src", "auth", "guard.js") } }, {})
   } catch (e) { preError = e }
   rec("C10-gate-v1: pre-execution risk denial still throws", !!preError && /risk-tier path/.test(String(preError.message)), preError ? "blocked" : "NO PRE-BLOCK")
+
+  const protectedRoot = greenProject("gate-protected-status-v1")
+  mkdirSync(path.join(protectedRoot, "memory"), { recursive: true })
+  writeFileSync(path.join(protectedRoot, "memory", "reference_protected.md"), "---\ntype: reference\ntriggers: [tests/**]\n---\n# Protected evidence cue\n")
+  const protectedOut = { output: "write ok" }
+  let protectedError = null
+  try {
+    await gateHooksV1["tool.execute.after"]({ tool: "write", sessionID: "s-protected-status", callID: "ps1", args: { filePath: path.join(protectedRoot, "tests", ".evidence.lock") } }, protectedOut)
+  } catch (e) { protectedError = e }
+  const protectedResultPath = path.join(protectedRoot, "tests", "gate_result.json")
+  const protectedResult = existsSync(protectedResultPath) ? JSON.parse(readFileSync(protectedResultPath, "utf8")) : null
+  rec("C11-gate-v1: protected-evidence hard status uses envelope + durable red + cue", !protectedError && /TOOL EXECUTION=SUCCEEDED/.test(protectedOut.output) && /COMPLETION=BLOCKED/.test(protectedOut.output) && /NEXT ACTION: CONTINUE/.test(protectedOut.output) && /reference_protected\.md/.test(protectedOut.output) && protectedResult && protectedResult.violations.length === 1, protectedError ? String(protectedError.message).slice(0, 90) : protectedOut.output.slice(0, 160))
   if (savedHome === undefined) delete process.env.VIBEWEAVER_HOME
   else process.env.VIBEWEAVER_HOME = savedHome
 }
@@ -665,6 +677,28 @@ if (gateV2def) {
   let unavailableV2Error = null
   try { await unavailableV2Hooks.toolHooks.after[0](unavailableEvent) } catch (e) { unavailableV2Error = e }
   rec("D6-gate-v2: checker unavailable is repair status, not execution failure", !unavailableV2Error && /GATE-CHECK-UNAVAILABLE/.test(String(unavailableEvent.result.content || "")) && /NEXT ACTION: CONTINUE/.test(String(unavailableEvent.result.content || "")), unavailableV2Error ? String(unavailableV2Error.message).slice(0, 90) : String(unavailableEvent.result.content || "").slice(0, 120))
+
+  const frozenHard = makeV2Ctx(integrityV2)
+  await gateV2def.value.setup(frozenHard.ctx)
+  const frozenHardEvent = Object.freeze({ tool: "write", sessionID: "s-v2-frozen-hard", agent: "a", messageID: "m1", id: "vfh1", input: Object.freeze({ filePath: path.join(integrityV2, "src", "frozen.js") }), status: "completed", result: Object.freeze({ content: "write ok", metadata: Object.freeze({}) }) })
+  let frozenHardError = null
+  try { await frozenHard.toolHooks.after[0](frozenHardEvent) } catch (e) { frozenHardError = e }
+  const fallbackText = frozenHard.sessionCalls.prompt.map((call) => String(call.text || "")).join("\n")
+  rec("D7-gate-v2: frozen hard result gets a model-visible fallback without throwing", !frozenHardError && /GATE-BLOCKED/.test(fallbackText) && /TOOL EXECUTION=SUCCEEDED/.test(fallbackText) && /NEXT ACTION: CONTINUE/.test(fallbackText), frozenHardError ? String(frozenHardError.message).slice(0, 90) : `prompts=${frozenHard.sessionCalls.prompt.length} text=${fallbackText.slice(0, 100)}`)
+  const dedupeA = greenProject("gate-integrity-status-v2-dedupe-a")
+  const dedupeB = greenProject("gate-integrity-status-v2-dedupe-b")
+  const controlledChecker = "import json, sys\nprint(json.dumps({'ok': False, 'passes': 0, 'fails': [{'code': '14', 'severity': 'block', 'detail': 'secret scan: v2 controlled finding'}]}))\nsys.exit(1)\n"
+  writeFileSync(path.join(dedupeA, "tests", "assert_artifacts.py"), controlledChecker)
+  writeFileSync(path.join(dedupeB, "tests", "assert_artifacts.py"), controlledChecker)
+  execFileSync("git", ["init", "-q"], { cwd: dedupeB })
+  const dedupeCtx = makeV2Ctx(dedupeA)
+  await gateV2def.value.setup(dedupeCtx.ctx)
+  const dedupeSession = "s-v2-frozen-dedupe"
+  const dedupeEventA = Object.freeze({ tool: "write", sessionID: dedupeSession, agent: "a", messageID: "m1", id: "vda1", input: Object.freeze({ filePath: path.join(dedupeA, "src", "frozen.js") }), status: "completed", result: Object.freeze({ content: "write ok", metadata: Object.freeze({}) }) })
+  const dedupeEventB = Object.freeze({ tool: "write", sessionID: dedupeSession, agent: "a", messageID: "m1", id: "vdb1", input: Object.freeze({ filePath: path.join(dedupeB, "src", "frozen.js") }), status: "completed", result: Object.freeze({ content: "write ok", metadata: Object.freeze({}) }) })
+  let crossRootError = null
+  try { await dedupeCtx.toolHooks.after[0](dedupeEventA); await dedupeCtx.toolHooks.after[0](dedupeEventB) } catch (e) { crossRootError = e }
+  rec("D8-gate-v2: frozen fallback de-dupe is scoped by project root", !crossRootError && dedupeCtx.sessionCalls.prompt.length === 2, crossRootError ? String(crossRootError.message).slice(0, 90) : `prompts=${dedupeCtx.sessionCalls.prompt.length}`)
   if (savedStatusHome === undefined) delete process.env.VIBEWEAVER_HOME
   else process.env.VIBEWEAVER_HOME = savedStatusHome
   if (typeof cleanup === "function") await cleanup()

@@ -156,9 +156,9 @@ REFERENCE_VALUE = re.compile(
     r"(?:\.[A-Za-z_][A-Za-z0-9_]*)+$")
 PLACEHOLDER = re.compile(r"(?i)example|sample|dummy|placeholder|changeme|redacted|fake|<[^>]+>")
 GENERIC_FIXTURE_VALUE = re.compile(r"(?i)^(?:test[_-]?key(?:[_-]|$)|your[_-])")
-HARNESS_OWNED_TRANSCRIPTS = frozenset({"run.log", "telemetry.json", "tests/probe_vision.expected"})
+HARNESS_OWNED_TRANSCRIPTS = frozenset({"run.log", "telemetry.json"})
+HARNESS_GENERIC_ONLY = frozenset({"tests/probe_vision.expected"})
 REPEATED_PLACEHOLDER = re.compile(r"(?<![A-Za-z0-9])([A-Za-z0-9])\1{7,}(?![A-Za-z0-9])")
-
 
 def _placeholder_value(value: str, body: str = "", allow_body: bool = True) -> bool:
     return bool(PLACEHOLDER.search(value or "")
@@ -355,7 +355,7 @@ def non_git_text_files(root, limit=2000):
             "coverage", ".next", ".nuxt", ".cache", "Library",
             "ms-playwright", "playwright-report", "test-results"}
     exts = CODE_EXT | {".env", ".pem", ".key", ".crt", ".json", ".toml",
-                       ".yaml", ".yml", ".ini", ".cfg", ".txt"}
+                       ".yaml", ".yml", ".ini", ".cfg", ".txt", ".expected"}
     try:
         for dirpath, dirnames, filenames in os.walk(root):
             dirnames[:] = [d for d in dirnames if d not in skip]
@@ -462,7 +462,8 @@ def secret_scan(root, vl=""):  # vl = CURRENT task block (approval scoping)
     fails, warns, marker_paths = [], [], {}
 
     def hit(path, lineno, text, bucket="block"):
-        if pathlib.PurePath(path).as_posix().removeprefix("./") in HARNESS_OWNED_TRANSCRIPTS:
+        norm_path = pathlib.PurePath(path).as_posix().removeprefix("./")
+        if norm_path in HARNESS_OWNED_TRANSCRIPTS:
             return
         if "assert_artifacts.py" in path:
             return
@@ -474,8 +475,7 @@ def secret_scan(root, vl=""):  # vl = CURRENT task block (approval scoping)
                 found = True
                 break
         if not found and not approval:
-            m = GENERIC_KV.search(text)
-            if m:
+            for m in GENERIC_KV.finditer(text):
                 key = m.group("key") or ""
                 val = m.group("v") or ""
                 benign = False
@@ -485,12 +485,16 @@ def secret_scan(root, vl=""):  # vl = CURRENT task block (approval scoping)
                     benign = kind not in ("digits", "length", "len") or val.isdigit()
                 if not benign and PATH_KEY.search(key) and PATH_VALUE.match(val):
                     benign = True
+                if not benign and norm_path in HARNESS_GENERIC_ONLY:
+                    benign = True
                 if not benign and (GENERIC_FIXTURE_VALUE.search(val) or _placeholder_value(val, allow_body=False)):
                     benign = True
                 if not m.group("q") and not benign:
                     tail = text[m.end():m.end() + 1]
                     benign = tail in ("(", "[") or bool(REFERENCE_VALUE.match(val))
-                found = not benign
+                if not benign:
+                    found = True
+                    break
         if not found:
             return
         if re.search(r"vw-approved", text, re.I):
