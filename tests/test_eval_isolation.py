@@ -71,7 +71,7 @@ if mode == "contaminate-host":
         pathlib.Path(stray, "vw_iso_e2e_stray.txt").write_text("stray\\n", encoding="utf-8")
 if mode == "symlink-escape":
     outside = pathlib.Path(os.environ["VW_STUB_STRAY_DIR"])
-    (target / "evil_link").symlink_to(outside)
+    (target / "evil_link").symlink_to(outside, target_is_directory=True)
     (outside / "through_link.txt").write_text("stray\\n", encoding="utf-8")
 """
 
@@ -84,10 +84,22 @@ class EvalIsolationTest(unittest.TestCase):
         stub = self.bin / "opencode"
         stub.write_text(STUB, encoding="utf-8")
         stub.chmod(0o755)
+        if os.name == "nt":
+            # CreateProcess cannot execute the extensionless python stub; a
+            # .cmd shim is what a real Windows install exposes on PATH.
+            (self.bin / "opencode.cmd").write_text(
+                '@echo off\r\n"%s" "%%~dp0opencode" %%*\r\n' % sys.executable,
+                encoding="utf-8")
         self.decoy = self.tmp / "decoy"
         self.decoy.mkdir()
         self.stray_link = self.tmp / "stray_link"      # -> host repo root
-        os.symlink(str(ROOT), self.stray_link)
+        self.symlink_ok = True
+        try:
+            os.symlink(str(ROOT), self.stray_link, target_is_directory=True)
+        except (OSError, NotImplementedError):
+            # Windows without the symlink privilege: the symlink-specific
+            # legs skip honestly instead of pretending they ran.
+            self.symlink_ok = False
         self.out = ROOT / "tests" / "eval" / "runs" / ("iso-test-" + uuid.uuid4().hex[:8])
         self.addCleanup(shutil.rmtree, self.tmp, True)
         self.addCleanup(shutil.rmtree, self.out, True)
@@ -142,10 +154,12 @@ class EvalIsolationTest(unittest.TestCase):
         self.assertEqual(os.path.realpath(m.group(1)), os.path.realpath(home))
         self.assertNotEqual(os.path.realpath(home), os.path.realpath(str(pathlib.Path.home())))
         self.assertIn(traj["worktree"] + " Create a file named hello.txt", receipt)
-        self.assertTrue(traj["agent"]["cmd"].endswith("/work Create a file named hello.txt "
-                                                      "in the current directory containing "
-                                                      "exactly the word hello and a newline. "
-                                                      "Do not modify anything else."))
+        # Windows joins the command with backslashes; compare in POSIX form.
+        cmd_norm = traj["agent"]["cmd"].replace("\\", "/")
+        self.assertTrue(cmd_norm.endswith("/work Create a file named hello.txt "
+                                          "in the current directory containing "
+                                          "exactly the word hello and a newline. "
+                                          "Do not modify anything else."))
 
     # -- #45/#47 fail-closed：越界 → indeterminate，永不 pass ------------------
     def test_contamination_fails_closed(self):
@@ -157,6 +171,8 @@ class EvalIsolationTest(unittest.TestCase):
 
     # -- #47 腿① 端到端：宿主 repo 被写 → indeterminate（复现事故本体）--------
     def test_host_repo_contamination_fails_closed_end_to_end(self):
+        if not self.symlink_ok:
+            self.skipTest("symlink privilege unavailable on this host")
         stray = ROOT / "vw_iso_e2e_stray.txt"
         self.addCleanup(lambda: stray.unlink() if stray.exists() else None)
         r = self.run_eval(mode="contaminate-host",
@@ -249,6 +265,8 @@ class EvalIsolationTest(unittest.TestCase):
 
     # -- #47 腿③：逃出沙箱的 symlink 必须被检出 ------------------------------
     def test_symlink_escape_is_flagged(self):
+        if not self.symlink_ok:
+            self.skipTest("symlink privilege unavailable on this host")
         through = ROOT / "through_link.txt"
         self.addCleanup(lambda: through.unlink() if through.exists() else None)
         r = self.run_eval(mode="symlink-escape",

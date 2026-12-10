@@ -81,6 +81,11 @@ CHANGELOG_CLAIM = {
     "mutation": re.compile(r"mutation[_ ]sweep\s+(\d+)\s*/\s*(\d+)"),
     "compat": re.compile(r"plugin compat\s+(\d+)\s*/\s*(\d+)"),
     "mini": re.compile(r"mini[ _]gate\s+(\d+)\s*/\s*(\d+)"),
+    # A newest entry that says "residue 74/0 · UI core 67/0" is a count claim
+    # for those suites too; compare_counts already knows their (pass, fail)
+    # shape. Backticks around the value are presentation, not part of it.
+    "residue": re.compile(r"residue\s+`?(\d+)\s*/\s*(\d+)`?"),
+    "ui-core": re.compile(r"UI core\s+`?(\d+)\s*/\s*(\d+)`?"),
 }
 
 QUARANTINE = re.compile(r"allow[-_]?known|allowKnown|E3/G9 allowed")

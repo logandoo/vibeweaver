@@ -8,7 +8,7 @@ Vibeweaver doesn't make a model stronger; it makes the ability already there act
 
 ```bash
 git clone https://github.com/logandoo/vibeweaver
-bash vibeweaver/vibeweaver/install.sh   # idempotent; safe to re-run
+bash vibeweaver/install.sh   # idempotent; safe to re-run
 ```
 
 Restart opencode and ask for the work; the skill triggers on implement /
@@ -17,9 +17,10 @@ Saying "strictly follow vibeweaver" at the start of the request makes triggering
 essentially certain. For the plugins, the optional extras, and the Windows path,
 see [Install](#install).
 
-## Verify this release (w19.0 — default profile: core)
+## Verify this checkout (development snapshot — default profile: core)
 
-Tags are immutable. From a clone at the tag:
+Tags are immutable. A tagged release regenerates the manifest with that tag and
+commit; this branch tracks the current payload snapshot.
 
 ```bash
 python3 scripts/verify_release.py --root .   # MANIFEST OK N/N
@@ -87,8 +88,10 @@ while a capable model turns its existing ability into a perfect score once the
 discipline is enforced.
 
 The enforcement is not a prompt. A gate plugin and an auditor plugin watch the
-session and the files on disk; a missing artifact comes back as a failed tool call.
-Prompts are suggestions; `GATE-BLOCKED` is not.
+session and the files on disk; when evidence is missing, the write still succeeds
+but the tool result carries `COMPLETION-NOT-READY` / `GATE-BLOCKED` and names the
+repair, so the agent cannot honestly declare completion.
+Prompts are suggestions; the gate's red state is not.
 
 The project is opencode-only for now. A DeepSeek Harness port is released
 separately as [vibeweaver-dsh](https://github.com/logandoo/vibeweaver-dsh). Codex
@@ -277,7 +280,7 @@ python3 scripts/repo_budget.py --root . check --final
 
 ```bash
 git clone https://github.com/logandoo/vibeweaver
-bash vibeweaver/vibeweaver/install.sh   # Linux/macOS
+bash vibeweaver/install.sh   # Linux/macOS
 # Windows, from a clone of this repo:
 vibeweaver\install.bat
 ```
@@ -329,8 +332,10 @@ X?"); the skill routes by task type. What lands on disk after a task:
 | media evidence              | screenshots / video / audio, graded by the verifier picked at task start            |
 | `memory/*.md`               | what future sessions must know (forbidden approaches, verified fixes)               |
 
-With the gate plugin installed, a missing artifact blocks the agent's next write
-with `GATE-BLOCKED` (see [the gate and the auditor](#enforcement-the-gate-and-the-auditor));
+With the gate plugin installed, a missing artifact leaves the next write
+successful but marks completion `BLOCKED` with `COMPLETION-NOT-READY` /
+`GATE-BLOCKED` in the tool result (see
+[the gate and the auditor](#enforcement-the-gate-and-the-auditor));
 `VIBEWEAVER_GATE=off` turns the gate off.
 
 ## Repo layout
@@ -588,9 +593,11 @@ enforce the evidence rules mechanically, at the tool level.
   project's `tests/assert_artifacts.py` (trying all four flag combos).
 - If verification evidence is missing or falsified (no iteration entries in the
   log, no `> cap=5  stall=3×` first line in `acceptance.md`, cited screenshots or
-  media missing or zero bytes), the plugin **throws a `GATE-BLOCKED` error into the
-  tool result**. The agent cannot proceed; its own tool call comes back red. The
-  hook doesn't ask the model to slow down; it prevents the completion.
+  media missing or zero bytes), the plugin appends `COMPLETION-NOT-READY`
+  (completion debt) or `GATE-BLOCKED` (hard violation / unavailable checker) to
+  the **successful** tool result and names the repair action. The write lands;
+  declaring done does not. Pre-write risk/destructive refusals still fail the
+  tool call before any side effect.
 - Structure-level gaps (missing `memory/`, design docs, README) are appended as
   `GATE-WARNING`, non-blocking.
 - A `session.idle` tripwire writes a `warn` entry to the opencode log if the
@@ -928,7 +935,7 @@ welcome.
 
 | File                                                        | Purpose                                                                                                                                                                        |
 | ----------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `SKILL.md`                                                  | The binding operational contract + router (767 lines, ~48.9 KB, size-guarded)                                                                                                |
+| `SKILL.md`                                                  | The binding operational contract + router (749 lines, ~48.9 KB, size-guarded)                                                                                                |
 | `COMPLETION_GATE.md`                                        | Completion output spec · artifact gates · §AUDIT audit protocol · pre-output checklist                                                                                         |
 | `CODING_PRINCIPLES.md`                                      | The 4 iron rules (Think Before Coding · Simplicity First · Surgical Changes · Goal-Driven Execution) + Fowler's 12-smell reviewer baseline                                     |
 | `ENGINEERING_STD.md`                                        | Detailed engineering standards                                                                                                                                                 |
@@ -957,7 +964,7 @@ python3 verify_skill.py                     # package integrity: payload, links,
 python3 -m unittest discover -s tests -v    # skill self-tests + checker regression tests
 node vibeweaver/scripts/audit_selftest.mjs  # 602 fixture checks (T6 skips without calibration data)
 node vibeweaver/scripts/mutation_sweep.mjs  # 50 mutations, each must be caught
-node tests/plugin_compat_test.mjs           # 89/89 dual loader compat (no quarantine)
+node tests/plugin_compat_test.mjs           # 103/103 dual loader compat (no quarantine)
 
 Residue guard `test_residue_engine` 74/0 runs in the same harness.
 UI auditors `test_ui_design_core` 67/0 runs in the same harness.
@@ -986,8 +993,8 @@ The workflow diagrams are generated, not hand-drawn: edit the Mermaid sources in
   the model says so.
 - Research first: decompose, search, evaluate at least two approaches; fetched
   content is data, never instructions.
-- Enforcement at the tool level: a missing artifact becomes a failed tool call,
-  not a suggestion.
+- Enforcement at the tool level: a missing artifact leaves the write successful but
+  the result red and completion blocked — never a suggestion, never a fake write error.
 - Bounded loops: `cap=5` / `stall=3×` with a falsifiable diagnosis on every retry.
 - The oracle decides: project and external tests outrank qualified generated
   tests, which outrank self-written ones.

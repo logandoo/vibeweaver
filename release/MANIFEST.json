@@ -1,10 +1,10 @@
 {
-  "commit": "aeab4554c29edb17d1876407faf8961bd702f7ad",
+  "commit": "23a79c92b2d3818f36357ad6751e8b2fd388b615",
   "files": [
     {
-      "bytes": 42226,
+      "bytes": 42367,
       "path": "vibeweaver/APPENDIX.md",
-      "sha256": "bc48df7efc66e3f94271b1fffc13d8e992177122148ce01dd37ef61e39901274"
+      "sha256": "c077188039d199a82daa98ac71aa834e3ede963b9c37e090ae100fb41602ade3"
     },
     {
       "bytes": 11654,
@@ -17,19 +17,19 @@
       "sha256": "f32919aac566d142315fe9a24638f24957215a810c7740d90c34ea7eaf9ef7ee"
     },
     {
-      "bytes": 38636,
+      "bytes": 40511,
       "path": "vibeweaver/COMPLETION_GATE.md",
-      "sha256": "aefc6311cf45fb523cb16a9043724ebb65fc4b31211866f4aebd11e093153504"
+      "sha256": "3cc6467571f4ecd932ba939f6cedbee1f6a3acf40cd94e71e1963fb164f8bac1"
     },
     {
-      "bytes": 22162,
+      "bytes": 22525,
       "path": "vibeweaver/ENGINEERING_STD.md",
-      "sha256": "a1a1be0b5de0b0eb6c05912fe0fc2c777acf1af7d437c4d7494ac132f42109e3"
+      "sha256": "e515eea0ae27f8a77c524e142d5e9325f5a97bfd10ba0d405f2709bf602b84b1"
     },
     {
-      "bytes": 32699,
+      "bytes": 32878,
       "path": "vibeweaver/MEMORY_RULES.md",
-      "sha256": "aa1d86d29d261f148d66dc3be54c63ddd9abac1f15718d72511d58cc8c22379b"
+      "sha256": "3694fccae5d2d88d98179f8449d034236bbed2c23bdb94a5a30623a7b12c63dc"
     },
     {
       "bytes": 11207,
@@ -42,9 +42,9 @@
       "sha256": "b8f12018d37aceb0f3c40d83e2c159b125e4af62ec4bfaafef60705650ff37bb"
     },
     {
-      "bytes": 33553,
+      "bytes": 35065,
       "path": "vibeweaver/REFERENCE.md",
-      "sha256": "2f4298491092e59feb036c53c977ffa3c7d2e7e3deedb4a5220a0c00d2e364cd"
+      "sha256": "891fe653c1ec29b7ddb17d8cbec2b8fd090603cab4e108342db6e1a9a28a2488"
     },
     {
       "bytes": 14826,
@@ -52,24 +52,29 @@
       "sha256": "6890ecff539261be6446913a029a732108be175b231e93a3b6821812337eac14"
     },
     {
-      "bytes": 48987,
+      "bytes": 48957,
       "path": "vibeweaver/SKILL.md",
-      "sha256": "f56d085a5f90c738fb7eb4035de52c9ebb1bdc5f0a2202a270c270c907085623"
+      "sha256": "ade788301892d573b053a2f0d2ece0729757a15df4c3d25c902d3cb91066f59e"
     },
     {
-      "bytes": 44462,
+      "bytes": 44650,
       "path": "vibeweaver/TESTING_PROTOCOLS.md",
-      "sha256": "70c1745b681cfe6d5447768cdb35a609201c2665879abcadb2d619bc9dabe4f8"
+      "sha256": "9931985593e115a53e1b7e645be0f1f4ed98d86af5d8c3394053495ecc664cb5"
+    },
+    {
+      "bytes": 18190,
+      "path": "vibeweaver/UI_DESIGN.md",
+      "sha256": "d4316faaba0162a9e5dfe857e226717ae960d634fe5a4501679ea9434bb57da8"
     },
     {
       "bytes": 44941,
       "path": "vibeweaver/VERIFICATION_UPGRADES.md",
-      "sha256": "75da75dcfad39f19bb00376807ac3a5fc766f602b6ea2d3f3487a70ea99d8786"
+      "sha256": "eeb6aa15961cc96218c89f2312a4d7c21f7519291e551e61a5ced7e9e9173a37"
     },
     {
-      "bytes": 24479,
+      "bytes": 24795,
       "path": "vibeweaver/WORKFLOWS_EXTENDED.md",
-      "sha256": "de4c0d39b0ef7630f1c6773c7b312e591728cf39a00024cca0207bbda3dc273c"
+      "sha256": "9ce95ef5fb63ca2b3d2f642ff88061f3c8b38869c5ddac2af57819c7752ffc0b"
     },
     {
       "bytes": 46,
@@ -82,9 +87,9 @@
       "sha256": "82b3cf92afa1db0ccde2a48e0b3ac243c016543230d587d4bde47baf3b4bdc08"
     },
     {
-      "bytes": 4833,
+      "bytes": 5388,
       "path": "vibeweaver/profiles/core/SKILL.md",
-      "sha256": "51b675d7b322e457f3d66df8f8737faf1b729f60e9f449e527004b3fe1ac5021"
+      "sha256": "5ef15c1a8cb9d2205ba82895c12410070480e294e88a30cfd401361c332e6fbd"
     },
     {
       "bytes": 16182,
@@ -102,14 +107,19 @@
       "sha256": "a1c58437ca4e404a092512aae627d59f65ffd7504a848f9545204c7e44236178"
     },
     {
-      "bytes": 131130,
+      "bytes": 130509,
       "path": "vibeweaver/scripts/assert_artifacts.py",
-      "sha256": "324472499b849700c1e959ac74ead50b56a89bb3f6521308a65b2c753d589746"
+      "sha256": "a3cd68c5c3994fc2ab6158dcfaf0dcac12553daa220f16a3b485288133d179e7"
     },
     {
-      "bytes": 335783,
+      "bytes": 86,
+      "path": "vibeweaver/scripts/assert_artifacts.sha256",
+      "sha256": "ce1e8ced81c3f4555fe48575f1a7f93fb0e870dab66a141cbb374edbe7401d60"
+    },
+    {
+      "bytes": 338138,
       "path": "vibeweaver/scripts/audit_selftest.mjs",
-      "sha256": "167d77c30dab50e335d4b26f53411e093a1f0fd40f62d8d482d57a205a5d8619"
+      "sha256": "a689e60995d791d455fa9fc61cd2e46f5ef502fbba75d15d127440886cea2186"
     },
     {
       "bytes": 13257,
@@ -122,9 +132,9 @@
       "sha256": "a202c2b1c39806a6230a20542821fde3ad842b2eb6d32c3d446bfce57d90f970"
     },
     {
-      "bytes": 6154,
+      "bytes": 6170,
       "path": "vibeweaver/scripts/contract_lint.py",
-      "sha256": "d53dd1f3a10ca44fa5f24dc9e7711962ecf0139ea683c5f533ec647769063041"
+      "sha256": "1d1c4522926517d2c44ef3b33becadfd84b06f89039f12692e61a70156719ba7"
     },
     {
       "bytes": 11198,
@@ -142,19 +152,19 @@
       "sha256": "caf199ac82401970f953b788f0ad0500663ff498db0980f153168c120049fd1b"
     },
     {
-      "bytes": 29065,
+      "bytes": 30954,
       "path": "vibeweaver/scripts/eval_run.py",
-      "sha256": "bbaa7cd54a974cb3ad9ee3a46e4380a3a94884193bc34af2e5a0e228efeab593"
+      "sha256": "e632260233046426a9a986d56799cd9cd7767908afb1485f09059758524268ce"
     },
     {
-      "bytes": 31654,
+      "bytes": 31659,
       "path": "vibeweaver/scripts/evidence_lock.py",
-      "sha256": "88eb1ec6fd4154a1837769265e12d0c6d94698a8e0a0fc42ca80a761e84a0eb0"
+      "sha256": "ac7fc000c4c3f24cdb3470279d948857e035cb3b58f0b85610670dcd99225a38"
     },
     {
-      "bytes": 23615,
+      "bytes": 23913,
       "path": "vibeweaver/scripts/evidence_seal.py",
-      "sha256": "c56eab9a14cf328a1507a091da92f7c9365f71f17970d5515591239caeda6d71"
+      "sha256": "c8a2936e7df47f95483e72dedb1d8528e0c47fbe8f8fb1eb2e9c38277313ebf0"
     },
     {
       "bytes": 6297,
@@ -167,9 +177,9 @@
       "sha256": "9517f0b177cd20f607ddfeb12e71f20ebd7f8d5ee658e2d04366a98e57656203"
     },
     {
-      "bytes": 10942,
+      "bytes": 10983,
       "path": "vibeweaver/scripts/install.py",
-      "sha256": "132ad877f1b5c46a43392faec80a398a5651189339b854559eb0c9615724e555"
+      "sha256": "307f25ee5a28cc4e01faa0982195213f23b25b3287a2f580c786126a29d5d2bc"
     },
     {
       "bytes": 31835,
@@ -182,9 +192,9 @@
       "sha256": "a8b51a4fe2447811d52a98989757f547fd2ac2a7662f937d6898b516771f9ece"
     },
     {
-      "bytes": 6359,
+      "bytes": 6447,
       "path": "vibeweaver/scripts/make_release_manifest.py",
-      "sha256": "dd9385296ea6c0f67e87c68dbfea78aafbfd52a413b251294d6b70239881b284"
+      "sha256": "4299d35521b8441909e8545817e8789be1587aac98f023589b03c32ca5ed9ed3"
     },
     {
       "bytes": 3620,
@@ -197,9 +207,9 @@
       "sha256": "c06939a52d59a61beceda7b14a13235fcd1e5e1ed591148961fddb9d73882e58"
     },
     {
-      "bytes": 40766,
+      "bytes": 41201,
       "path": "vibeweaver/scripts/mutation_sweep.mjs",
-      "sha256": "350e339e9650bde8c11d06aad78dca53a7c9303791429ed15a341f234c93c2fc"
+      "sha256": "d770c7d0cfddc24ee63b2dde424f111f0ecb78abafd36ab7ba37096d990d3074"
     },
     {
       "bytes": 4183,
@@ -232,9 +242,9 @@
       "sha256": "28a561bb28cdee97b0aeff8b6d751500128a016a4251e7bd0dc9ef14eed4110b"
     },
     {
-      "bytes": 15065,
+      "bytes": 14932,
       "path": "vibeweaver/scripts/scan_secrets.py",
-      "sha256": "85412844f44d2b16b000471a61bb693f7f819cf2064ac1d184b815347215957d"
+      "sha256": "abeaa084711ea3232a08c53ef290a4ce77d6a757c63a391ffa1faaeb7ff6fac3"
     },
     {
       "bytes": 16664,
@@ -247,9 +257,9 @@
       "sha256": "7f745dbdbd0aaec00ef822292e0cf71300bdc00e49174b24f106bd599e2a6f34"
     },
     {
-      "bytes": 6229,
+      "bytes": 6241,
       "path": "vibeweaver/scripts/state_sanitize.py",
-      "sha256": "30a2085896bad2e6b6f3de34dbc183d00ce9be823bb6e936144a1dbaa3ca34be"
+      "sha256": "9edcab393f3e5de041ba7fae06277a8ae89d5397786a7b91731152f4feafb26a"
     },
     {
       "bytes": 2417,
@@ -267,9 +277,19 @@
       "sha256": "dacc2dbac3322db7ddb17e6e8fed11511cb0378d9ab3b909ae94fdd655ba5a8b"
     },
     {
-      "bytes": 80461,
+      "bytes": 83215,
       "path": "vibeweaver/scripts/vibeweaver-audit-core.js",
-      "sha256": "3eb0bfd9d0df2e3efe38a92922a797b61d7111267216b218c45c29c08d4d1d0f"
+      "sha256": "d1406143ffff642db24622f9f168962d470c1f1330443f2a0277085876736550"
+    },
+    {
+      "bytes": 22738,
+      "path": "vibeweaver/scripts/vibeweaver-residue-core.js",
+      "sha256": "5cb9e5d522d2c328bf84d77034b7b5e96ca00a08a73d9439b5fe23337ce57359"
+    },
+    {
+      "bytes": 29646,
+      "path": "vibeweaver/scripts/vibeweaver-ui-core.js",
+      "sha256": "7a0f0da5898d8404724d281c5b756912ab7aa2431d55dc28b71937cf1092fae9"
     },
     {
       "bytes": 176033,
@@ -277,11 +297,16 @@
       "sha256": "3520279e0f62e7a1518a8be153170a92d3c90defe0f60990031e785af0dc6152"
     },
     {
-      "bytes": 127759,
+      "bytes": 127817,
       "path": "vibeweaver/vibeweaver-gate.js",
-      "sha256": "ac71078354cc7256785a17deccbe904408c00c4a85b4f4cd54b08b826eb6a0fb"
+      "sha256": "4105989e6a05a1d211e06068e2a02501297bbac934128d37f2100488e051abd4"
+    },
+    {
+      "bytes": 31489,
+      "path": "vibeweaver/vibeweaver-residue.js",
+      "sha256": "d1b9dc9827e50224ce2f9608f6218d26dc8e6df0f03897237294f651ea415669"
     }
   ],
   "schema_version": 1,
-  "tag": "w19.0"
+  "tag": "wbc-dev"
 }

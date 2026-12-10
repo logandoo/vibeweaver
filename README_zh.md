@@ -8,14 +8,14 @@ Vibeweaver 不会让模型变强，但它能把模型已有的能力真正发挥
 
 ```bash
 git clone https://github.com/logandoo/vibeweaver
-bash vibeweaver/vibeweaver/install.sh   # 幂等，可重复执行
+bash vibeweaver/install.sh   # 幂等，可重复执行
 ```
 
 重启 opencode，然后直接提需求就行，skill 会自动触发。当然，如果需求最开始加一句「严格遵守 vibeweaver」会更好，基本能确保百分百触发。插件、可选配件和 Windows 安装方式见[安装](#安装)。
 
-## 验证本版本（w19.0——默认 profile：core）
+## 验证当前检出（开发快照——默认 profile：core）
 
-tag 不可变。在对应 tag 的 clone 中执行：
+tag 不可变。打 tag 发版时会用该 tag 与 commit 重新生成 manifest；本分支跟踪当前 payload 快照。
 
 ```bash
 python3 scripts/verify_release.py --root .   # MANIFEST OK N/N
@@ -51,7 +51,7 @@ coding agent 在真实项目上的老毛病：删掉文件、重构没人让它�
 
 它不增加任何能力，它减少能力的浪费。当然，这个 skill 对模型的下限能力也有要求：至少，模型得真的能记住已经注入的规则。下面的基准表两个方向都看得到：最弱的模型在完整版下反而退步（它跟不上流程，规则还会淹没上下文），而本来就有能力的模型，在纪律被强制执行后，把已有的能力兑现成了满分。
 
-执行层不是提示词。门禁插件和审计插件盯着会话和磁盘文件，产物缺失会以工具调用失败的形式返回。提示词是建议，`GATE-BLOCKED` 不是。
+执行层不是提示词。门禁插件和审计插件盯着会话和磁盘文件；证据缺失时写入本身成功，但工具结果会带回 `COMPLETION-NOT-READY` / `GATE-BLOCKED` 并指明修复动作，模型无法诚实地宣布完工。提示词是建议，门禁的红色状态不是。
 
 目前项目只针对 opencode 优化，另外开源了 DeepSeek Harness 版本的 [vibeweaver-dsh](https://github.com/logandoo/vibeweaver-dsh)。Codex 其实已经有这些零件（Stop hook、Goals、默认关闭的记忆管线），只是没有把它们串成一套默认的证据机制，这个 skill 也没在它上面实测过；Claude Code 的代码没查过。感兴趣可以自行 fork。
 
@@ -107,7 +107,7 @@ python3 scripts/repo_budget.py --root . check --final
 
 ```bash
 git clone https://github.com/logandoo/vibeweaver
-bash vibeweaver/vibeweaver/install.sh   # Linux/macOS
+bash vibeweaver/install.sh   # Linux/macOS
 # Windows，在仓库本地副本里：
 vibeweaver\install.bat
 ```
@@ -145,7 +145,7 @@ cp ~/.config/opencode/skills/vibeweaver/vibeweaver-audit.js ~/.config/opencode/p
 | 媒体证据                        | 截图 / 视频 / 音频，由任务开始时选定的验证器评分        |
 | `memory/*.md`               | 后续会话必须知道的事（禁止路径、已验证修复）             |
 
-装了门禁插件后，产物缺失会拦下 agent 的下一次写入并报 `GATE-BLOCKED`（见[执行层：门禁与审计](#执行层门禁与审计)）；`VIBEWEAVER_GATE=off` 可关掉门禁。
+装了门禁插件后，产物缺失时下一次写入仍会成功，但工具结果会标出 `COMPLETION-NOT-READY` / `GATE-BLOCKED`、完工状态为 `BLOCKED`（见[执行层：门禁与审计](#执行层门禁与审计)）；`VIBEWEAVER_GATE=off` 可关掉门禁。
 
 ## 仓库结构
 
@@ -264,7 +264,7 @@ cp ~/.config/opencode/skills/vibeweaver/vibeweaver-audit.js ~/.config/opencode/p
 **`vibeweaver-gate`：stop hook。**
 
 - 它挂在 opencode 的 `tool.execute.after` 钩子上，拦截每一次 `write`/`edit`。如果项目处于 vibeweaver 激活态（有 `tests/verification_log.md`），插件就运行项目的 `tests/assert_artifacts.py`（四种 flag 组合全试一遍）。
-- 如果验证证据缺失或造假（日志里没有迭代记录、`acceptance.md` 首行没有 `> cap=5  stall=3×`、被引用的截图/媒体文件不存在或零字节），插件会**向工具调用结果里抛一个 `GATE-BLOCKED` 错误**。agent 走不动了，它自己的工具调用会报错返回。这就是 stop hook 的全部意义：它会阻止模型自顾自完工。
+- 如果验证证据缺失或造假（日志里没有迭代记录、`acceptance.md` 首行没有 `> cap=5  stall=3×`、被引用的截图/媒体文件不存在或零字节），插件会把 `COMPLETION-NOT-READY`（完成债）或 `GATE-BLOCKED`（硬违规 / 检查器不可用）追加到**成功的**工具结果里，并给出修复动作。写入落地了，宣布完工没有。写前的风险/破坏性拒绝仍会在副作用发生前让工具调用失败。
 - 结构性缺失（`memory/`、设计文档、README）只追加 `GATE-WARNING`，不阻塞。
 - 还有个 `session.idle` 兜底：会话在证据还欠着的时候就安静下来，插件会往 opencode 日志写一条 `warn`。
 - 这个拦截刻意做成可复查而非死停：把证据补齐，下一次 `write`/`edit` 会自动重新检查。
@@ -388,7 +388,7 @@ vibeweaver 与技术栈无关，从不假设语言、框架或数据库：
 
 | 文件                                                  | 用途                                                                                                               |
 | --------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
-| `SKILL.md`                                          | 绑定操作契约 + 路由器（767 行，约 48.9KB，有体积守卫）                                                                               |
+| `SKILL.md`                                          | 绑定操作契约 + 路由器（749 行，约 48.9KB，有体积守卫）                                                                               |
 | `COMPLETION_GATE.md`                                | 完成输出规格 · 构件门禁 · §AUDIT 审计协议 · 预输出清单                                                                              |
 | `CODING_PRINCIPLES.md`                              | 4 条铁律（Think Before Coding · Simplicity First · Surgical Changes · Goal-Driven Execution）+ Fowler 12 项 smell 评审基线 |
 | `ENGINEERING_STD.md`                                | 工程标准细则                                                                                                           |
@@ -419,7 +419,7 @@ python3 verify_skill.py                     # 包完整性：payload、链接、
 python3 -m unittest discover -s tests -v    # 技能自测 + checker 回归测试
 node vibeweaver/scripts/audit_selftest.mjs  # 602 项 fixture 检查（无校准数据时 T6 SKIP）
 node vibeweaver/scripts/mutation_sweep.mjs  # 50 项变异，每项都必须被抓到
-node tests/plugin_compat_test.mjs           # 89/89 双 loader 兼容（无豁免）
+node tests/plugin_compat_test.mjs           # 103/103 双 loader 兼容（无豁免）
 
 残留守卫 `test_residue_engine` 74/0 同属该 harness。
 UI 审计器 `test_ui_design_core` 67/0 同属该 harness。

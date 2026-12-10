@@ -1012,6 +1012,45 @@
    "ci": null
   },
   {
+   "id": "C-310",
+   "token": "74/0",
+   "claim": "residue engine harness 74 checks pass / 0 failures",
+   "command": "node tests/test_residue_engine.mjs",
+   "expected_regex": "RESIDUE ENGINE: 74 passed, 0 failed",
+   "platform": "macOS/Linux/Windows (node)",
+   "evidence": "README.md / CHANGELOG.md 2026-12-10",
+   "generation": "executed suite count",
+   "n": null,
+   "seeds": null,
+   "ci": null
+  },
+  {
+   "id": "C-311",
+   "token": "67/0",
+   "claim": "UI design core harness 67 checks pass / 0 failures",
+   "command": "node tests/test_ui_design_core.mjs",
+   "expected_regex": "UI DESIGN CORE: 67 passed, 0 failed",
+   "platform": "macOS/Linux/Windows (node)",
+   "evidence": "README.md / CHANGELOG.md 2026-12-10",
+   "generation": "executed suite count",
+   "n": null,
+   "seeds": null,
+   "ci": null
+  },
+  {
+   "id": "C-301b",
+   "token": "103/103",
+   "claim": "plugin compat harness 103 checks pass (dual loader, three plugins, no quarantine)",
+   "command": "node tests/plugin_compat_test.mjs",
+   "expected_regex": "103/103",
+   "platform": "macOS/Linux/Windows (node)",
+   "evidence": "CHANGELOG.md 2026-12-10",
+   "generation": "executed suite count",
+   "n": null,
+   "seeds": null,
+   "ci": null
+  },
+  {
    "id": "C-302",
    "token": "601/0",
    "claim": "audit_selftest 601 fixture checks pass / 0 failures (572 legacy + W25 run-aware)",

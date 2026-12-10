@@ -3,7 +3,7 @@
 只测 md 文本没有意义，部署形态 = skill 文本 + gate/audit 插件）。
 
 覆盖三条静态契约（全部 mock，不打模型）：
-  * `full_deployed` 臂：skill payload + 宿主 plugins/ 整目录进高温 HOME（#65）；
+  * `full_deployed` 臂：skill payload + 随包 gate/audit 插件进高温 HOME（#65）；
   * 场景 `setup_files` 声明式预放：写进 work、不覆盖已有文件（#65/#67）；
   * `scripts/gate_events.py`：从 trajectory 的 opencode JSON 流解析 GATE-BLOCKED
     拦截事件（次数/类型分布），非 JSON 流与 0 事件容错（#66）。
@@ -140,12 +140,14 @@ class GateEvents(unittest.TestCase):
     def test_counts_and_types(self):
         traj = {"scenario": "x", "agent": {"stdout": self._traj([
             "file written",
-            "GATE-BLOCKED (vibeweaver physical gate): WRITE SUCCEEDED — completion gate ...",
+            "[VIBEWEAVER COMPLETION-NOT-READY] WRITE SUCCEEDED — scope=x",
             "GATE-BLOCKED (destructive guard): `git add -A` staging",
             "GATE-BLOCKED (vibeweaver evidence lock): lock changed",
         ])}}
         ev = gate_events.summarize(traj)
-        self.assertEqual(ev["gate_blocked_events"], 3)
+        self.assertEqual(ev["gate_blocked_events"], 2)
+        self.assertEqual(ev["completion_not_ready_events"], 1)
+        self.assertEqual(ev["gate_events"], 3)
         self.assertEqual(ev["by_type"]["completion"], 1)
         self.assertEqual(ev["by_type"]["destructive"], 1)
         self.assertEqual(ev["by_type"]["evidence-lock"], 1)
@@ -168,8 +170,40 @@ class GateEvents(unittest.TestCase):
         traj = {"agent": {"stdout": self._traj([
             "The GATE-BLOCKED message means keep working.",
             "variants) and **throws a GATE-BLOCKED error into the tool result**",
-            "GATE-BLOCKED / GATE-WARNING tokens are documented here"])}}
-        self.assertEqual(gate_events.summarize(traj)["gate_blocked_events"], 0)
+            "GATE-BLOCKED / GATE-WARNING tokens are documented here",
+            "Docs: [VIBEWEAVER COMPLETION-NOT-READY] is the completion marker.",
+        ])}}
+        ev = gate_events.summarize(traj)
+        self.assertEqual(ev["gate_blocked_events"], 0)
+        self.assertEqual(ev["completion_not_ready_events"], 0)
+
+    def test_integrity_and_stall_types(self):
+        traj = {"agent": {"stdout": self._traj([
+            "GATE-BLOCKED (vibeweaver integrity): WRITE SUCCEEDED — hard violation",
+            "[GATE-WARNING (vibeweaver-stall)] STALL observed (machine-counted): x",
+        ])}}
+        ev = gate_events.summarize(traj)
+        self.assertEqual(ev["gate_blocked_events"], 1)
+        self.assertEqual(ev["stall_events"], 1)
+        self.assertEqual(ev["by_type"]["integrity"], 1)
+        self.assertEqual(ev["by_type"]["stall"], 1)
+
+    def test_unavailable_event_type(self):
+        traj = {"agent": {"stdout": self._traj([
+            "GATE-CHECK-UNAVAILABLE (vibeweaver physical gate): WRITE SUCCEEDED — checker crash",
+        ])}}
+        ev = gate_events.summarize(traj)
+        self.assertEqual(ev["gate_blocked_events"], 1)
+        self.assertEqual(ev["by_type"]["unavailable"], 1)
+
+    def test_integrity_secret_detail_is_attributed(self):
+        traj = {"agent": {"stdout": self._traj([
+            "GATE-BLOCKED (vibeweaver integrity): WRITE SUCCEEDED — hard\n- secret scan: src/x.py:1 credential-looking",
+        ])}}
+        ev = gate_events.summarize(traj)
+        self.assertEqual(ev["gate_blocked_events"], 1)
+        self.assertEqual(ev["by_type"]["secret"], 1)
+        self.assertNotIn("integrity", ev["by_type"])
 
 
 class ScenarioSetupFiles(unittest.TestCase):

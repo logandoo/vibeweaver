@@ -1,10 +1,10 @@
 {
-  "commit": "a1b8b83eda9145e2d42d2c0679ca1eec87ef07d5",
+  "commit": "23a79c92b2d3818f36357ad6751e8b2fd388b615",
   "files": [
     {
-      "bytes": 42226,
+      "bytes": 42367,
       "path": "APPENDIX.md",
-      "sha256": "bc48df7efc66e3f94271b1fffc13d8e992177122148ce01dd37ef61e39901274"
+      "sha256": "c077188039d199a82daa98ac71aa834e3ede963b9c37e090ae100fb41602ade3"
     },
     {
       "bytes": 11654,
@@ -17,9 +17,9 @@
       "sha256": "f32919aac566d142315fe9a24638f24957215a810c7740d90c34ea7eaf9ef7ee"
     },
     {
-      "bytes": 39918,
+      "bytes": 40511,
       "path": "COMPLETION_GATE.md",
-      "sha256": "229a571573510030ac2a89d1a430221811c0bf7d166d31b77008a8bfe2894e3b"
+      "sha256": "3cc6467571f4ecd932ba939f6cedbee1f6a3acf40cd94e71e1963fb164f8bac1"
     },
     {
       "bytes": 22525,
@@ -52,9 +52,9 @@
       "sha256": "6890ecff539261be6446913a029a732108be175b231e93a3b6821812337eac14"
     },
     {
-      "bytes": 48893,
+      "bytes": 48957,
       "path": "SKILL.md",
-      "sha256": "710ffbe2e3791d6a179a7371e59c87fcc1172cec00a7f784e49fd5e01b9d1997"
+      "sha256": "ade788301892d573b053a2f0d2ece0729757a15df4c3d25c902d3cb91066f59e"
     },
     {
       "bytes": 44650,
@@ -87,9 +87,9 @@
       "sha256": "82b3cf92afa1db0ccde2a48e0b3ac243c016543230d587d4bde47baf3b4bdc08"
     },
     {
-      "bytes": 5382,
+      "bytes": 5388,
       "path": "profiles/core/SKILL.md",
-      "sha256": "ecd019f15b5facc99c0f50c11097b0a1c76811a14d6e2226fa1805e75fd5aa21"
+      "sha256": "5ef15c1a8cb9d2205ba82895c12410070480e294e88a30cfd401361c332e6fbd"
     },
     {
       "bytes": 16182,
@@ -107,14 +107,14 @@
       "sha256": "a1c58437ca4e404a092512aae627d59f65ffd7504a848f9545204c7e44236178"
     },
     {
-      "bytes": 130122,
+      "bytes": 130509,
       "path": "scripts/assert_artifacts.py",
-      "sha256": "6f75bf6b1816f1a94000085e277ffb37b63c6a7d35e4f6a0d2adb546c0b2d610"
+      "sha256": "a3cd68c5c3994fc2ab6158dcfaf0dcac12553daa220f16a3b485288133d179e7"
     },
     {
       "bytes": 86,
       "path": "scripts/assert_artifacts.sha256",
-      "sha256": "1ad31c37015c8419782c8d70d262cf4e5fba2f61f1b53e8753942eb91393f0df"
+      "sha256": "ce1e8ced81c3f4555fe48575f1a7f93fb0e870dab66a141cbb374edbe7401d60"
     },
     {
       "bytes": 338138,
@@ -152,14 +152,14 @@
       "sha256": "caf199ac82401970f953b788f0ad0500663ff498db0980f153168c120049fd1b"
     },
     {
-      "bytes": 29065,
+      "bytes": 30954,
       "path": "scripts/eval_run.py",
-      "sha256": "bbaa7cd54a974cb3ad9ee3a46e4380a3a94884193bc34af2e5a0e228efeab593"
+      "sha256": "e632260233046426a9a986d56799cd9cd7767908afb1485f09059758524268ce"
     },
     {
-      "bytes": 31654,
+      "bytes": 31659,
       "path": "scripts/evidence_lock.py",
-      "sha256": "88eb1ec6fd4154a1837769265e12d0c6d94698a8e0a0fc42ca80a761e84a0eb0"
+      "sha256": "ac7fc000c4c3f24cdb3470279d948857e035cb3b58f0b85610670dcd99225a38"
     },
     {
       "bytes": 23913,
@@ -242,9 +242,9 @@
       "sha256": "28a561bb28cdee97b0aeff8b6d751500128a016a4251e7bd0dc9ef14eed4110b"
     },
     {
-      "bytes": 15047,
+      "bytes": 14932,
       "path": "scripts/scan_secrets.py",
-      "sha256": "dceab07c437edb11da89d10c6dc5c0aed5254ce632421a1d05cdd45f6df185f9"
+      "sha256": "abeaa084711ea3232a08c53ef290a4ce77d6a757c63a391ffa1faaeb7ff6fac3"
     },
     {
       "bytes": 16664,
@@ -297,9 +297,9 @@
       "sha256": "3520279e0f62e7a1518a8be153170a92d3c90defe0f60990031e785af0dc6152"
     },
     {
-      "bytes": 127759,
+      "bytes": 127817,
       "path": "vibeweaver-gate.js",
-      "sha256": "ac71078354cc7256785a17deccbe904408c00c4a85b4f4cd54b08b826eb6a0fb"
+      "sha256": "4105989e6a05a1d211e06068e2a02501297bbac934128d37f2100488e051abd4"
     },
     {
       "bytes": 31489,

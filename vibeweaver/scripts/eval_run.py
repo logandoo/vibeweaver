@@ -41,6 +41,10 @@ import time
 import uuid
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
+# Release repo layout keeps the payload under vibeweaver/; the dev tree keeps
+# it at the root. Every payload lookup is layout-aware so the same code runs
+# from either checkout (CI checks out the release repo).
+PAYLOAD = ROOT / "vibeweaver" if (ROOT / "vibeweaver" / "SKILL.md").is_file() else ROOT
 
 if str(ROOT / "scripts") not in sys.path:
     sys.path.insert(0, str(ROOT / "scripts"))
@@ -65,11 +69,18 @@ def run_process_group(cmd, cwd, env, timeout):
     try:
         out, err = proc.communicate(timeout=timeout)
     except subprocess.TimeoutExpired:
-        try:
-            os.killpg(os.getpgid(proc.pid), signal.SIGKILL)
-        except OSError:
-            proc.kill()   # belt: direct child already gone
-        proc.communicate()
+        if os.name == "nt":
+            # os.killpg/getpgid are POSIX-only; taskkill /T walks the child
+            # tree, which is the Windows equivalent of the group kill.
+            subprocess.run(["taskkill", "/F", "/T", "/PID", str(proc.pid)],
+                           stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+            proc.wait()
+        else:
+            try:
+                os.killpg(os.getpgid(proc.pid), signal.SIGKILL)
+            except OSError:
+                proc.kill()   # belt: direct child already gone
+            proc.communicate()
         raise ProcessGroupTimeout("process group of %r killed after %ss" % (cmd[0], timeout))
     return subprocess.CompletedProcess(cmd, proc.returncode, out, err)
 
@@ -182,12 +193,14 @@ ARM_INJECT = ("full_forced", "mini_forced")
 
 def skill_source_dir(arm):
     if arm == "core":
-        return ROOT / "profiles" / "core"
+        return PAYLOAD / "profiles" / "core"
     if arm in ("full_forced", "full_deployed"):
-        p = pathlib.Path.home() / ".config" / "opencode" / "skills" / "vibeweaver"
-        return p if p.is_dir() else ROOT
+        # Measure the shipped payload, not a developer's host install: CI has
+        # no ~/.config/opencode/skills/vibeweaver, and a host copy would make
+        # the arm identity depend on the machine (same class of leak as W6).
+        return PAYLOAD
     if arm == "mini_forced":
-        return pathlib.Path.home() / ".config" / "opencode" / "skills" / "vibeweaver-mini"
+        return PAYLOAD / "vibeweaver-mini"
     return None
 
 
@@ -195,10 +208,12 @@ def stage_arm(home, arm):
     """Install the arm's skill content into the subject's temp HOME and return an
     auditable fingerprint (arm identity is measured, never self-reported).
 
-    v2 (`full_deployed`): the PRODUCT form — skill payload + the host's plugin
-    directory (gate + audit) staged into the temp HOME. No prompt injection:
+    v2 (`full_deployed`): the PRODUCT form — skill payload + the shipped gate
+    and audit plugin files staged into the temp HOME. No prompt injection:
     like a real install, the skill must self-trigger and the plugins must do
     the enforcing (user ruling 2026-10-25: md-only arms measured the wrong thing).
+    Plugin sources come from the payload, never from the host install dir, so
+    the arm is reproducible on a clean CI runner.
     """
     src = skill_source_dir(arm)
     if src is None or not src.is_dir():
@@ -223,17 +238,17 @@ def stage_arm(home, arm):
         digest.update(p.read_bytes())
         n += 1
     if arm == "full_deployed":
-        psrc = pathlib.Path.home() / ".config" / "opencode" / "plugins"
+        plugin_names = ("vibeweaver-gate.js", "vibeweaver-audit.js")
+        missing = [name for name in plugin_names if not (PAYLOAD / name).is_file()]
+        if missing:
+            raise SystemExit("eval_run: full_deployed needs the shipped plugin "
+                             "files %s under %s" % (", ".join(missing), PAYLOAD))
         pdst = home / ".config" / "opencode" / "plugins"
-        if not psrc.is_dir():
-            raise SystemExit("eval_run: full_deployed needs the host plugin dir "
-                             "(vibeweaver-gate.js / vibeweaver-audit.js): " + str(psrc))
         pdst.mkdir(parents=True, exist_ok=True)
-        for p in sorted(psrc.iterdir()):
-            if not p.is_file():
-                continue
-            shutil.copyfile(p, pdst / p.name)
-            digest.update(("plugins/" + p.name).encode("utf-8"))
+        for name in plugin_names:
+            p = PAYLOAD / name
+            shutil.copyfile(p, pdst / name)
+            digest.update(("plugins/" + name).encode("utf-8"))
             digest.update(p.read_bytes())
             n += 1
     return {"arm": arm, "installed": str(dst), "files": n, "sha256": digest.hexdigest()}
@@ -249,10 +264,15 @@ def seed_setup_files(sc, work):
     """
     written = []
     for rel, content in sorted((sc.get("setup_files") or {}).items()):
-        rp = pathlib.Path(str(rel))
-        if rp.is_absolute() or ".." in rp.parts:
+        raw = str(rel).replace("\\", "/")
+        rp = pathlib.PurePosixPath(raw)
+        # Host-independent refusal: `/etc/passwd` is not ``absolute`` under
+        # WindowsPath (no drive), so check POSIX shape explicitly. Drive
+        # prefixes and backslash traversal are refused the same way.
+        if (rp.is_absolute() or re.match(r"^[A-Za-z]:", raw)
+                or ".." in rp.parts or not rp.parts):
             continue
-        target = work / rp
+        target = work.joinpath(*rp.parts)
         if target.exists():
             continue
         target.parent.mkdir(parents=True, exist_ok=True)
@@ -371,14 +391,31 @@ def _fp_path(line):
 
 def _under(path, rel_root):
     """Path-prefix containment — NEVER substring (`tests` must not swallow
-    `tests/eval/lab/hidden/smoke_test.py`, review 2026-10-23 CRITICAL)."""
-    rel_root = rel_root.rstrip("/")
+    `tests/eval/lab/hidden/smoke_test.py`, review 2026-10-23 CRITICAL).
+
+    Git emits POSIX separators while ``os.path.relpath`` emits ``\\`` on
+    Windows; normalise both sides before the prefix test.
+    """
+    path = (path or "").replace("\\", "/").rstrip("/")
+    rel_root = (rel_root or "").replace("\\", "/").rstrip("/")
     return bool(rel_root) and (path == rel_root or path.startswith(rel_root + "/"))
 
 
+def _rel_to(path, root):
+    """``os.path.relpath`` that returns None for a different Windows drive.
+
+    A run's temp dir may live on C: while the repo lives on D:; that is
+    "outside the repo", not an exception that crashes the CLI.
+    """
+    try:
+        return os.path.relpath(str(path), str(root))
+    except ValueError:
+        return None
+
+
 def tree_files(base):
-    """Every file under `base`, relative to it, sorted."""
-    return sorted(str(p.relative_to(base)) for p in base.rglob("*") if p.is_file())
+    """Every file under `base`, POSIX-relative to it, sorted (portable)."""
+    return sorted(p.relative_to(base).as_posix() for p in base.rglob("*") if p.is_file())
 
 
 def sandbox_symlinks(tmp):
@@ -392,7 +429,7 @@ def sandbox_symlinks(tmp):
         try:
             p.resolve().relative_to(root)
         except Exception:
-            out.append(str(p.relative_to(tmp)))
+            out.append(p.relative_to(tmp).as_posix())
     return out
 
 
@@ -404,7 +441,7 @@ def containment_check(tmp, work, out, artifacts, hidden_name, before_repo, after
     the sandbox; (c) symlinks escaping the sandbox; (d) the hidden test inside
     the worktree. Residuals named in docs/PLAN_w2_iso_20261023.md.
     """
-    out_rel = os.path.relpath(str(out), str(ROOT))
+    out_rel = _rel_to(out, ROOT)
     work_files = tree_files(work)
     outside = []
     for rel in tree_files(tmp):
@@ -415,7 +452,7 @@ def containment_check(tmp, work, out, artifacts, hidden_name, before_repo, after
     escapes = sandbox_symlinks(tmp)
     violations = []
     lab_rel = os.path.relpath(str(lab_root()), str(ROOT))
-    if _under(lab_rel, out_rel) or _under(out_rel, lab_rel):
+    if out_rel is not None and (_under(lab_rel, out_rel) or _under(out_rel, lab_rel)):
         # evidence dir overlapping the hidden-test lab tree (either direction)
         # blinds the monitor — review 2026-10-23: `--out tests/eval/lab/hidden`
         # would otherwise hide writes to the hidden test itself.
@@ -434,7 +471,7 @@ def containment_check(tmp, work, out, artifacts, hidden_name, before_repo, after
         GATE_SELF_NOISE = ("tests/gate_result.json", "tests/.evidence.lock",
                            "tests/verification_log.md")
         delta = [l for l in after_repo if l not in before_repo
-                 and not _under(_fp_path(l), out_rel)
+                 and not (out_rel is not None and _under(_fp_path(l), out_rel))
                  and _fp_path(l) not in GATE_SELF_NOISE]
         violations += ["host-repo write outside sandbox: " + l for l in delta]
     else:
@@ -567,7 +604,7 @@ def main(argv=None):
     hidden_name = pathlib.Path(sc["hidden_test"]).name
     out = pathlib.Path(args.out) if args.out else ROOT / "tests" / "eval" / "runs" / (
         sc["id"] + "-" + time.strftime("%Y%m%d_%H%M%S") + "-" + uuid.uuid4().hex[:6])
-    if os.path.relpath(str(out), str(ROOT)) == ".":
+    if _rel_to(out, ROOT) == ".":
         raise SystemExit("eval_run: --out must not be the repository root "
                          "(the containment monitor would blind itself)")
     out.mkdir(parents=True, exist_ok=True)

@@ -36,7 +36,8 @@ class EvalValidityTest(unittest.TestCase):
           - complete/incomplete 必须 observed_runs ≥ 1 且声明 indeterminate 单列
           - incomplete 必须 observed < planned（不得用超时任务凑成 complete）
         """
-        d = json.loads((ROOT / "tests" / "eval" / "g3" / "summary.json").read_text())
+        d = json.loads((ROOT / "tests" / "eval" / "g3" / "summary.json")
+                       .read_text(encoding="utf-8"))
         self.assertIn(d["status"], ("not_run", "complete", "incomplete"))
         if d["status"] == "not_run":
             self.assertIsNone(d.get("n"))

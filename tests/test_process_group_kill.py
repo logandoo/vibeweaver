@@ -8,6 +8,7 @@ node 进程树，超时后孤儿会**继续调用模型烧额度**（W2-T14 full
   2. 墙钟有界（timeout + 宽限）；
   3. 无孤儿进程存活（pgrep 查子命令特征串）。
 """
+import os
 import pathlib
 import subprocess
 import sys
@@ -21,6 +22,8 @@ sys.path.insert(0, str(ROOT / "scripts"))
 import eval_run  # noqa: E402  (helper 从这里来)
 
 
+@unittest.skipIf(os.name == "nt", "POSIX process-group semantics (sh/pgrep/setsid); "
+                                   "Windows uses taskkill /T instead")
 class ProcessGroupKillTest(unittest.TestCase):
     def test_timeout_kills_child_process_group(self):
         marker = "vw-pgkill-marker-8642"
