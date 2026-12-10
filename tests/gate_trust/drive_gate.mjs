@@ -41,7 +41,7 @@ try {
   // Post-write gates deliver GATE-BLOCKED through the result channel (notes),
   // not by throwing. The fixture grades the DECISION, not the channel, so a
   // blocked note is still a BLOCK for these assertions.
-  const block = notes.find((n) => String(n).includes("GATE-BLOCKED"))
+  const block = notes.find((n) => /GATE-(BLOCKED|CHECK-UNAVAILABLE)/.test(String(n)))
   if (block) verdict = "BLOCK:" + String(block)
 } catch (e) {
   verdict = "BLOCK:" + String((e && e.message) || e)
