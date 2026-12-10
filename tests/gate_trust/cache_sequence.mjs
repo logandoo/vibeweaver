@@ -27,7 +27,16 @@ async function call(final) {
   if (final) process.env.VIBEWEAVER_GATE_FINAL = "1"
   else delete process.env.VIBEWEAVER_GATE_FINAL
   try {
-    await hooks["tool.execute.after"]({ tool: "write", args: { path: target }, sessionID: "s-cache" }, { output: "" })
+    const out = { output: "" }
+    const r = await hooks["tool.execute.after"](
+      { tool: "write", args: { path: target }, sessionID: "s-cache" }, out)
+    const notes = []
+    if (r && r.notes) notes.push(...r.notes)
+    if (out.output) notes.push(out.output)
+    // Post-write gates report through notes instead of throwing; a blocked
+    // note is still the same decision for the cache fixture.
+    const block = notes.find((n) => String(n).includes("GATE-BLOCKED"))
+    if (block) return "BLOCK:" + String(block)
     return "CLEAN"
   } catch (e) {
     return "BLOCK:" + String((e && e.message) || e)
