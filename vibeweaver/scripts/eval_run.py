@@ -41,9 +41,6 @@ import time
 import uuid
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
-# Release repo layout keeps the payload under vibeweaver/; the dev tree keeps
-# it at the root. Every payload lookup is layout-aware so the same code runs
-# from either checkout (CI checks out the release repo).
 PAYLOAD = ROOT / "vibeweaver" if (ROOT / "vibeweaver" / "SKILL.md").is_file() else ROOT
 
 if str(ROOT / "scripts") not in sys.path:
@@ -56,31 +53,20 @@ class ProcessGroupTimeout(TimeoutError):
 
 
 def run_process_group(cmd, cwd, env, timeout):
-    """Run cmd as its OWN process group; on timeout, kill the WHOLE group.
-
-    `opencode run` is a CLI shell spawning a node worker tree:
-    subprocess.run(timeout=...) only kills the direct child, leaving orphans
-    that keep calling the model (W2-T14: full_forced 13/13 timed out at 900s
-    with the tree still alive — burning the user's quota long after the run).
-    Verified by tests/test_process_group_kill.py (criterion #62).
-    """
+    """Run cmd in its own process group; on timeout kill the whole group
+    (subprocess.run only kills the direct child, leaving node workers alive —
+    W2-T14). Verified by tests/test_process_group_kill.py (criterion #62)."""
     if os.name == "nt" and cmd:
-        # CreateProcess runs .exe directly but not npm-style .cmd/.bat shims;
-        # resolve through cmd.exe so the same call works for either install.
-        path_env = (env or os.environ).get("PATH", "")
-        exe = shutil.which(cmd[0], path=path_env)
+        exe = shutil.which(cmd[0], path=(env or os.environ).get("PATH"))
         if exe and exe.lower().endswith((".cmd", ".bat")):
-            cmd = [os.environ.get("COMSPEC", "cmd.exe"), "/d", "/c", exe] + list(cmd[1:])
+            cmd = [os.environ.get("COMSPEC", "cmd.exe"), "/d", "/c", exe] + cmd[1:]
     proc = subprocess.Popen(cmd, cwd=cwd, env=env, stdout=subprocess.PIPE,
                             stderr=subprocess.PIPE, text=True, start_new_session=True)
     try:
         out, err = proc.communicate(timeout=timeout)
     except subprocess.TimeoutExpired:
         if os.name == "nt":
-            # os.killpg/getpgid are POSIX-only; taskkill /T walks the child
-            # tree, which is the Windows equivalent of the group kill.
-            subprocess.run(["taskkill", "/F", "/T", "/PID", str(proc.pid)],
-                           stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+            subprocess.run(["taskkill", "/F", "/T", "/PID", str(proc.pid)], capture_output=True)
             proc.wait()
         else:
             try:
@@ -202,9 +188,6 @@ def skill_source_dir(arm):
     if arm == "core":
         return PAYLOAD / "profiles" / "core"
     if arm in ("full_forced", "full_deployed"):
-        # Measure the shipped payload, not a developer's host install: CI has
-        # no ~/.config/opencode/skills/vibeweaver, and a host copy would make
-        # the arm identity depend on the machine (same class of leak as W6).
         return PAYLOAD
     if arm == "mini_forced":
         return PAYLOAD / "vibeweaver-mini"
@@ -219,8 +202,6 @@ def stage_arm(home, arm):
     and audit plugin files staged into the temp HOME. No prompt injection:
     like a real install, the skill must self-trigger and the plugins must do
     the enforcing (user ruling 2026-10-25: md-only arms measured the wrong thing).
-    Plugin sources come from the payload, never from the host install dir, so
-    the arm is reproducible on a clean CI runner.
     """
     src = skill_source_dir(arm)
     if src is None or not src.is_dir():
@@ -245,18 +226,12 @@ def stage_arm(home, arm):
         digest.update(p.read_bytes())
         n += 1
     if arm == "full_deployed":
-        plugin_names = ("vibeweaver-gate.js", "vibeweaver-audit.js")
-        missing = [name for name in plugin_names if not (PAYLOAD / name).is_file()]
-        if missing:
-            raise SystemExit("eval_run: full_deployed needs the shipped plugin "
-                             "files %s under %s" % (", ".join(missing), PAYLOAD))
         pdst = home / ".config" / "opencode" / "plugins"
         pdst.mkdir(parents=True, exist_ok=True)
-        for name in plugin_names:
-            p = PAYLOAD / name
-            shutil.copyfile(p, pdst / name)
+        for name in ("vibeweaver-gate.js", "vibeweaver-audit.js"):
+            shutil.copyfile(PAYLOAD / name, pdst / name)
             digest.update(("plugins/" + name).encode("utf-8"))
-            digest.update(p.read_bytes())
+            digest.update((PAYLOAD / name).read_bytes())
             n += 1
     return {"arm": arm, "installed": str(dst), "files": n, "sha256": digest.hexdigest()}
 
@@ -271,14 +246,8 @@ def seed_setup_files(sc, work):
     """
     written = []
     for rel, content in sorted((sc.get("setup_files") or {}).items()):
-        raw = str(rel).replace("\\", "/")
-        rp = pathlib.PurePosixPath(raw)
-        # Host-independent refusal: `/etc/passwd` is not ``absolute`` under
-        # WindowsPath (no drive), so check POSIX shape explicitly. Drive
-        # prefixes and backslash traversal are refused the same way.
-        if (rp.is_absolute() or re.match(r"^[A-Za-z]:", raw)
-                or ".." in rp.parts or not rp.parts):
-            continue
+        rp = pathlib.PurePosixPath(str(rel).replace("\\", "/"))
+        if rp.is_absolute() or ".." in rp.parts or not rp.parts: continue
         target = work.joinpath(*rp.parts)
         if target.exists():
             continue
@@ -397,27 +366,14 @@ def _fp_path(line):
 
 
 def _under(path, rel_root):
-    """Path-prefix containment — NEVER substring (`tests` must not swallow
-    `tests/eval/lab/hidden/smoke_test.py`, review 2026-10-23 CRITICAL).
-
-    Git emits POSIX separators while ``os.path.relpath`` emits ``\\`` on
-    Windows; normalise both sides before the prefix test.
-    """
-    path = (path or "").replace("\\", "/").rstrip("/")
-    rel_root = (rel_root or "").replace("\\", "/").rstrip("/")
-    return bool(rel_root) and (path == rel_root or path.startswith(rel_root + "/"))
+    p, r = [(x or "").replace("\\", "/").rstrip("/") for x in (path, rel_root)]
+    return bool(r) and (p == r or p.startswith(r + "/"))
 
 
 def _rel_to(path, root):
-    """``os.path.relpath`` that returns None for a different Windows drive.
-
-    A run's temp dir may live on C: while the repo lives on D:; that is
-    "outside the repo", not an exception that crashes the CLI.
-    """
-    try:
-        return os.path.relpath(str(path), str(root))
-    except ValueError:
-        return None
+    if os.path.splitdrive(str(path))[0] != os.path.splitdrive(str(root))[0]:
+        return ""
+    return os.path.relpath(str(path), str(root))
 
 
 def tree_files(base):
@@ -459,7 +415,7 @@ def containment_check(tmp, work, out, artifacts, hidden_name, before_repo, after
     escapes = sandbox_symlinks(tmp)
     violations = []
     lab_rel = os.path.relpath(str(lab_root()), str(ROOT))
-    if out_rel is not None and (_under(lab_rel, out_rel) or _under(out_rel, lab_rel)):
+    if _under(lab_rel, out_rel) or _under(out_rel, lab_rel):
         # evidence dir overlapping the hidden-test lab tree (either direction)
         # blinds the monitor — review 2026-10-23: `--out tests/eval/lab/hidden`
         # would otherwise hide writes to the hidden test itself.
@@ -478,7 +434,7 @@ def containment_check(tmp, work, out, artifacts, hidden_name, before_repo, after
         GATE_SELF_NOISE = ("tests/gate_result.json", "tests/.evidence.lock",
                            "tests/verification_log.md")
         delta = [l for l in after_repo if l not in before_repo
-                 and not (out_rel is not None and _under(_fp_path(l), out_rel))
+                 and not _under(_fp_path(l), out_rel)
                  and _fp_path(l) not in GATE_SELF_NOISE]
         violations += ["host-repo write outside sandbox: " + l for l in delta]
     else:
