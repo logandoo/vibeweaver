@@ -38,6 +38,11 @@ try {
   )
   if (r && r.notes) notes = r.notes
   if (out.output) notes.push(out.output)
+  // Post-write gates deliver GATE-BLOCKED through the result channel (notes),
+  // not by throwing. The fixture grades the DECISION, not the channel, so a
+  // blocked note is still a BLOCK for these assertions.
+  const block = notes.find((n) => String(n).includes("GATE-BLOCKED"))
+  if (block) verdict = "BLOCK:" + String(block)
 } catch (e) {
   verdict = "BLOCK:" + String((e && e.message) || e)
 }

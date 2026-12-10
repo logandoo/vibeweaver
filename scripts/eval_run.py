@@ -64,6 +64,13 @@ def run_process_group(cmd, cwd, env, timeout):
     with the tree still alive — burning the user's quota long after the run).
     Verified by tests/test_process_group_kill.py (criterion #62).
     """
+    if os.name == "nt" and cmd:
+        # CreateProcess runs .exe directly but not npm-style .cmd/.bat shims;
+        # resolve through cmd.exe so the same call works for either install.
+        path_env = (env or os.environ).get("PATH", "")
+        exe = shutil.which(cmd[0], path=path_env)
+        if exe and exe.lower().endswith((".cmd", ".bat")):
+            cmd = [os.environ.get("COMSPEC", "cmd.exe"), "/d", "/c", exe] + list(cmd[1:])
     proc = subprocess.Popen(cmd, cwd=cwd, env=env, stdout=subprocess.PIPE,
                             stderr=subprocess.PIPE, text=True, start_new_session=True)
     try:

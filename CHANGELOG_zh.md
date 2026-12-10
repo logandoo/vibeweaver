@@ -6,7 +6,7 @@
 
 - **成功写入不再伪装成工具异常**：v1/v2 after-hook 把 `GATE-BLOCKED` / `GATE-CHECK-UNAVAILABLE` 追加到成功工具结果，明确 `TOOL EXECUTION=SUCCEEDED`、`COMPLETION=BLOCKED`、`NEXT ACTION: CONTINUE`；unchanged 摘要与 memory cue 同样不再制造执行错误。写前 risk/scope/destructive 拒绝、`gate_result` 红色状态和 `--final` 非零 enforcement 保留。
 - **secret scan 收窄误报并堵住注释绕过**：generic value 支持显式 `test_key…` / `your_…` 夹具；placeholder 必须位于值本身（`# placeholder` 不再放行真实值）；只对 exact probe expectation 豁免 generic 规则，named credential shapes 仍阻塞，且 `.expected` 纳入 CLI/non-git 文件发现。
-- **发布仓与 CI 对齐**：`eval_run.py` 同时识别两种检出布局（`vibeweaver/` 载荷或开发树根），从随包文件而非宿主安装目录取 gate/audit 插件，统一 Windows 分隔符与跨盘 `relpath`，在所有平台拒绝宿主绝对 `setup_files`，Windows 超时用 `taskkill /T` 杀进程树；POSIX 专属进程组测试在 Windows 明确 skip。补齐 prereg/eval/license 文件，嵌套与根 manifest 均重新绑定 61 文件。
+- **发布仓与 CI 对齐**：`eval_run.py` 同时识别两种检出布局（`vibeweaver/` 载荷或开发树根），从随包文件而非宿主安装目录取 gate/audit 插件，统一 Windows 分隔符与跨盘 `relpath`，npm 风格的 `.cmd`/`.bat` shim 经 `cmd.exe` 启动，在所有平台拒绝宿主绝对 `setup_files`，Windows 超时用 `taskkill /T` 杀进程树；POSIX 专属进程组测试在 Windows 明确 skip。补齐 prereg/eval/license 文件，嵌套与根 manifest 均重新绑定 61 文件。
 - **文档**：README/README_zh 的计数声明绑定真实执行（plugin compat 103/103），after-hook 段落改为结果通道语义（不再是抛出写错误），修正 quickstart 安装路径，SKILL.md 行数更新为 749。
 - **验证**：`audit_selftest 602/0` · `mutation_sweep 50/0` · `plugin compat 103/103` · `mini gate 62/62 (macOS) · 60/60 (Linux) · 55/55 (Windows)` · residue `74/0` · UI core `67/0` · unittest 199 tests OK（1 项环境 skip）· `tests/self_check.sh` OK · 两份 manifest `MANIFEST OK 61/61`。
 
